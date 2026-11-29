@@ -70,6 +70,7 @@ export function CuaDriverSetup({ t }: { readonly t: Translate }): ReactNode {
         if (done || !live.current) break
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split('\n')
+        /* v8 ignore next -- String.split always yields at least one element, so the tail is the last chunk. */
         buffer = lines.pop() ?? ''
         for (const line of lines) {
           if (line.trim() === '') continue

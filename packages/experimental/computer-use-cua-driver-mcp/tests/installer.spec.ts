@@ -1,9 +1,9 @@
 /** Driver discovery: PATH, the installers' own locations, and spaced Windows install paths. */
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { homedir, platform, arch, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { checkDriver, driverCandidates, resolveDriverExecutables } from '../src/installer.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { checkDriver, driverCandidates, platformDescriptor, resolveDriverExecutables } from '../src/installer.ts'
 
 const roots: string[] = []
 
@@ -55,5 +55,82 @@ describe('checkDriver', () => {
     await mkdir(join(root, 'empty'), { recursive: true })
 
     await expect(checkDriver(executable)).resolves.toEqual({ installed: true, version: '9.8.7', path: executable })
+  })
+
+  it('reports a runnable driver that answers without a version', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cua-driver-'))
+    roots.push(root)
+    const executable = join(root, 'cua-driver')
+    await writeFile(executable, '#!/bin/sh\necho ready\n', { mode: 0o755 })
+    await expect(checkDriver(executable)).resolves.toEqual({ installed: true, version: 'ready', path: executable })
+  })
+
+  it('falls back to "unknown" when the driver answers nothing', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cua-driver-'))
+    roots.push(root)
+    const executable = join(root, 'cua-driver')
+    await writeFile(executable, '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    await expect(checkDriver(executable)).resolves.toEqual({ installed: true, version: 'unknown', path: executable })
+  })
+
+  it('kills a driver that never answers and reports it absent', async () => {
+    vi.useFakeTimers()
+    try {
+      const root = await mkdtemp(join(tmpdir(), 'cua-driver-hang-'))
+      roots.push(root)
+      const executable = join(root, 'cua-driver')
+      await writeFile(executable, '#!/bin/sh\nsleep 30\n', { mode: 0o755 })
+      const pending = checkDriver(executable)
+      await vi.advanceTimersByTimeAsync(5_000)
+      await expect(pending).resolves.toEqual({ installed: false, version: null, path: null })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ignores install locations that hold no executable', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'cua-home-'))
+    roots.push(home)
+    const previous = process.env['HOME']
+    process.env['HOME'] = home
+    try {
+      await expect(resolveDriverExecutables('cua-driver')).resolves.toEqual(['cua-driver'])
+    } finally {
+      if (previous === undefined) delete process.env['HOME']
+      else process.env['HOME'] = previous
+    }
+  })
+
+  it('treats a nonzero exit as not installed', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'cua-driver-'))
+    roots.push(root)
+    const executable = join(root, 'cua-driver')
+    await writeFile(executable, '#!/bin/sh\necho 1.0.0\nexit 2\n', { mode: 0o755 })
+    await expect(checkDriver(executable)).resolves.toEqual({ installed: false, version: null, path: null })
+  })
+})
+
+describe('driverCandidates on Windows', () => {
+  it('adds the LocalAppData install only when the variable is set', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!
+    const localAppData = process.env['LOCALAPPDATA']
+    Object.defineProperty(process, 'platform', { ...descriptor, value: 'win32' })
+    try {
+      process.env['LOCALAPPDATA'] = 'C:\\Users\\me\\AppData\\Local'
+      expect(driverCandidates()).toEqual([
+        join('C:\\Users\\me\\AppData\\Local', 'Programs', 'Cua', 'cua-driver', 'bin', 'cua-driver.exe'),
+        join(homedir(), '.cua-driver', 'packages', 'current', 'cua-driver.exe'),
+      ])
+      delete process.env['LOCALAPPDATA']
+      expect(driverCandidates()).toEqual([join(homedir(), '.cua-driver', 'packages', 'current', 'cua-driver.exe')])
+    } finally {
+      if (localAppData === undefined) delete process.env['LOCALAPPDATA']
+      else process.env['LOCALAPPDATA'] = localAppData
+      Object.defineProperty(process, 'platform', descriptor)
+    }
+  })
+
+  it('names the platform descriptor from the running host', () => {
+    expect(platformDescriptor()).toBe(`${platform()}-${arch()}`)
   })
 })

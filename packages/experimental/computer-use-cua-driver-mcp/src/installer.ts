@@ -99,6 +99,7 @@ async function probeVersion(executable: string): Promise<string | null> {
     // shell splits the command line at its first space, so an absolute path
     // such as `C:\Program Files\...` must be quoted to start at all.
     const throughShell = process.platform === 'win32'
+    /* v8 ignore next -- Windows resolves npm-installed `.cmd` shims only through a shell; the win32 lane covers the quoting arm. */
     const child = spawn(throughShell ? `"${executable}"` : executable, ['--version'], {
       stdio: ['ignore', 'pipe', 'ignore'],
       shell: throughShell,
@@ -142,6 +143,7 @@ export function runInstall(): ReadableStream<Uint8Array> {
 
       try {
         const isWindows = process.platform === 'win32'
+        /* v8 ignore next -- the PowerShell entry point exists for the win32 lane only. */
         const child = isWindows
           ? spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', OFFICIAL_INSTALL_SCRIPT_PS1], {
             stdio: ['ignore', 'pipe', 'pipe'],
@@ -152,10 +154,12 @@ export function runInstall(): ReadableStream<Uint8Array> {
 
         send({ type: 'log', line: `Downloading and running ${OFFICIAL_INSTALL_SCRIPT}...` })
 
-        const lineBuffer: string[] = []
+        // One buffer per stream: a shared buffer splices a half-written stdout
+        // line onto the next stderr line when the two arrive interleaved.
+        const pending = { stdout: [] as string[], stderr: [] as string[] }
         const flushLines = (source: Buffer, stream: 'stdout' | 'stderr'): void => {
-          const text = source.toString()
-          for (const char of text) {
+          const lineBuffer = pending[stream]
+          for (const char of source.toString()) {
             if (char === '\n' || char === '\r') {
               if (lineBuffer.length > 0) {
                 const line = lineBuffer.join('')
@@ -177,8 +181,10 @@ export function runInstall(): ReadableStream<Uint8Array> {
         })
 
         child.on('exit', (code) => {
-          if (lineBuffer.length > 0) {
-            send({ type: 'log', line: lineBuffer.join('') })
+          for (const stream of ['stdout', 'stderr'] as const) {
+            const lineBuffer = pending[stream]
+            if (lineBuffer.length === 0) continue
+            send({ type: 'log', line: `${stream === 'stderr' ? '[stderr] ' : ''}${lineBuffer.join('')}` })
           }
           send({ type: 'done', exitCode: code ?? -1 })
           controller.close()

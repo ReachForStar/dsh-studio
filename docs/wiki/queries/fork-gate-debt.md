@@ -400,3 +400,8 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 | `dispatch()` 不带 signal 的两条路径（桥 / 对端） | 直接调用 `ctx.xingchen.dispatch(role, task, agent)`，桥路径还断言请求里没有 `signal` 字段 |
 
 顺带删掉两处死代码：`settleSeat` 在 `completed` 时必然给出文本，`outcome.text ?? ''` 的兜底不可达（改为返回类型上把 `text` 定为必有）；超时计时器的 `if (timer !== undefined)` 恒为真（改为先建 promise 再直接 `clearTimeout`）。
+
+## 复发预防（2026-11-24 补充）
+
+- **逐包 `tsc -b packages/<组>/<包>/tsconfig.json` 不等于聚合 typecheck**：`packages/client/ui-a2a-status/tests/browser-apply.client.spec.ts` 在逐包检查下通过，但在 `tsc -b tsconfig.client.json`（pre-push 钩子与 `pnpm run typecheck` 实际执行的命令）下报 `TS2375`/`TS2412`——`exactOptionalPropertyTypes` 下可选字段不能显式赋 `undefined`。客户端测试里给可选字段赋值时用条件展开（`...value === undefined ? {} : { value }`），不要写 `field: value ?? undefined`。改完客户端代码先跑聚合面：`pnpm exec tsc -b tsconfig.client.json`。
+- **推送必须真的看到结果**：`git push` 经过 lefthook 钩子时输出很长，只看尾部几行会误判成功。用 `git push ... > tmp/push.log 2>&1; echo exit=$?` 再核对 `git ls-remote` 与 `git rev-list --count me/develop..HEAD`，三条一致才算推上去了。

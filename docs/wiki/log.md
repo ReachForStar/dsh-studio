@@ -1378,3 +1378,8 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `xingchen/xingchen/src/index.ts` 转为强制：补直接构造（空配置）、第三角色与非法角色投影、工具渲染回退、holdRole 不一致、席位派发抛错、非 Error 抛值、超时释放失败、无 signal 派发。
 - 删除两处死代码：`outcome.text ?? ''` 与超时计时器的恒真守卫。详见 [fork 自研包的门禁红项清单](queries/fork-gate-debt.md#2026-11-24-星域包达标15--14)。
+
+## [2026-11-24] docs(wiki): 记录覆盖率豁免收敛到 10
+
+- 本轮再完成四批：客户端两面板（17 → 15）、星域包（15 → 14）、委派工厂与 CUA 安装面（14 → 10）。剩余 10 个文件是两大批：`pi-agent-loop` 6 个与远端 SSH/SFTP 4 个。
+- 补充两条复发预防：逐包 typecheck 不覆盖客户端聚合面的 `exactOptionalPropertyTypes`，以及推送结果必须用 `ls-remote` 核对。

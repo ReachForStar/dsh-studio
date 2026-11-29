@@ -5,11 +5,11 @@
 - [x] 里程碑：`client/ui-a2a-status/src/client/index.ts` 达标并删豁免（原 0 覆盖，新增浏览器入口用例）
 - [x] 里程碑：`client/ui-reference/src/client/index.ts` 达标并删豁免
 - [x] 里程碑：`xingchen/xingchen/src/index.ts` 剩余分支达标并删豁免（15 → 14）
-- [ ] 里程碑：远端 SSH/SFTP 4 个文件（`fs-sftp`、`ssh-local`、`subprocess-sftp`、`ssh-remotes`）达标并删豁免
+- [ ] 里程碑：远端 SSH/SFTP 4 个文件（`fs-sftp`、`ssh-local`、`subprocess-sftp`、`ssh-remotes`）达标并删豁免（约 500 处缺口，未开始）
 - [ ] 里程碑：`experimental/computer-use-cua-driver-mcp/src/{index,installer}.ts` 达标并删豁免
 - [ ] 里程碑：`client/ui-plugin-manager/src/client/CuaDriverInstall.tsx` 达标并删豁免
 - [ ] 里程碑：`core/agent-loop/src/index.ts` 死分支删除或补真实 peer 用例
-- [ ] 里程碑：`core/pi-agent-loop` 6 个文件达标并删豁免
+- [ ] 里程碑：`core/pi-agent-loop` 6 个文件达标并删豁免（约 258 处缺口；`pi-session.ts` 的 `openPiSession` 需要替换 Pi SDK 模块，其余五个文件可用 `PiAgentSessionLike` 注入；未开始）
 - [ ] 里程碑：`test:coverage` 全绿且豁免清单为零
-- [ ] 里程碑：wiki 回写（`queries/fork-gate-debt.md`、`log.md`）并检查相对链接
-- [ ] 提交并推送
+- [x] 里程碑：wiki 回写（`queries/fork-gate-debt.md`、`log.md`）并检查相对链接
+- [x] 提交并推送

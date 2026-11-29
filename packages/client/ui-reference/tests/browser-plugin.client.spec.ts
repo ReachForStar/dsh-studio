@@ -124,6 +124,14 @@ async function bench(
   ctx.provide('remote.fileReferences', { list: files })
   ctx.provide('remote.sessionReferenceResolver', { candidates: sessions })
   ctx.provide('remote.workspaceFiles', { stat })
+  const menus: { id?: string; target?: string }[] = []
+  ctx.provide('contextMenus', {
+    register(spec: { id: string }) {
+      menus.push(spec)
+      return () => { menus.splice(menus.indexOf(spec), 1) }
+    },
+  } as never)
+  ctx.provide('conversation', { input: { for: () => ({ canInsertReferences: () => true }) } } as never)
   ctx.provide('locale', new LocaleRuntime(ctx))
   const sessionStore = new TestSessions(async (action) => { await action() }, ctx)
   onTestFinished(async () => {
@@ -145,7 +153,7 @@ async function bench(
   if (source === undefined || sessionSource === undefined) {
     throw new Error('reference sources were not registered')
   }
-  return { ctx, fiber, source, sessionSource, sessions: sessionStore, owner }
+  return { ctx, fiber, source, sessionSource, sessions: sessionStore, owner, menus }
 }
 
 /** The Session-bound presence face a file or folder text node entry injects. */
@@ -182,6 +190,14 @@ describe('apply', () => {
     ctx.provide('remote.fileReferences', { list: () => Promise.resolve({ ok: true, value: [] }) })
     ctx.provide('remote.sessionReferenceResolver', { candidates: () => Promise.resolve({ ok: true, value: [] }) })
     ctx.provide('remote.workspaceFiles', { stat: vi.fn() })
+    const menus: { id?: string; target?: string }[] = []
+    ctx.provide('contextMenus', {
+      register(spec: { id: string }) {
+        menus.push(spec)
+        return () => { menus.splice(menus.indexOf(spec), 1) }
+      },
+    } as never)
+    ctx.provide('conversation', { input: { for: () => ({ canInsertReferences: () => true }) } } as never)
     ctx.provide('locale', new LocaleRuntime(ctx))
     const sessions = new TestSessions(async (action) => { await action() }, ctx)
     onTestFinished(() => sessions.disposeScopes())
@@ -402,6 +418,28 @@ describe('candidates', () => {
     await vi.waitFor(() => { expect(files).toHaveBeenCalledOnce() })
     controller.abort()
     gate.resolve({ ok: true, value: [] })
+    await expect(pending).resolves.toEqual([])
+  })
+
+  it('drops session rows that arrive after the caller cancelled the query', async () => {
+    const controller = new AbortController()
+    const gate = Promise.withResolvers<RemoteEnvelope<SessionReferenceMentionCandidate[]>>()
+    const sessions = vi.fn(() => gate.promise)
+    const { sessionSource } = await bench(undefined, sessions)
+    const pending = sessionSource.candidates(session, request('', { signal: controller.signal }))
+    await vi.waitFor(() => { expect(sessions).toHaveBeenCalledOnce() })
+    controller.abort()
+    gate.resolve({
+      ok: true,
+      value: [{
+        sessionId: sid('source'),
+        label: 'Research',
+        cwd: `${HOME}/project`,
+        sameWorkspace: false,
+        createdAt: CREATED_AT,
+        mention: '@[Research](dsh-session:InNvdXJjZSI)',
+      }],
+    })
     await expect(pending).resolves.toEqual([])
   })
 
@@ -755,6 +793,26 @@ describe('pick and codec', () => {
   it('ignores candidates that do not carry a source-owned value', async () => {
     const { source } = await bench()
     expect(pick(source, { name: 'foreign candidate' })).toBeUndefined()
+  })
+
+  it('rejects a # pick that does not carry a session mention and round-trips its codec', async () => {
+    const { sessionSource } = await bench()
+    expect(sessionSource.onPick({
+      candidate: {
+        name: 'file row',
+        value: JSON.stringify({ kind: 'file', label: 'a b.md', mention: '@"docs/a b.md"', fileKind: 'file' }),
+      },
+      session,
+      position: 'inline',
+      via: 'enter',
+      action: 'pick',
+      span: {
+        start: 0, end: 0, draftRev: 0,
+      },
+    })).toBeUndefined()
+    const mention = '@[Research](dsh-session:InNvdXJjZSI)'
+    expect(sessionSource.codec?.clipboardText(mention)).toBe(mention)
+    await expect(sessionSource.codec?.serialize(mention, new AbortController().signal)).resolves.toBe(mention)
   })
 
   it('the # source lists sessions alone and inserts them as session chips', async () => {

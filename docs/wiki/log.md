@@ -1368,3 +1368,8 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `ui-paper-reader/src/client/PaperReader.tsx` 转为强制：用 `Object.defineProperty` 换上拒绝访问的 `Storage` 触发读取失败分支；「卸载后落定的目录」原用例在打开论文前就卸载、属于空转，新用例先打开再卸载并分别兑现与拒绝。
 - 详见 [fork 自研包的门禁红项清单](queries/fork-gate-debt.md#2026-11-24-论文阅读器面板达标19--18)。
+
+## [2026-11-24] test(client): a2a 状态页与引用源达标，豁免 17 → 15
+
+- `ui-a2a-status/src/client/index.ts` 新增浏览器入口用例（原为 0 覆盖）；`ui-reference/src/client/index.ts` 补 `contextMenus`/`conversation` 注入、取消后到达的会话行、`#` 源的非会话候选与 codec。
+- 踩坑：`ctx.inject` 在依赖缺失时静默跳过整个注册块；候选 `value` 是 JSON 字符串，不是裸 mention。详见 [fork 自研包的门禁红项清单](queries/fork-gate-debt.md#2026-11-24-两个客户端面板达标17--15)。

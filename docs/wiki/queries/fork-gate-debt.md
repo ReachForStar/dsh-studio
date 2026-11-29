@@ -372,3 +372,15 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 - **卸载后落定的目录**：原用例「leaves a settled catalog write out of an unmounted reader」在没打开论文时就卸载，`listTranslateModels` 根本没被调用，属于空转。真正驱动目录读取的是打开论文后的阅读器实例，新用例先打开论文、确认调用发生，再卸载并让 promise 分别兑现与拒绝，两个 `aborted` 守卫才得到覆盖。
 
 教训与 `relationships.spec.ts` 相同：断言「卸载后不写状态」不足以证明代码执行过，必须断言副作用确实发生过（这里用 `toHaveBeenCalled`）。
+
+### 2026-11-24 两个客户端面板达标（17 → 15）
+
+| 文件 | 缺口 | 补的用例 |
+| --- | --- | --- |
+| `client/ui-a2a-status/src/client/index.ts` | 整个浏览器入口 0 覆盖（`apply` 从未被测试挂载） | 新增 `tests/browser-apply.client.spec.ts`：用内存 `ctx` 替身跑 `apply`，断言字典注册、`settings.section` 的 `id`/`order`/`label`/`locale`、`inject()` 交出的 controller 与 `ctx.provide('a2aStatus')` 是同一实例；另三条覆盖 Remote 成功写入快照、Remote 失败拼出 `a2a.status failed: <code>: <message>`、释放 effect 时撤销 provide 并 `dispose()` store |
+| `client/ui-reference/src/client/index.ts` | `contextMenus`/`conversation` 注入回调、会话候选在取消后到达、`#` 源拒绝非会话候选、`#` 源的 codec | bench 里补 `contextMenus` 与 `conversation` 两个服务（`ctx.inject` 回调因此执行并注册文件菜单）；新增「取消后到达的会话行被丢弃」（gate 住 resolver → abort → 再 resolve）与「`#` 源拒绝非会话候选 + codec 往返」 |
+
+两处踩坑记在这里：
+
+- **cordis 的 `ctx.inject([...], cb)` 只在依赖齐全时执行**。bench 少了 `contextMenus` 或 `conversation` 时，整段菜单注册会被静默跳过——覆盖率上看就是那几行一直空着，functional 用例也照样全绿。
+- **候选的 `value` 是 JSON 字符串**：`parseCandidate` 直接 `JSON.parse`。造「非会话候选」的用例必须给它一个 JSON 文本（如 `{"kind":"file",...}`），传裸 mention 会在解析处抛 `SyntaxError` 而不是走到分支判断。

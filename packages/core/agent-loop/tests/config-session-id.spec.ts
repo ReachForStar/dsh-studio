@@ -113,6 +113,58 @@ describe('config-driven session id', () => {
     await ctx.fiber.dispose()
   })
 
+  it('delegates a configured peer backend with its cwd and disposes the delegated handle', async () => {
+    const ctx = await makeCoreContext()
+    const disposals: string[] = []
+    const metas: unknown[] = []
+    ctx.agents.setFactory({
+      createAgent: async (_ownerCtx, options) => {
+        metas.push(options.meta)
+        // The peer loop owns its runtime; handing the session back to the
+        // default factory keeps the handle a real Agent rather than a stub.
+        const handle = await ctx.agents.create({
+          ...options,
+          meta: options.meta?.cwd === undefined ? {} : { cwd: options.meta.cwd },
+        })
+        return {
+          agent: handle.agent,
+          dispose: async () => {
+            disposals.push(String(options.sessionId))
+            await handle.dispose()
+          },
+        }
+      },
+      resume: () => Promise.reject(new Error('the configured peer agent starts fresh')),
+    }, 'pi')
+    await ctx.plugin(AgentLoop, {
+      agents: [{ id: 'peer', backend: 'pi', cwd: '/workspace', model: 'mock' }],
+    })
+    await expect.poll(() => ctx.agents.list()).toHaveLength(1)
+    const [delegated] = ctx.agents.list()
+    expect(metas).toEqual([{ cwd: '/workspace', backend: 'pi' }])
+    expect(delegated?.session.header.cwd).toBe('/workspace')
+    // 发布先于委派返回：等一拍，让循环把句柄挂到自己的所有权表上。
+    await new Promise(resolve => setTimeout(resolve, 20))
+    await ctx.fiber.dispose()
+    // The loop owns the delegated handle, so its teardown disposes it exactly once.
+    expect(disposals).toHaveLength(1)
+  })
+
+  it('reports a peer loop that cannot start the configured agent', async () => {
+    const ctx = await makeCoreContext()
+    ctx.agents.setFactory({
+      createAgent: () => Promise.reject(new Error('peer loop unavailable')),
+      resume: () => Promise.reject(new Error('peer loop unavailable')),
+    }, 'pi')
+    const failures: unknown[] = []
+    ctx.on('agent-loop/config-start-failed', (payload) => { failures.push(payload) })
+    await ctx.plugin(AgentLoop, { agents: [{ id: 'peer', backend: 'pi', model: 'mock' }] })
+    await expect.poll(() => failures.length).toBe(1)
+    expect(failures[0]).toMatchObject({ sessionId: expect.any(String) as string })
+    expect(ctx.agents.list()).toHaveLength(0)
+    await ctx.fiber.dispose()
+  })
+
   it('rejects an empty exact id before publishing an agent', async () => {
     const ctx = await makeCoreContext()
     await expect(ctx.plugin(AgentLoop, {

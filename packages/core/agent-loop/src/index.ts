@@ -353,7 +353,8 @@ export class AgentLoop extends Service implements AgentFactory {
         // A non-default backend is a peer loop (e.g. Pi): delegate through the
         // registry so it routes to that loop's factory instead of this one.
         if (backend !== undefined && backend !== 'dsh') {
-          const startup = this.delegateToRegistry(configuredId, options, meta).catch((error: unknown) => {
+          const delegated = { ...cwd === undefined ? {} : { cwd }, backend }
+          const startup = this.delegateToRegistry(configuredId, options, delegated).catch((error: unknown) => {
             this.reportConfiguredStartupFailure(id, 'restore', configuredId, error)
           })
           this.ownership.trackStartup(startup)
@@ -392,16 +393,15 @@ export class AgentLoop extends Service implements AgentFactory {
   private async delegateToRegistry(
     id: SessionId,
     options: AgentOptions,
-    meta: { cwd?: string; backend?: AgentBackend },
+    meta: { cwd?: string; backend: AgentBackend },
   ): Promise<void> {
-    const createMeta: NonNullable<CreateAgentOptions['meta']> = {
-      ...meta.cwd === undefined ? {} : { cwd: meta.cwd },
-      ...meta.backend === undefined ? {} : { backend: meta.backend },
-    }
     const handle = await this.runtime.ctx.agents.create({
       sessionId: id,
       agentOptions: options,
-      ...Object.keys(createMeta).length === 0 ? {} : { meta: createMeta },
+      meta: {
+        ...meta.cwd === undefined ? {} : { cwd: meta.cwd },
+        backend: meta.backend,
+      },
     })
     this.ownership.track(() => handle.dispose())
   }

@@ -413,6 +413,30 @@ describe('本机专家席（默认）', () => {
     expect(stuck.dispose).toHaveBeenCalledTimes(1)
   })
 
+  it('超时释放子运行时忽略释放本身的失败', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(CommandRuntime)
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(AgentRegistry)
+    ctx.provide('a2a', a2aStub() as never)
+    const stuck = {
+      result: new Promise(() => {}),
+      dispose: vi.fn(() => Promise.reject(new Error('dispose failed'))),
+    }
+    ctx.provide('subagents', { startActivation: vi.fn(() => Promise.resolve(stuck)) } as never)
+    const plugin = await ctx.plugin(xingchen, { seats: { tianquan: { timeoutMs: 5 } } })
+    disposers.push(async () => { await plugin.dispose() })
+    const { agent } = stubAgent(ctx, `xingchen-timeout-dispose-${Math.random()}`)
+    await ctx.agents.register(agent)
+    const execution = await ctx.commands.execute(agent, '/review 评估', [], signal)
+    expect((execution?.result as { text: string }).text).toContain('已释放子运行')
+    expect(stuck.dispose).toHaveBeenCalledTimes(1)
+  })
+
   it('席位激活抛错时落定为失败文本并释放子运行', async () => {
     const test = await harness(a2aStub(), 'auto')
     const dispose = vi.fn(() => Promise.resolve())
@@ -461,6 +485,13 @@ describe('本机专家席（默认）', () => {
     expect(execution?.result).toEqual({ kind: 'error', text: '天权 委派失败：no provider' })
   })
 
+  it('席位启动抛出的非 Error 值同样记进命令错误', async () => {
+    const test = await harness(a2aStub(), 'auto')
+    test.subagents.startActivation.mockRejectedValueOnce('spawn unavailable')
+    const execution = await test.ctx.commands.execute(test.agent, '/review 评估', [], signal)
+    expect(execution?.result).toEqual({ kind: 'error', text: '天权 委派失败：spawn unavailable' })
+  })
+
   it('子运行释放失败不掩盖席位结果', async () => {
     const completed = await harness(a2aStub(), 'auto')
     completed.subagents.startActivation.mockResolvedValueOnce({
@@ -477,6 +508,19 @@ describe('本机专家席（默认）', () => {
     })
     const gone = await failed.ctx.commands.execute(failed.agent, '/review 评估', [], signal)
     expect(JSON.stringify(gone?.result)).toContain('spawn failed')
+  })
+
+  it('不带取消信号派发时仍正常完成', async () => {
+    const peer = await harness(a2aStub({}, ['claude-code']), 'a2a')
+    expect(await peer.ctx.xingchen.dispatch('tianquan', '称量架构', peer.agent))
+      .toEqual({ text: '专家回答' })
+    const bridged = await harness(a2aStub({}, ['claude-code'], BRIDGE), 'a2a')
+    expect(await bridged.ctx.xingchen.dispatch('tianquan', '称量架构', bridged.agent))
+      .toEqual({ text: '桥回答' })
+    expect(bridged.a2a.dispatch.mock.calls[0]?.[0]).not.toHaveProperty('signal')
+    const local = await harness(a2aStub(), 'auto')
+    expect(await local.ctx.xingchen.dispatch('tianquan', '称量架构', local.agent))
+      .toEqual({ text: '本机专家回答', state: 'completed' })
   })
 
   it('对等端已配置时席位默认走 a2a，未配置时留在本机', async () => {
@@ -560,6 +604,44 @@ describe('xingchen_route 委派工具', () => {
   })
 })
 
+describe('直接构造与工具展示面', () => {
+  it('不经插件校验、直接构造时按空配置补齐席位与章程', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(CommandRuntime)
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(NativeToolExecutor)
+    await ctx.plugin(AgentRegistry)
+    ctx.provide('a2a', a2aStub() as never)
+    const subagents = subagentStub()
+    ctx.provide('subagents', subagents as never)
+    const service = new xingchen.XingchenService(ctx, {})
+    const { agent } = stubAgent(ctx, `xingchen-direct-${Math.random()}`)
+    await ctx.agents.register(agent)
+    // 空配置下席位留在本机、章程取默认、技能取默认。
+    const reply = await service.dispatch('tianquan', '称量架构', agent)
+    expect(reply).toEqual({ text: '本机专家回答', state: 'completed' })
+    const [spec] = subagents.startActivation.mock.calls[0] as [{ provider: string; label: string; prompt: { text: string }[] }]
+    expect(spec.provider).toBe('spawn')
+    expect(spec.label).toBe('天权')
+    expect(spec.prompt[0]?.text).toContain('你是天权')
+  })
+
+  it('渲染未知角色时不加角色前缀，缺调用会话时工具直接失败', async () => {
+    const test = await harness()
+    const definition = test.ctx.tools.get('xingchen_route')
+    expect(definition?.output.render?.({ role: 'weird', text: '裸答案' }, { role: 'weird', text: '裸答案' }))
+      .toEqual([{ type: 'text', text: '裸答案' }])
+    expect(definition?.output.render?.({ role: 'tianquan', text: '答' }, { role: 'tianquan', text: '答' }))
+      .toEqual([{ type: 'text', text: '[天权] 答' }])
+    await expect(definition?.execute?.({ role: 'tianquan', task: '称量' }, {
+      signal,
+    } as never)).rejects.toThrow('requires a calling agent')
+  })
+})
+
 describe('xingchen 会话投影', () => {
   it('折叠命令派发、工具委派与轮次终止', async () => {
     const test = await harness()
@@ -606,6 +688,27 @@ describe('xingchen 会话投影', () => {
       dispatchCount: 0,
       lastTurnReason: null,
     })
+  })
+
+  it('工具委派认第三天梁席位，非专家角色名不改投影', async () => {
+    const test = await harness()
+    const { session } = test
+    session.append('tool/call', {
+      turn: 1,
+      step: 1,
+      callId: ToolCallId('call-fold-3'),
+      name: 'xingchen_route',
+      arguments: JSON.stringify({ role: 'tianliang', task: '排期' }),
+    })
+    expect(test.projection.stateOf(session)).toMatchObject({ lastRole: 'tianliang', dispatchCount: 1 })
+    session.append('tool/call', {
+      turn: 1,
+      step: 1,
+      callId: ToolCallId('call-fold-4'),
+      name: 'xingchen_route',
+      arguments: JSON.stringify({ role: 'qiming', task: '写个函数' }),
+    })
+    expect(test.projection.stateOf(session)).toMatchObject({ lastRole: 'tianliang', dispatchCount: 1 })
   })
 
   it('手动停止的轮次终止回投影为 user 原因的 aborted', async () => {
@@ -923,6 +1026,37 @@ describe('自动路由：专家消息不经路由代理的工具调用', () => {
     })
     await runStep(test.ctx, test.agent, userStep('帮我审查一下架构'))
     expect(seatReplies(test.session)).toEqual([expect.objectContaining({ role: 'tianquan' })])
+  })
+
+  it('holdRole 保持已定角色：后续消息路由到别的角色也不换席位', async () => {
+    const test = await harness(a2aStub(), 'auto', { autoRoute: { enabled: true } })
+    test.session.append('command/run', {
+      commandId: 'cmd-hold-mismatch' as never, name: 'bug', args: '复现', source: { kind: 'user' },
+    })
+    await runStep(test.ctx, test.agent, userStep('帮我审查一下架构'))
+    expect(test.subagents.startActivation).not.toHaveBeenCalled()
+    expect(seatReplies(test.session)).toEqual([])
+  })
+
+  it('席位派发抛错时把失败连同原因记下，并让路由继续', async () => {
+    const thrown = a2aStub({}, ['claude-code'])
+    thrown.send.mockRejectedValueOnce(new Error('peer unreachable'))
+    const test = await harness(thrown, 'a2a', { autoRoute: { enabled: true } })
+    const admitted = await runStep(test.ctx, test.agent, userStep('帮我审查一下架构'))
+    expect(admitted).toHaveLength(1)
+    const progress = test.session.ownEvents()
+      .filter(event => (event as { type: string }).type === 'xingchen/dispatch-progress')
+      .map(event => (event as { data: { state?: string; text?: string } }).data)
+    expect(progress).toEqual([expect.objectContaining({ state: 'failed', text: 'peer unreachable' })])
+
+    const plain = a2aStub({}, ['claude-code'])
+    plain.send.mockRejectedValueOnce('peer unreachable')
+    const second = await harness(plain, 'a2a', { autoRoute: { enabled: true } })
+    await runStep(second.ctx, second.agent, userStep('帮我审查一下架构'))
+    const texts = second.session.ownEvents()
+      .filter(event => (event as { type: string }).type === 'xingchen/dispatch-progress')
+      .map(event => (event as { data: { text?: string } }).data.text)
+    expect(texts).toEqual(['peer unreachable'])
   })
 
   it('席位失败时把用户消息留给启明，并记下失败', async () => {

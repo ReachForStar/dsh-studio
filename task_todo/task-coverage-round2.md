@@ -4,7 +4,7 @@
 
 - [x] 里程碑：`client/ui-a2a-status/src/client/index.ts` 达标并删豁免（原 0 覆盖，新增浏览器入口用例）
 - [x] 里程碑：`client/ui-reference/src/client/index.ts` 达标并删豁免
-- [ ] 里程碑：`xingchen/xingchen/src/index.ts` 剩余分支达标并删豁免
+- [x] 里程碑：`xingchen/xingchen/src/index.ts` 剩余分支达标并删豁免（15 → 14）
 - [ ] 里程碑：远端 SSH/SFTP 4 个文件（`fs-sftp`、`ssh-local`、`subprocess-sftp`、`ssh-remotes`）达标并删豁免
 - [ ] 里程碑：`experimental/computer-use-cua-driver-mcp/src/{index,installer}.ts` 达标并删豁免
 - [ ] 里程碑：`client/ui-plugin-manager/src/client/CuaDriverInstall.tsx` 达标并删豁免

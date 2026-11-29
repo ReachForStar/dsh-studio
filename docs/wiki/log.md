@@ -1373,3 +1373,8 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `ui-a2a-status/src/client/index.ts` 新增浏览器入口用例（原为 0 覆盖）；`ui-reference/src/client/index.ts` 补 `contextMenus`/`conversation` 注入、取消后到达的会话行、`#` 源的非会话候选与 codec。
 - 踩坑：`ctx.inject` 在依赖缺失时静默跳过整个注册块；候选 `value` 是 JSON 字符串，不是裸 mention。详见 [fork 自研包的门禁红项清单](queries/fork-gate-debt.md#2026-11-24-两个客户端面板达标17--15)。
+
+## [2026-11-24] test(xingchen): 星域包达标，豁免 15 → 14
+
+- `xingchen/xingchen/src/index.ts` 转为强制：补直接构造（空配置）、第三角色与非法角色投影、工具渲染回退、holdRole 不一致、席位派发抛错、非 Error 抛值、超时释放失败、无 signal 派发。
+- 删除两处死代码：`outcome.text ?? ''` 与超时计时器的恒真守卫。详见 [fork 自研包的门禁红项清单](queries/fork-gate-debt.md#2026-11-24-星域包达标15--14)。

@@ -319,7 +319,7 @@ const UNANSWERED_STATES = new Set([
  * @returns the answer text and the end state.
  */
 async function settleSeat(activation: SubagentActivation): Promise<{
-  readonly text?: string
+  readonly text: string
   readonly state: string
   readonly detail?: string
 }> {
@@ -340,8 +340,9 @@ async function settleSeat(activation: SubagentActivation): Promise<{
   }
   // An abort with no provider detail is a local cancel; a diagnosed abort and
   // every other end reason are failures carrying that detail.
-  if (result.stopReason === 'aborted' && result.diagnostic === undefined) return { state: 'killed' }
+  if (result.stopReason === 'aborted' && result.diagnostic === undefined) return { text: '', state: 'killed' }
   return {
+    text: '',
     state: 'failed',
     detail: result.diagnostic === undefined
       ? result.stopReason
@@ -603,18 +604,17 @@ export class XingchenService extends Service {
     // A local seat can stall — a composition whose child never drives a turn,
     // for instance — and a dispatch that waits forever leaves the command with
     // no result at all. Bound the wait, release the child, and fail visibly.
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const expiry = new Promise<'timeout'>((resolve) => {
-      timer = setTimeout(() => { resolve('timeout') }, seat.timeoutMs)
-    })
+    let expire!: (value: 'timeout') => void
+    const expiry = new Promise<'timeout'>((resolve) => { expire = resolve })
+    const timer = setTimeout(() => { expire('timeout') }, seat.timeoutMs)
     const settled = await Promise.race([settleSeat(activation).then(outcome => ({ outcome })), expiry])
-    if (timer !== undefined) clearTimeout(timer)
+    clearTimeout(timer)
     if (settled === 'timeout') {
       await activation.dispose().catch(() => undefined)
       throw new Error(`${XINGCHEN_ROLE_NAMES[role]} 席位超过 ${String(seat.timeoutMs)}ms 未完成，已释放子运行`)
     }
     const outcome = settled.outcome
-    if (outcome.state === 'completed') return { text: outcome.text ?? '', state: outcome.state }
+    if (outcome.state === 'completed') return { text: outcome.text, state: outcome.state }
     return {
       text: outcome.detail ?? `${XINGCHEN_ROLE_NAMES[role]} 席位未完成（${outcome.state}）`,
       state: outcome.state,

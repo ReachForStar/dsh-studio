@@ -384,3 +384,19 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 
 - **cordis 的 `ctx.inject([...], cb)` 只在依赖齐全时执行**。bench 少了 `contextMenus` 或 `conversation` 时，整段菜单注册会被静默跳过——覆盖率上看就是那几行一直空着，functional 用例也照样全绿。
 - **候选的 `value` 是 JSON 字符串**：`parseCandidate` 直接 `JSON.parse`。造「非会话候选」的用例必须给它一个 JSON 文本（如 `{"kind":"file",...}`），传裸 mention 会在解析处抛 `SyntaxError` 而不是走到分支判断。
+
+### 2026-11-24 星域包达标（15 → 14）
+
+`packages/xingchen/xingchen/src/index.ts` 转为强制。缺口全部是**只有直接构造或未建模输入才能到达**的分支，用例按这两个方向补：
+
+| 缺口 | 补的用例 |
+| --- | --- |
+| 构造器里 `config.peers ?? {}`、`charters ?? {}`、`seats ?? {}` 与 `seats[role] ?? {}` 的右侧 | 直接 `new XingchenService(ctx, {})`（绕过 schemastery 的 Config 校验，schema 会把这三项materialize 成对象，所以插件路径永远走不到右侧），断言空配置下席位留在本机、`provider` 为 `spawn`、章程取默认 |
+| `isSpecialistRole` 第三个操作数 | 投影里补 `xingchen_route → role: 'tianliang'`（第三项才为真）与 `role: 'qiming'`（三项全假） |
+| 工具 `render` 的角色前缀回退、`execute` 缺 `exec.agent` | 未知角色渲成裸文本；缺调用会话时抛 `requires a calling agent` |
+| 自动路由的两条分支：holdRole 与已定角色不一致、席位派发抛错 | 先记一条 `/bug` 命令（投影出瑶光），再发能路由到天权的消息 → 不派发；对端 `send` 拒绝（Error 与裸字符串各一次）→ 进度记 `failed` 并带上原因，用户消息仍进模型 |
+| 命令面捕获非 `Error` 抛值 | `startActivation` 拒绝一个字符串 → 错误结果仍是 `天权 委派失败：spawn unavailable` |
+| 超时释放子运行、释放本身失败 | `dispose` 拒绝时超时消息照常落定 |
+| `dispatch()` 不带 signal 的两条路径（桥 / 对端） | 直接调用 `ctx.xingchen.dispatch(role, task, agent)`，桥路径还断言请求里没有 `signal` 字段 |
+
+顺带删掉两处死代码：`settleSeat` 在 `completed` 时必然给出文本，`outcome.text ?? ''` 的兜底不可达（改为返回类型上把 `text` 定为必有）；超时计时器的 `if (timer !== undefined)` 恒为真（改为先建 promise 再直接 `clearTimeout`）。

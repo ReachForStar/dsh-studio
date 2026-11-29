@@ -37,8 +37,11 @@ function bench(status: () => Promise<{ ok: true; value: A2AStatus } | { ok: fals
   const ctx = {
     effect(callback: () => (() => void) | undefined, label?: string) {
       const entry: { run: () => void; dispose?: () => void; label?: string } = {
-        run: () => { entry.dispose = callback() ?? undefined },
-        label,
+        run: () => {
+          const dispose = callback()
+          if (dispose !== undefined) entry.dispose = dispose
+        },
+        ...label === undefined ? {} : { label },
       }
       effects.push(entry)
     },

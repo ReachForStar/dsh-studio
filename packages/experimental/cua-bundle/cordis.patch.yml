@@ -1,5 +1,7 @@
 - insert:
-    - id: cua-provider-registry
+    # Same row id as the experimental Computer Use bundle: switching both on keeps one registry
+    # entry instead of mounting `computerUse` twice.
+    - id: computer-use
       name: '@deepseek-ai/dsh-computer-use'
     - id: cua-macos
       name: '@deepseek-ai/dsh-cua-macos'

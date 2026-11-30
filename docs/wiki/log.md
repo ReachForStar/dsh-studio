@@ -1403,3 +1403,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `Release Desktop` 的 macOS x64 作业两次因 `LibreOffice conversion timed out` 失败；根因是 LibreOffice Kit 0.2.4 只装原生引擎后的冷启动超过 60 秒默认期限。
 - 把 `office-kit.timeoutMs` 在 Web/Desktop 组合里提到 180000，提交后以 `workflow_dispatch` 带 `release_tag` 从 `master` 重建，四个目标全部成功，release 资产补齐。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。
+## [2026-11-30] chore(local): 本机升级安装 0.2.3-alpha.3
+
+- 从 release 拉取 Linux deb（GitHub 资产域名被墙，经 `gh-proxy.com` 镜像下载 352 MiB），SHA256 与 `SHA256SUMS-linux-x64` 一致，`pkexec dpkg -i` 安装成功。
+- 验收：`dpkg -s` 报 `0.2.3~alpha.3`，libreoffice-kit 0.2.4 与 glibc 引擎在位，Electron 可执行。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。

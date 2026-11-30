@@ -49,6 +49,16 @@ fork 把上游 `dsh-v0.2.3-alpha.3` 整体合入后，需要对外发布一个�
 - 全量单元测试并发下有 2 项计时敏感用例（`a2a` 推送重试、`ui-paper-reader` 页面状态）偶发超时，单独运行通过。
 - Linux 桌面包在 CI 上已能自行构建（Kit 0.2.4 提供 glibc 引擎），rc.4 记录的本机打包上传不再必需。
 
+## 本机升级安装（2026-11-30）
+
+从 `0.2.2~rc.4` 升到 `0.2.3~alpha.3` 的三处本机前提：
+
+1. **资产下载要走镜像**：`gh release download` 直连 `release-assets.githubusercontent.com` 会 `i/o timeout`，走代理也只跑到 8 MiB 就 `unexpected EOF`；改 `https://gh-proxy.com/https://github.com/…/releases/download/<tag>/<file>` 后约 1.7 MB/s 拉完 352 MiB。
+2. **提权用 `pkexec`**：本机 `sudo -n` 需要密码，`pkexec dpkg -i <deb>` 走桌面 polkit 弹窗授权；`pkexec true` 在无桌面会话时返回 `Request dismissed`，有会话时正常放行。
+3. **校验与验收**：先用 release 里的 `SHA256SUMS-linux-x64` 核对 deb，装完用 `dpkg -s deepseek-harness` 看 `0.2.3~alpha.3`（dpkg 会把 `-` 归一成 `~`），再确认 `@deepseek-ai/libreoffice-kit` 为 0.2.4 且 `libreoffice-kit-linux-x64-glibc` 引擎在位、`ELECTRON_RUN_AS_NODE=1 <binary> -e "…"` 能打印 Electron 版本。
+
+直接运行 `deepseek-harness` 会拉起 GUI，并打印 `desktop update: unsupported feed platform linux`——未签名 Linux 构建本来就没有更新源，不是故障。
+
 ## 复发预防
 
 - **合并上游后先跑 `release:verify`**：它会一次列出所有版本落后的成员，比逐个看 `package.json` 快；fork 自研包不会随上游版本自动前进。

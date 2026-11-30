@@ -1399,3 +1399,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 20 个 fork 自研包从 alpha.2 补齐到 `0.2.3-alpha.3`，家族 439 个成员统一；`release:verify` 通过，`build:official` 与 `release:pack` 产出 439 个 tarball。
 - 新增升级指南 `docs/upgrade-guide/v0.2.3-alpha.3/client-entry-subpaths/`（客户端 `/client` 入口、工具包改名、`ToolsService.getAll`、`writeBytes(data)`）。
 - `gh release create dsh-v0.2.3-alpha.3 --latest` 已发布，附 `dsh-0.2.3-alpha.3-npm.tar.gz.zip`；发布说明写明 npm 同号风险。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。
+## [2026-11-30] fix(desktop): 修复 Office 转换超时并补齐 macOS x64 安装包
+
+- `Release Desktop` 的 macOS x64 作业两次因 `LibreOffice conversion timed out` 失败；根因是 LibreOffice Kit 0.2.4 只装原生引擎后的冷启动超过 60 秒默认期限。
+- 把 `office-kit.timeoutMs` 在 Web/Desktop 组合里提到 180000，提交后以 `workflow_dispatch` 带 `release_tag` 从 `master` 重建，四个目标全部成功，release 资产补齐。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。

@@ -34,11 +34,20 @@ fork 把上游 `dsh-v0.2.3-alpha.3` 整体合入后，需要对外发布一个�
 
 发布说明写明了版本号与 npm 上游同号的后果：本页资产是唯一与本次代码一致的产物。
 
+## 发布后的 CI 失败与修复
+
+`Release Desktop` 的 macOS x64 作业在打包冒烟阶段失败：`desktop runtime: xlsx Office operations failed: OfficeKitError: LibreOffice conversion timed out`。
+
+- **根因**：上游合并把 LibreOffice Kit 升级到 0.2.4，该版本不再提供 WASM 兜底，只装目标平台的原生引擎。x64 macOS runner 冷启动时 LibreOffice 要建配置目录并扫描字体，耗时超过 kit 的默认 `timeoutMs`（60 秒）；arm64 与 Windows 目标在同一提交通过。
+- **修复**：`packages/bundle/web-app/cordis.patch.yml` 的 `office-kit` 行把 `timeoutMs` 设为 `180000`。该值是「结束挂死转换」的期限而不是性能目标，放宽后冷启动有足够余量。
+- **重建路径**：`Release Desktop` 的 `workflow_dispatch` 不指定 `ref`，检出的正是默认分支，因此先提交修复到 `master`，再 `gh workflow run release-desktop.yml --ref master -f release_tag=dsh-v0.2.3-alpha.3`，四个目标全部成功，mac-x64 的 dmg 与 `SHA256SUMS-mac-x64` 补进 release。
+- **重跑无效的情形**：对同一 tag 的 run 做 `gh run rerun --failed` 仍会检出同一个 tag 提交，修复不在其中，因此必须走 `workflow_dispatch`。
+
 ## 已知问题
 
 - `session-persistence-sqlite` 保留 fork 的 v5 实现，未采纳上游的 frame 缓冲与冷存储重构，v5 需后续移植。
 - 全量单元测试并发下有 2 项计时敏感用例（`a2a` 推送重试、`ui-paper-reader` 页面状态）偶发超时，单独运行通过。
-- Linux 桌面包需要 `libreoffice-kit-linux-<arch>-glibc` 引擎包，公共 runner 拿不到时按 rc.4 的记录改为本机打包上传。
+- Linux 桌面包在 CI 上已能自行构建（Kit 0.2.4 提供 glibc 引擎），rc.4 记录的本机打包上传不再必需。
 
 ## 复发预防
 

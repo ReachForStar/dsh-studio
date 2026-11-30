@@ -2,6 +2,7 @@
 
 import { resolveMacOSSignatureCacheDirectory } from './macos-signature-cache-directory.mjs'
 import { packagingStep } from './packaging-step.mjs'
+import { rewriteCuaDriverLibraryResolvers } from './unpacked-library-paths.mjs'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -151,6 +152,9 @@ async function main(): Promise<void> {
         recursive: true, dereference: true,
         filter: source => desktopRuntimeFileExclusion(relative(modules, source), target, officeEngine) === undefined,
       })
+      // The packed runtime resolves the Cua Driver library inside app.asar, which the system loader
+      // cannot open; the runner reads the unpacked copy instead.
+      rewriteCuaDriverLibraryResolvers(join(DSH_OUTPUT_ROOT, 'node_modules'))
     })
     writeFileSync(join(DSH_OUTPUT_ROOT, 'package.json'), `${JSON.stringify({
       name: '@deepseek-ai/dsh-desktop-runtime', private: true, version: release.version, type: 'module',

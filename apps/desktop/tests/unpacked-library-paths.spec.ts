@@ -1,0 +1,62 @@
+/** A native loader must read the unpacked copy of its library, never a path inside the archive. */
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, sep } from 'node:path'
+import { expect, it, onTestFinished } from 'vitest'
+import {
+  CUA_DRIVER_RUNNER,
+  rewriteCuaDriverLibraryResolvers,
+  rewriteLibraryResolver,
+  unpackedLibraryPath,
+} from '../scripts/unpacked-library-paths.mjs'
+
+/** Resolver call as the vendored runner writes it. */
+const RUNNER_SOURCE = `import { resolveLibPath } from "@ubjs/node/typescript/dist/resolve-lib.js";
+const sdkLibrary = resolveLibPath({
+    crateName: "cua_driver_sdk",
+    callerUrl: import.meta.url,
+    npmPackageBase: "@trycua/cua-driver-",
+    tripleStyle: "node",
+});
+export default { resolveLibPath };
+`
+
+it('prefers the unpacked sibling of a library resolved inside the archive', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-unpacked-library-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  const packed = join(root, 'app.asar', 'dsh', 'libcua_driver_sdk.so')
+  const unpacked = packed.replace(`${sep}app.asar${sep}`, `${sep}app.asar.unpacked${sep}`)
+  await mkdir(dirname(unpacked), { recursive: true })
+  await writeFile(unpacked, 'library')
+
+  expect(unpackedLibraryPath(packed)).toBe(unpacked)
+  // A path outside the archive, or one with no unpacked copy, stays as resolved.
+  expect(unpackedLibraryPath(unpacked)).toBe(unpacked)
+  expect(unpackedLibraryPath(join(root, 'elsewhere', 'lib.so'))).toBe(join(root, 'elsewhere', 'lib.so'))
+})
+
+it('rewrites the runner so the loader receives the unpacked path', async () => {
+  const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-runner-'))
+  onTestFinished(() => rm(modules, { recursive: true, force: true }))
+  const file = join(modules, CUA_DRIVER_RUNNER)
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, RUNNER_SOURCE)
+
+  expect(rewriteCuaDriverLibraryResolvers(modules)).toEqual([CUA_DRIVER_RUNNER])
+  const patched = await readFile(file, 'utf8')
+  expect(patched).toContain('const sdkLibrary = unpackedLibraryPath(resolveLibPath({')
+  expect(patched).toContain('const unpackedLibraryPath = (path) => {')
+  // The rewrite is idempotent: a second packaging run leaves the file alone.
+  expect(rewriteCuaDriverLibraryResolvers(modules)).toEqual([])
+})
+
+it('refuses a runner whose resolver call changed shape', () => {
+  expect(() => rewriteLibraryResolver('export default {}', CUA_DRIVER_RUNNER))
+    .toThrow(/no longer resolves its library/)
+})
+
+it('leaves a runtime without the Cua Driver untouched', async () => {
+  const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-absent-'))
+  onTestFinished(() => rm(modules, { recursive: true, force: true }))
+  expect(rewriteCuaDriverLibraryResolvers(modules)).toEqual([])
+})

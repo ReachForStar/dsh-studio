@@ -90,7 +90,7 @@ describe('assertReleasedV5Header', () => {
       ['relative cwd', { ...header(), cwd: 'work' }, /cwd must be absolute/],
       ['non-string parentSession', { ...header(), parentSession: 3 }, /parentSession must be a string/],
       ['non-string agentPreset', { ...header(), agentPreset: 3 }, /agentPreset must be a string/],
-      ['invalid origin', { ...header(), origin: 'other' }, /origin must be "subagent"/],
+      ['invalid origin', { ...header(), origin: 'other' }, /origin must be "subagent" or "side"/],
       ['invalid backend', { ...header(), backend: 'other' }, /backend must be "dsh" or "pi"/],
     ]
     for (const [name, value, message] of malformed) {

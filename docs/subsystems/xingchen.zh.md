@@ -98,7 +98,7 @@ Owns the role bindings (peer + charter), the dispatch with per-session peer-conv
 async dispatch( role: XingchenSpecialistId, task: string, parent: Agent, signal?: AbortSignal, ids?: { readonly callId?: ToolCallId; readonly commandId?: CommandId }, ): Promise<{ readonly text: string; readonly state?: string }>
 ```
 
-Types: [Agent](core.zh.md) · [CommandId](commands.zh.md) · [ToolCallId](llm-streaming.zh.md)
+Types: [Agent](core.zh.md) · [CommandId](commands.zh.md) · [ToolCallId](core.zh.md)
 
 Source: [`packages/xingchen/xingchen/src/index.ts`](../../packages/xingchen/xingchen/src/index.ts)
 <!-- END GENERATED cordis-surface -->

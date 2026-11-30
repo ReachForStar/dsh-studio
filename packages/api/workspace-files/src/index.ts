@@ -36,6 +36,7 @@ import { FsVersion } from '@deepseek-ai/dsh-fs'
 import { Remote, RemoteError, TypertRemoteService, type TypertLookup } from '@deepseek-ai/dsh-typert-protocol'
 import type {} from '@deepseek-ai/dsh-working-directory'
 import { WorkspaceChangeFeed } from './changes.ts'
+import { workspaceDescent } from './descent.ts'
 import { searchWorkspace, type SearchLimits } from './search.ts'
 import type {
   WorkspaceByteRange,
@@ -465,7 +466,10 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
 
   /**
-   * List the direct children of one directory inside the Session's workspace.
+   * List the direct children of one directory of the Session's workspace: one
+   * that resolves inside the workspace root, or one whose path, as the backend
+   * spells it before following links, descends from the root by child names
+   * through a link that resolves outside it.
    * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
    * @param path - workspace path, absolute or relative to the workspace root.
    * @param signal - caller cancellation.
@@ -484,7 +488,7 @@ export class WorkspaceFiles extends TypertRemoteService {
         { path, kind: entry.type },
       )
     }
-    const target = await this.confine(root, workspaceRoot, path, signal)
+    const { target, workspacePath } = await this.confine(root, workspaceRoot, path, signal)
     if (entry.type === 'symlink') {
       const info = await this.ctx.fs.stat(target, signal)
       if (info?.type !== 'directory') {
@@ -493,7 +497,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     }
     const children = await this.ctx.fs.listDir(target, signal)
     return {
-      path: workspacePathOf(this.ctx.fs.fileUrl(root), this.ctx.fs.fileUrl(target)),
+      path: workspacePath,
       entries: children.slice(0, this.config.maxEntries).map(directoryEntry),
       truncated: children.length > this.config.maxEntries,
     }
@@ -547,12 +551,13 @@ export class WorkspaceFiles extends TypertRemoteService {
 
   /**
    * Watch one file or a directory's direct entries in the Session's filesystem.
-   * Files use the backend's read authority; directories remain workspace-scoped.
+   * Files use the backend's read authority; a directory passes the same workspace check as `list`.
    * @param workspaceFileScope - header-derived workspace root for the Session identity on the wire.
-   * @param path - target path; the Host determines its type and confines directories to the workspace.
+   * @param path - target path; the Host determines its type and applies the workspace check to a directory.
    * @param signal - generation cancellation.
    * @returns `ready` once the target watch is active, then current metadata for queued and live invalidations.
-   * @throws RemoteError when watching is unavailable or a directory is outside the workspace.
+   * @throws RemoteError when watching is unavailable, or a directory neither resolves inside the
+   *   workspace root nor has a path that descends from it.
    */
   @Remote({ mode: 'stream' })
   changes(workspaceFileScope: WorkspaceFileScope, path: string, signal: AbortSignal): AsyncIterable<WorkspaceFileWatchFrame> {
@@ -598,7 +603,7 @@ export class WorkspaceFiles extends TypertRemoteService {
   }
   /**
    * Inspect the requested path itself before resolution follows its final
-   * component. Directory containment is checked separately by `list`.
+   * component. `list` applies the workspace check separately.
    */
   private async inspect(
     workspaceFileScope: WorkspaceFileScope,
@@ -616,13 +621,25 @@ export class WorkspaceFiles extends TypertRemoteService {
     return { root, workspaceRoot, entry }
   }
 
-  /** Resolve an inspected path and refuse it unless the workspace contains it. */
-  private async confine(root: FsTarget, workspaceRoot: string, path: string, signal: AbortSignal): Promise<FsTarget> {
+  /**
+   * Resolve an inspected directory path and name it as a workspace path. A
+   * target inside the workspace root is named by its resolved position; a
+   * target outside it is accepted only when the backend's unresolved spelling
+   * of the path descends from its spelling of the root, and is named by that
+   * descent.
+   */
+  private async confine(
+    root: FsTarget, workspaceRoot: string, path: string, signal: AbortSignal,
+  ): Promise<{ target: FsTarget; workspacePath: string }> {
     const target = await this.ctx.fs.resolve(path, { cwd: workspaceRoot, signal })
-    if (!this.ctx.fs.contains(root, target)) {
+    if (this.ctx.fs.contains(root, target)) {
+      return { target, workspacePath: workspacePathOf(this.ctx.fs.fileUrl(root), this.ctx.fs.fileUrl(target)) }
+    }
+    const workspacePath = workspaceDescent(root.displayPath, target.displayPath)
+    if (workspacePath === undefined) {
       throw new RemoteError('workspace-file/outside-workspace', `"${path}" is outside the workspace`, { path })
     }
-    return target
+    return { target, workspacePath }
   }
 
   /**
@@ -689,7 +706,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     if (entry.type !== 'file') {
       throw new RemoteError('workspace-file/not-regular-file', `"${path}" is a ${entry.type}`, { path, kind: entry.type })
     }
-    const target = await this.confine(root, workspaceRoot, path, signal)
+    const { target } = await this.confine(root, workspaceRoot, path, signal)
     const info = await this.ctx.fs.stat(target, signal)
     if (info === undefined) {
       throw new RemoteError('workspace-file/not-found', `no entry at "${path}"`, { path })

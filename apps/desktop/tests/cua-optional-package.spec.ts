@@ -42,7 +42,12 @@ it('fetches the platform-declared CUA provider tarballs with an empty cache for 
   expect(cli.dependencies).toHaveProperty(bundleName)
   expect(bundle.dependencies).not.toHaveProperty(providerName)
   expect(bundle.dependencies).not.toHaveProperty(windowsProvider)
-  expect(bundle.optionalDependencies).toEqual({ [providerName]: 'workspace:*', [windowsProvider]: 'workspace:*' })
+  // The fork's CUA driver bridge ships as a third optional provider; it carries no OS restriction of its own.
+  expect(bundle.optionalDependencies).toEqual({
+    [providerName]: 'workspace:*',
+    [windowsProvider]: 'workspace:*',
+    '@deepseek-ai/dsh-experimental-computer-use-cua-driver-native': 'workspace:*',
+  })
   expect(windows.os).toEqual(['win32', 'linux'])
   expect(native.os).toEqual(['darwin'])
   const version = '1.0.0'

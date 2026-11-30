@@ -21,14 +21,14 @@
   en: 8e2f904a21ba4dfb
   zh: 76d9ce7503c84a5c
 /deepseek-ai-dsh-fs/use-this-package/what-the-service-lets-you-do:
-  en: a3caac68edb6d21a
-  zh: be47ba84fc7d7ac6
+  en: e155e47b14cad7c7
+  zh: 77e9f2de775cce64
 /deepseek-ai-dsh-fs/understand-the-implementation:
   en: 7e13d669ecc96d59
   zh: b5fe7ae65812d926
 /deepseek-ai-dsh-fs/understand-the-implementation/design-philosophy:
-  en: bb4caebadbe029c1
-  zh: 2842f3277d683b3c
+  en: 955232f787df6d64
+  zh: ab572b040ab3554e
 /deepseek-ai-dsh-fs/understand-the-implementation/source-map:
   en: 8ab63fdfa9f95759
   zh: bb88918900d7458b
@@ -51,8 +51,8 @@
   en: 40294c1c31b74824
   zh: 0857e9b4dd363e0a
 /deepseek-ai-dsh-fs/known-limitations-and-deferred-work:
-  en: 3e0736adfd6f54a5
-  zh: 6b043891432eed82
+  en: 0c44899389afdfb4
+  zh: 16e237d728f25848
 /deepseek-ai-dsh-fs/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: 3bb0c20c93f16f98

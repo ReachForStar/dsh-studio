@@ -8,7 +8,7 @@
 // tokens and cost, per-model shares, and the host process's CPU and memory.
 
 import { memo, useEffect, useMemo, useState } from 'react'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: merges the chat target into ConversationViewSnapshotMap and the
 // session hooks (useSession/useProjection/useSessions/useWorkspaces) into dock
 // slot props.

@@ -1,7 +1,8 @@
 {
   "name": "@deepseek-ai/dsh-base",
   "description": "The shared dsh core as a profile bundle: the first patch layer of base-backed profiles, inserting core rows over the empty profile root",
-  "version": "0.2.3-alpha.2",  "publishConfig": {
+  "version": "0.2.3-alpha.3",
+  "publishConfig": {
     "access": "public"
   },
   "repository": {
@@ -111,8 +112,8 @@
     "@deepseek-ai/dsh-tool-agent-team": "workspace:*",
     "@deepseek-ai/dsh-tool-bash": "workspace:*",
     "@deepseek-ai/dsh-tool-call-timeout-policy": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-native": "workspace:*",
-    "@deepseek-ai/dsh-tool-executor-ptc": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-ptc": "workspace:*",
     "@deepseek-ai/dsh-tool-fs": "workspace:*",
     "@deepseek-ai/dsh-tool-fs-search": "workspace:*",
     "@deepseek-ai/dsh-tool-goal": "workspace:*",
@@ -142,7 +143,10 @@
     "@reachforstar/dsh-ssh-local": "workspace:*",
     "@reachforstar/dsh-subprocess-sftp": "workspace:*",
     "@reachforstar/dsh-tool-a2a": "workspace:*",
-    "@reachforstar/dsh-tool-ssh": "workspace:*"
+    "@reachforstar/dsh-tool-ssh": "workspace:*",
+    "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-native": "workspace:*",
+    "@deepseek-ai/dsh-tool-registry-ptc": "workspace:*"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~"

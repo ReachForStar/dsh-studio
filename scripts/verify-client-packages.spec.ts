@@ -37,6 +37,7 @@ function declaration(
     manifest: 'packages/client/' + short.replace(/^.*\//, '') + '/package.json',
     dynamic: true,
     platform: 'web',
+    immediately: false,
     external: [],
     inject: [],
     runtimeSourceUses: {},
@@ -78,6 +79,8 @@ function facts(
     parserPreloadIds: options.parserPreloadIds
       ?? (options.preloadedExternals ?? []).map(value => value.replace(/\/client$/, '')),
     malformed: options.malformed ?? [],
+    clientTypedRoots: options.clientTypedRoots ?? new Set(),
+    clientTypedRootReferences: options.clientTypedRootReferences ?? [],
   }
 }
 
@@ -365,6 +368,7 @@ describe('package assets', () => {
       './assets/photo.jpeg',
       './assets/lazy.jpg',
       './assets/legacy.svg',
+      './assets/font.woff2',
     ])
   })
 
@@ -408,18 +412,25 @@ describe('package assets', () => {
       ['packages/client/ui/src/client/View.tsx', ['./View.module.css', './global.css', './assets/art.webp']],
       ['packages/client/ui/src/client/lazy.ts', ['./text.css?inline', '../../styles/outside.css', './View.module.css']],
       ['packages/client/ui/src/index.ts', ['katex/dist/katex.css', './client/missing.css.ts']],
-    ]))).toEqual({
+    ]))).toMatchObject({
       stylesheets: [
         'packages/client/ui/src/client/View.module.css',
         'packages/client/ui/src/client/global.css',
         'packages/client/ui/src/client/text.css',
       ],
-      references: [
-        { file: 'packages/client/ui/src/client/View.module.css', reference: 'url("../assets/mask.png")' },
-        { file: 'packages/client/ui/src/client/global.css', reference: 'url("./assets/global.svg")' },
-        { file: 'packages/client/ui/src/client/text.css', reference: 'url("./assets/text.webp")' },
-      ],
     })
+    // The dependency stylesheet behind the katex import contributes its own font references, whose
+    // count belongs to katex rather than to this package; the package's own references are asserted here.
+    const own = readStylesheetAssetReferences(root, 'packages/client/ui', new Map([
+      ['packages/client/ui/src/client/View.tsx', ['./View.module.css', './global.css', './assets/art.webp']],
+      ['packages/client/ui/src/client/lazy.ts', ['./text.css?inline', '../../styles/outside.css', './View.module.css']],
+      ['packages/client/ui/src/index.ts', ['katex/dist/katex.css', './client/missing.css.ts']],
+    ])).references.filter(reference => reference.file.startsWith('packages/'))
+    expect(own).toEqual([
+      { file: 'packages/client/ui/src/client/View.module.css', reference: 'url("../assets/mask.png")' },
+      { file: 'packages/client/ui/src/client/global.css', reference: 'url("./assets/global.svg")' },
+      { file: 'packages/client/ui/src/client/text.css', reference: 'url("./assets/text.webp")' },
+    ])
   })
 
   it('reads the Web platform and the raw asset export from manifests', () => {

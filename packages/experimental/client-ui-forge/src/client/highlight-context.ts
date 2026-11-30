@@ -6,7 +6,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import type { CodeHighlighter, HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { CodeHighlighter, HighlightSpan } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ForgeDiffHunk } from '../types.ts'
 import type { DiffRow } from './diff-rows.ts'
 
@@ -144,7 +144,7 @@ function selectsIn(element: HTMLElement | null): boolean {
  */
 export function useContextHighlight(
   runs: readonly SideRun[], sides: FileSides | undefined, change: string, highlighter: CodeHighlighter,
-  root: RefObject<HTMLElement | null>, selecting: boolean,
+  root: RefObject<HTMLElement>, selecting: boolean,
 ): ReadonlyMap<string, LineSpans> {
   const [applied, setApplied] = useState(NO_SPANS)
   const shown = useRef(applied)

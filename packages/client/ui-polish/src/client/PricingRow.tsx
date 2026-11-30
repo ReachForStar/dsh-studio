@@ -7,7 +7,7 @@
 // JSON parses and every price is finite.
 
 import { useEffect, useRef, useState } from 'react'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { SEED_RATE_CARD } from './cost.ts'
 import type { createPricingRowStore } from './settings-store.ts'
 import css from './BackgroundRow.module.css'

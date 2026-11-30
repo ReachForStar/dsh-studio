@@ -318,7 +318,7 @@ export abstract class FileSystem extends Service {
    * (an edited office document, an image editor) then fails where the user can
    * see why.
    * @param target - the resolved target to write.
-   * @param content - the complete new file content.
+   * @param data - the complete new file content.
    * @param expected - the write intent guarding the write; omit for unconditional.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root this write
@@ -328,13 +328,13 @@ export abstract class FileSystem extends Service {
    */
   writeBytes(
     target: FsTarget,
-    content: Uint8Array,
+    data: Uint8Array,
     expected?: FsWriteIntent,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteBytesOutcome> {
     void target
-    void content
+    void data
     void expected
     void signal
     void sandboxPolicy

@@ -9,7 +9,7 @@
  * cannot be parsed, each get their own line instead of an empty body.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { parseDocx } from '../office/docx.ts'
 import { OfficeEditor } from '../office/OfficeEditor.tsx'

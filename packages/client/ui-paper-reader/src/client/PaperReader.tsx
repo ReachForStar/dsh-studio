@@ -12,10 +12,10 @@ import type { LocaleSnapshot } from '@deepseek-ai/dsh-client-locale/client'
 // Agent projection table gives the `modelSelection` key its value type.
 import type {} from '@deepseek-ai/dsh-agent/types'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
-import type { HostObservable, PropsHooks, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, PropsHooks, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   IconChevronLeftOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {
   PaperAnnotation, PaperRecord, PaperSummary, PaperTranslateModel, PaperTranslateRoute, PaperTranslateTarget,
 } from '../types.ts'

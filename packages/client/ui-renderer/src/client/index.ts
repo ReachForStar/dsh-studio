@@ -4,6 +4,9 @@
  * kernel after the complete client roster settles.
  */
 import type { Context } from '@deepseek-ai/cordis'
+import type { FC } from 'react'
+import type { DocumentPortalProps } from './document-portal.tsx'
+import type { DocumentViewport } from './document-viewport.ts'
 import { createSlotRenderer } from './scoped-slots.tsx'
 import { bindSnapshotSelector } from './bind.ts'
 import { SlotRegistry } from './registry.ts'
@@ -19,7 +22,7 @@ export type {
   ChainRenderOpts, HostObservable, RenderOpts, SnapshotSelectorHook, SlotRenderer,
   ScopedStandardSourceBinding, SlotRendererHost, SlotScopeAdapter,
   StandardSourceBinding, StoreInstanceLike,
-} from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** Mount operation exposed to the framework-free boot kernel. */
 export interface UiRendererService {
@@ -29,6 +32,15 @@ export interface UiRendererService {
    * @returns Disposer that unmounts the React root.
    */
   mount: (container: HTMLElement) => () => void
+}
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface GlobalStandardProps {
+    /** @returns A stable portal component for this application mount. Its native keydown handlers listen on the document. */
+    useDocumentPortal: () => FC<DocumentPortalProps>
+    /** @returns The mount document's layout viewport in CSS pixels; updates when its dimensions change. */
+    useDocumentViewport: () => DocumentViewport
+  }
 }
 
 declare module '@deepseek-ai/cordis' {

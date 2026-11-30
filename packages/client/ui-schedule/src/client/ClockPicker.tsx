@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
 import clsx from 'clsx'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { PickerPopover } from './PickerPopover.tsx'
 import type { TaskManagerKey } from './task-manager-locales.ts'
 import css from './ClockPicker.module.css'
@@ -75,7 +75,7 @@ export interface ClockPickerProps {
   /** Whether the panel is showing. */
   readonly open: boolean
   /** The row's trigger button, which anchors the panel. */
-  readonly anchorRef: RefObject<HTMLButtonElement | null>
+  readonly anchorRef: RefObject<HTMLButtonElement>
   /** CSS anchor name assigned to the row trigger. */
   readonly anchorName: string
   /** The staged clock text. */

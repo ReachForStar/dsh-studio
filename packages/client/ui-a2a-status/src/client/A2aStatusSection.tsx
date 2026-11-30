@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { A2aStatusState } from './a2a-status-store.ts'
 import { A2aStatusStore } from './a2a-status-store.ts'
 import css from './A2aStatusSection.module.css'

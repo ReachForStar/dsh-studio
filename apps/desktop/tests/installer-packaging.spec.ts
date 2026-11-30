@@ -113,8 +113,9 @@ describe('installer preparation preserves application dependencies', () => {
       DSH_DESKTOP_UNSIGNED: '1',
       DSH_DESKTOP_UPDATE_RELEASES_URL: 'https://github.com/owner/repo/releases/latest/download',
     }, platform, arch)
-    expect(config.publish).toEqual([{ provider: 'generic', url: 'https://github.com/owner/repo/releases/latest/download/', channel: 'nightly' }])
-    expect(config.extraMetadata?.dshDesktopUpdateChannel).toBe('nightly')
+    // An omitted setting embeds the stable channel; nightly needs an explicit DSH_DESKTOP_UPDATE_CHANNEL.
+    expect(config.publish).toEqual([{ provider: 'generic', url: 'https://github.com/owner/repo/releases/latest/download/', channel: 'stable' }])
+    expect(config.extraMetadata?.dshDesktopUpdateChannel).toBe('stable')
   })
 
   it('leaves an unsigned macOS build without a feed because Squirrel.Mac verifies its signature', async () => {

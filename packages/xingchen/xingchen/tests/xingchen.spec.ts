@@ -11,7 +11,7 @@ import type { UserMessage } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import type { A2ABridgeConfig, A2ADispatchRequest, A2APeerReply } from '@reachforstar/dsh-a2a'
 import type { SessionEvent, TurnEndReason } from '@deepseek-ai/dsh-session/types'
@@ -1108,7 +1108,7 @@ describe('自动路由的系统提示词段落', () => {
   it('开启时告诉路由代理直接转述席位回答', async () => {
     const test = await harness(a2aStub(), 'auto', { autoRoute: { enabled: true } })
     const assembled = await test.ctx.systemPrompt.assemble({
-      agent: test.agent, modelSelection: { provider: 'stub', model: 'stub' }, toolSet: await test.ctx.tools.resolve({ agent: test.agent, modelSelection: { provider: 'stub', model: 'stub' }, signal }),
+      session: test.session,
     })
     expect(JSON.stringify(assembled)).toContain('自动路由已开启')
   })
@@ -1116,7 +1116,7 @@ describe('自动路由的系统提示词段落', () => {
   it('未开启时只给出既有的委派纪律', async () => {
     const test = await harness(a2aStub(), 'auto')
     const assembled = await test.ctx.systemPrompt.assemble({
-      agent: test.agent, modelSelection: { provider: 'stub', model: 'stub' }, toolSet: await test.ctx.tools.resolve({ agent: test.agent, modelSelection: { provider: 'stub', model: 'stub' }, signal }),
+      session: test.session,
     })
     expect(JSON.stringify(assembled)).not.toContain('自动路由已开启')
   })

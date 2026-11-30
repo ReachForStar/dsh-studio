@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
-import { IconCloseOutlineRegular, useClipboardCopy } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconCloseOutlineRegular, useClipboardCopy } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PaperTranslateTarget } from '../types.ts'
 import css from './PdfViewer.module.css'
 

@@ -108,9 +108,12 @@ function deferred(): { promise: Promise<void>; release: () => void } {
 /** Render the panel over mutable session/workspace stubs. */
 function panel(options: { items?: Array<Record<string, unknown>> } = {}) {
   let items = options.items ?? [workspace(WORKSPACE_PATH)]
+  let scheme: 'light' | 'dark' = 'light'
   const props = {
     useSession: (selector: (snapshot: { sessionId: string }) => unknown): unknown => selector({ sessionId: SESSION_ID }),
     useWorkspaces: (selector: (snapshot: { items: unknown }) => unknown): unknown => selector({ items }),
+    useTheme: (selector: (snapshot: { active: { colorScheme: string } }) => unknown): unknown =>
+      selector({ active: { colorScheme: scheme } }),
     t: (key: string) => key,
   } as unknown as ExcalidrawPanelProps
   const view = render(<ExcalidrawPanel {...props} />)
@@ -118,6 +121,10 @@ function panel(options: { items?: Array<Record<string, unknown>> } = {}) {
     view,
     setWorkspaces(next: Array<Record<string, unknown>>): void {
       items = next
+      view.rerender(<ExcalidrawPanel {...props} />)
+    },
+    setColorScheme(next: 'light' | 'dark'): void {
+      scheme = next
       view.rerender(<ExcalidrawPanel {...props} />)
     },
   }
@@ -468,19 +475,13 @@ describe('ExcalidrawPanel model poll', () => {
 })
 
 describe('ExcalidrawPanel theme', () => {
-  it('follows the body dark-theme attribute', async () => {
-    document.body.setAttribute('data-ds-dark-theme', '')
+  it('follows the resolved theme from the standard prop', async () => {
     const view = panel()
-    await waitFor(() => {
-      expect(view.view.getByTestId('excalidraw-canvas').getAttribute('data-theme')).toBe('dark')
-    })
-
-    act(() => { document.body.removeAttribute('data-ds-dark-theme') })
     await waitFor(() => {
       expect(view.view.getByTestId('excalidraw-canvas').getAttribute('data-theme')).toBe('light')
     })
 
-    act(() => { document.body.setAttribute('data-ds-dark-theme', '') })
+    act(() => { view.setColorScheme('dark') })
     await waitFor(() => {
       expect(view.view.getByTestId('excalidraw-canvas').getAttribute('data-theme')).toBe('dark')
     })

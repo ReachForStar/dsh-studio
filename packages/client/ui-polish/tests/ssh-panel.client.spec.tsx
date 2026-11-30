@@ -40,11 +40,14 @@ let calls: { method: string; payload: Record<string, unknown> }[]
 let rpc: SshPanelProps['rpc']
 
 function panel(overrides: Partial<SshPanelProps> = {}) {
-  return render(<SshPanel {...({
+  const view = render(<SshPanel {...({
     t: (key: string, params?: Record<string, unknown>) => params === undefined ? key : `${key}:${JSON.stringify(params)}`,
     rpc,
     subscribeHostFrames: () => () => undefined,
+    useTheme: (selector: (snapshot: { active: { colorScheme: string } }) => unknown): unknown =>
+      selector({ active: { colorScheme: 'light' } }),
   } as unknown as SshPanelProps)} {...overrides} />)
+  return view
 }
 
 beforeEach(() => {
@@ -146,12 +149,9 @@ describe('SshPanel path and prompt helpers', () => {
     expect(seen).toEqual(['/new'])
   })
 
-  it('reads the theme from the body attribute', () => {
-    document.body.removeAttribute('data-ds-dark-theme')
-    expect(resolveTheme().background).toBe('#eff1f5')
-    document.body.setAttribute('data-ds-dark-theme', '')
-    expect(resolveTheme().background).toBe('#1e1e2e')
-    document.body.removeAttribute('data-ds-dark-theme')
+  it('resolves the xterm palette from the color mode', () => {
+    expect(resolveTheme(false).background).toBe('#eff1f5')
+    expect(resolveTheme(true).background).toBe('#1e1e2e')
   })
 
   it('increments the action counter', () => {
@@ -265,6 +265,11 @@ async function openTerminal(container: HTMLElement, getByText: (text: string) =>
   await select(container, CONNECTION.id)
   fireEvent.click(getByText('ssh.openTerminal'))
   await waitFor(() => { expect(calls).toContainEqual(expect.objectContaining({ method: 'ssh.sftp.list' })) })
+  // The listing call resolves into state; wait for a real row rather than the call alone.
+  await waitFor(() => {
+    const rows = [...container.querySelectorAll('tbody tr')]
+    expect(rows.some(row => row.textContent !== 'ssh.empty')).toBe(true)
+  })
 }
 
 describe('SshPanel failure paths', () => {
@@ -566,13 +571,24 @@ describe('SshPanel terminal frames and PTY wiring', () => {
     vi.unstubAllGlobals()
   })
 
-  it('repaints the xterm palette when the body theme flips', async () => {
-    const view = panel()
+  it('repaints the xterm palette when the resolved color mode flips', async () => {
+    let scheme: 'light' | 'dark' = 'light'
+    const useTheme = (selector: (snapshot: { active: { colorScheme: string } }) => unknown): unknown =>
+      selector({ active: { colorScheme: scheme } })
+    const view = panel({ useTheme } as Partial<SshPanelProps>)
     await openTerminal(view.container, view.getByText)
     await waitFor(() => { expect(FakeTerminal.instances.length).toBeGreaterThan(0) })
-    document.body.setAttribute('data-ds-dark-theme', '')
+    scheme = 'dark'
+    view.rerender(<SshPanel {...({
+      t: (key: string, params?: Record<string, unknown>) => params === undefined ? key : `${key}:${JSON.stringify(params)}`,
+      rpc, subscribeHostFrames: () => () => undefined, useTheme,
+    } as unknown as SshPanelProps)} />)
     await waitFor(() => { expect((lastTerminal().options['theme'] as { background?: string } | undefined)?.background).toBe('#1e1e2e') })
-    document.body.removeAttribute('data-ds-dark-theme')
+    scheme = 'light'
+    view.rerender(<SshPanel {...({
+      t: (key: string, params?: Record<string, unknown>) => params === undefined ? key : `${key}:${JSON.stringify(params)}`,
+      rpc, subscribeHostFrames: () => () => undefined, useTheme,
+    } as unknown as SshPanelProps)} />)
     await waitFor(() => { expect((lastTerminal().options['theme'] as { background?: string } | undefined)?.background).toBe('#eff1f5') })
   })
 

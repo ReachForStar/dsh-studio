@@ -162,6 +162,8 @@ One PTY termination report.
 'ssh/pty/exit'(event: SshPtyExitEvent): void
 ```
 
+Types: [SshPtyExitEvent](ssh.zh.md)
+
 Source: [`packages/host/ssh-remotes/src/types.ts`](../../packages/host/ssh-remotes/src/types.ts)
 
 <a id="sshptyoutput--emit"></a>
@@ -178,6 +180,8 @@ One PTY output chunk, base64-encoded for JSON transport.
  */
 'ssh/pty/output'(event: SshPtyOutputEvent): void
 ```
+
+Types: [SshPtyOutputEvent](ssh.zh.md)
 
 Source: [`packages/host/ssh-remotes/src/types.ts`](../../packages/host/ssh-remotes/src/types.ts)
 <!-- END GENERATED cordis-surface -->

@@ -16,6 +16,7 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
     'assembleContextFor',
     'emitAgentEvent',
     'foldConsumedWork',
+    'foldConsumedWorkForEvent',
     'installModelSelection',
     'modelSelectionProjectionDefinition',
   ],
@@ -387,8 +388,8 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-terminal-bash': ['BashTerminalBackend', 'PWSH_PROMPT_SETUP'],
   '@deepseek-ai/dsh-terminal-panel': ['GUIDANCE'],
   '@deepseek-ai/dsh-tool-call-timeout-policy': ['TOOL_TIMEOUT'],
-  '@deepseek-ai/dsh-tool-executor-native': ['NativeToolExecutor'],
-  '@deepseek-ai/dsh-tool-executor-ptc': ['PtcExecutor', 'jsonSchemaToTs', 'renderToolsSdk'],
+  '@deepseek-ai/dsh-tool-registry-native': ['NativeToolRegistry'],
+  '@deepseek-ai/dsh-tool-registry-ptc': ['PtcToolRegistry', 'jsonSchemaToTs', 'renderToolsSdk'],
   '@deepseek-ai/dsh-tool-fs-search': [
     'GLOB_MAX_RESULTS',
     'GLOB_VCS_EXCLUDES',

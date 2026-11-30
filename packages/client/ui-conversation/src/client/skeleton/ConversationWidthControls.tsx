@@ -1,14 +1,16 @@
-import { useCallback, useLayoutEffect, useState } from 'react'
-import { Slider } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useCallback, useLayoutEffect, useRef } from 'react'
 import type { ConversationWidthControlsProps } from '../contract/slots.ts'
 import css from './ConversationRoot.module.css'
 
-/** localStorage key for the chosen transcript width preference (px). */
+/** localStorage key for the dragged transcript width preference (px). */
 const WIDTH_PREF_KEY = 'dsh.conversation.contentWidth'
-/** Floor for a chosen content width; matches the layout center-column minimum. */
+/** Floor for a dragged content width; matches the layout center-column minimum. */
 const CONTENT_MIN = 640
-/** Horizontal room the column reserves for its own edges and gutter. */
+/** Horizontal room reserved for both handles and their safe edge zones. */
 const CONTENT_EDGE_BUDGET = 176
+const WHEEL_DELTA_LINE = 1
+const WHEEL_DELTA_PAGE = 2
+const FALLBACK_WHEEL_LINE_PX = 16
 
 /** Read a valid persisted width preference, or null when absent or corrupt. */
 function readWidthPreference(): number | null {
@@ -18,90 +20,190 @@ function readWidthPreference(): number | null {
   return Number.isFinite(value) && value > 0 ? value : null
 }
 
-/** Highest content width one measured column can show. */
-function maxContentWidth(columnWidth: number): number {
-  return Math.max(CONTENT_MIN, columnWidth - CONTENT_EDGE_BUDGET)
-}
-
 /** Resolve the width displayed for one measured Conversation column. */
 function resolveContentWidth(columnWidth: number, preference: number | null): number {
-  if (preference !== null) return Math.min(Math.max(preference, CONTENT_MIN), maxContentWidth(columnWidth))
+  const max = Math.max(CONTENT_MIN, columnWidth - CONTENT_EDGE_BUDGET)
+  if (preference !== null) return Math.min(Math.max(preference, CONTENT_MIN), max)
   return Math.max(680, Math.min(columnWidth * 0.64, 880))
 }
 
-/** The content-width range and value one rendered column offers. */
-interface WidthAxis {
-  readonly min: number
-  readonly max: number
-  readonly value: number
+/**
+ * How much the content width changes per pixel the pointer travels outward.
+ * The centered column grows about its center, so both edges move and the
+ * width changes by twice the travel. While the body keeps an end reserve
+ * free, the column's end edge stays where the reserve holds it and only its
+ * start edge moves, by the pointer's travel.
+ * @param body - the Conversation body that holds the handles and the scrollport.
+ * @returns 1 while the scrollport pads its end for a reserve, otherwise 2.
+ */
+function widthPerPixel(body: HTMLElement): number {
+  const scrollport = body.querySelector<HTMLElement>('[data-conversation-scroll]')
+  /* v8 ignore next -- the Conversation body always contains its scroll element. */
+  if (scrollport === null) return 2
+  return Number.parseFloat(getComputedStyle(scrollport).paddingInlineEnd) > 0 ? 1 : 2
+}
+
+/** Convert a wheel event's vertical delta to scrollport pixels. */
+function wheelDeltaY(event: React.WheelEvent, scrollport: HTMLElement): number {
+  if (event.deltaMode === WHEEL_DELTA_LINE) {
+    const lineHeight = Number.parseFloat(getComputedStyle(scrollport).lineHeight)
+    return event.deltaY * (Number.isFinite(lineHeight) ? lineHeight : FALLBACK_WHEEL_LINE_PX)
+  }
+  if (event.deltaMode === WHEEL_DELTA_PAGE) return event.deltaY * scrollport.clientHeight
+  return event.deltaY
+}
+
+/** One pointer-captured transcript width handle. */
+function WidthHandle(props: {
+  side: 'left' | 'right'
+  onStart: () => number
+  /** Content-width change per pixel of outward pointer travel, read as the drag advances. */
+  scale: () => number
+  onDrag: (width: number) => void
+  onCommit: (width: number) => void
+  onEnd: () => void
+}) {
+  const dragging = useRef(false)
+  /** The width the drag has reached, before the layout's limits apply. */
+  const width = useRef(0)
+  const origin = useRef(0)
+  const latest = useRef(0)
+  /** Pointer X the width was last advanced to. */
+  const applied = useRef(0)
+  const frame = useRef<number | null>(null)
+  const callbacks = useRef(props)
+  callbacks.current = props
+
+  const outwardWidth = () => {
+    const dx = latest.current - applied.current
+    applied.current = latest.current
+    const outward = callbacks.current.side === 'right' ? dx : -dx
+    width.current += outward * callbacks.current.scale()
+    return width.current
+  }
+  const cancelFrame = () => {
+    if (frame.current !== null) { cancelAnimationFrame(frame.current); frame.current = null }
+  }
+  const onPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    origin.current = event.clientX
+    latest.current = event.clientX
+    applied.current = event.clientX
+    width.current = callbacks.current.onStart()
+    dragging.current = true
+    event.currentTarget.toggleAttribute('data-dragging', true)
+  }, [])
+  const onPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+    const box = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.style.setProperty('--dsh-width-handle-pointer-y', `${event.clientY - box.top}px`)
+    latest.current = event.clientX
+    frame.current ??= requestAnimationFrame(() => {
+      frame.current = null
+      callbacks.current.onDrag(outwardWidth())
+    })
+  }, [])
+  const onPointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+    dragging.current = false
+    event.currentTarget.toggleAttribute('data-dragging', false)
+    event.currentTarget.releasePointerCapture(event.pointerId)
+    cancelFrame()
+    latest.current = event.clientX
+    // A press-only gesture must not overwrite a wider preference with its window-clamped display value.
+    if (latest.current !== origin.current) callbacks.current.onCommit(outwardWidth())
+    callbacks.current.onEnd()
+  }, [])
+  const onPointerCancel = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return
+    dragging.current = false
+    event.currentTarget.toggleAttribute('data-dragging', false)
+    // Cancellation abandons persistence and restores the saved width through onEnd.
+    cancelFrame()
+    callbacks.current.onEnd()
+  }, [])
+  const onWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
+    const body = event.currentTarget.closest('[data-conversation-content]')
+    /* v8 ignore next -- a width handle renders only inside the Conversation body. */
+    if (body === null) return
+    const scrollport = body.querySelector<HTMLElement>('[data-conversation-scroll]')
+    /* v8 ignore next -- the Conversation body always contains its scroll element. */
+    if (scrollport === null) return
+    if (event.ctrlKey || event.deltaY === 0) return
+    scrollport.scrollBy({ top: wheelDeltaY(event, scrollport) })
+  }, [])
+
+  return (
+    <div
+      className={css.widthHandle}
+      data-side={props.side}
+      data-width-handle={props.side}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onPointerCancel}
+      onWheel={onWheel}
+    />
+  )
 }
 
 /**
- * Install the Conversation width axis and render its slider above the
- * scrollport. The strip sits in the flow rather than over the transcript, its
- * own length is the width it sets, and every step publishes and stores the
- * chosen width (a range input has no press-without-change state to protect the
- * stored preference from). The written variables live on the Conversation
- * body, the element that declares the non-inheriting width axis, so the
- * choice sizes this panel only.
- * @param props - Mounted Conversation body, its presentation phase, and the localized labels.
- * @returns the width slider while a transcript is on screen, otherwise no control.
+ * Install the main Conversation width axis and render its drag handles.
+ * @param props - Mounted Conversation body and current presentation phase.
+ * @returns two active-phase width handles, or no controls outside the active phase.
  */
-export function ConversationWidthControls({ container, phase, widthLabel, widthValueText }: ConversationWidthControlsProps) {
-  const [axis, setAxis] = useState<WidthAxis | undefined>(undefined)
-
-  const apply = useCallback((column: number, preference: number | null): void => {
-    const max = maxContentWidth(column)
-    const value = resolveContentWidth(column, preference)
-    // Identity is kept when nothing moved: the observer runs on every column
-    // resize, and a fresh object would re-render the slider for no change.
-    setAxis(current => current !== undefined && current.max === max && current.value === value
-      ? current
-      : { min: CONTENT_MIN, max, value })
+export function ConversationWidthControls({ container, phase }: ConversationWidthControlsProps) {
+  const publishWidths = useCallback((container: HTMLDivElement, column: number): void => {
+    // The axis registers these inputs without inheritance, so they belong on the body that derives from them.
+    container.style.setProperty('--dsh-conversation-column-width', `${column}px`)
+    const preference = readWidthPreference()
+    if (preference === null) container.style.removeProperty('--dsh-chat-user-width')
+    else container.style.setProperty('--dsh-chat-user-width', `${resolveContentWidth(column, preference)}px`)
   }, [])
 
   useLayoutEffect(() => {
     if (container === null) return
-    const publishWidths = (column: number): void => {
-      container.style.setProperty('--dsh-conversation-column-width', `${column}px`)
-      const preference = readWidthPreference()
-      if (preference === null) container.style.removeProperty('--dsh-chat-user-width')
-      else container.style.setProperty('--dsh-chat-user-width', `${resolveContentWidth(column, preference)}px`)
-      apply(column, preference)
-    }
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        for (const size of entry.borderBoxSize) publishWidths(Math.round(size.inlineSize))
+        for (const size of entry.borderBoxSize) publishWidths(container, Math.round(size.inlineSize))
       }
     })
     observer.observe(container, { box: 'border-box' })
-    publishWidths(container.offsetWidth)
+    publishWidths(container, container.offsetWidth)
     return () => { observer.disconnect() }
-  }, [container, apply])
+  }, [container, publishWidths])
 
-  const onChange = useCallback((width: number): void => {
+  const onStart = useCallback((): number => {
+    if (container === null) return 680
+    return resolveContentWidth(container.offsetWidth, readWidthPreference())
+  }, [container])
+  const onDrag = useCallback((width: number): void => {
     if (container === null) return
-    const column = container.offsetWidth
-    const resolved = resolveContentWidth(column, width)
-    localStorage.setItem(WIDTH_PREF_KEY, `${resolved}`)
-    container.style.setProperty('--dsh-chat-user-width', `${resolved}px`)
-    apply(column, width)
-  }, [container, apply])
+    container.style.setProperty('--dsh-chat-user-width', `${resolveContentWidth(container.offsetWidth, width)}px`)
+  }, [container])
+  const onCommit = useCallback((width: number): void => {
+    if (container === null) return
+    localStorage.setItem(WIDTH_PREF_KEY, `${resolveContentWidth(container.offsetWidth, width)}`)
+  }, [container])
+  const onEnd = useCallback((): void => {
+    if (container !== null) publishWidths(container, container.offsetWidth)
+  }, [container, publishWidths])
 
-  if (container === null || phase !== 'active' || axis === undefined) return null
-  // A column narrower than the floor plus its edge budget offers no range;
-  // rendering a slider whose min equals its max would only show a fixed width.
-  if (axis.max <= axis.min) return null
-  return (
-    <div className={css.widthSlider} data-conversation-width-slider="">
-      <Slider
-        min={axis.min}
-        max={axis.max}
-        value={axis.value}
-        onChange={onChange}
-        label={widthLabel}
-        valueText={widthValueText(axis.value)}
-      />
-    </div>
-  )
+  if (container === null || phase !== 'active') return null
+  return (['left', 'right'] as const).map(side => (
+    <WidthHandle
+      key={side}
+      side={side}
+      onStart={onStart}
+      scale={() => widthPerPixel(container)}
+      onDrag={onDrag}
+      onCommit={onCommit}
+      onEnd={onEnd}
+    />
+  ))
 }

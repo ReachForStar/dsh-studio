@@ -19,7 +19,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import LocalSshService from '@reachforstar/dsh-ssh-local'
 import { profileComposition } from '../../../settings/settings/tests/profile-composition.ts'
 import * as ToolSsh from '../src/index.ts'
@@ -55,7 +55,7 @@ describe('ssh tools through a real Loader composition', () => {
       '- id: system-prompt',
       "  name: '@deepseek-ai/dsh-system-prompt'",
       '- id: tool-executor-native',
-      "  name: '@deepseek-ai/dsh-tool-executor-native'",
+      "  name: '@deepseek-ai/dsh-tool-registry-native'",
       '- id: ssh-local',
       "  name: '@reachforstar/dsh-ssh-local'",
       '  config:',
@@ -75,7 +75,7 @@ describe('ssh tools through a real Loader composition', () => {
       ['@deepseek-ai/dsh-tools', ToolRuntime],
       ['@deepseek-ai/dsh-session-projection', SessionProjectionRegistry],
       ['@deepseek-ai/dsh-system-prompt', SystemPrompt],
-      ['@deepseek-ai/dsh-tool-executor-native', NativeToolExecutor],
+      ['@deepseek-ai/dsh-tool-registry-native', NativeToolExecutor],
       ['@reachforstar/dsh-ssh-local', LocalSshService],
       ['@reachforstar/dsh-tool-ssh', ToolSsh],
     ])
@@ -94,7 +94,7 @@ describe('ssh tools through a real Loader composition', () => {
     ctx.loader.internal = internal
     const patchPath = await profileComposition(ctx, root, configPath)
 
-    expect(ctx.tools.schemas().map(schema => schema.name)).toContain('ssh_exec')
+    expect(ctx.tools.getAll().map(definition => definition.name)).toContain('ssh_exec')
 
     /** Run one composed SSH tool call through the batch executor and return its settled result. */
     const execute = async (name: string, args: Record<string, unknown>): Promise<ToolExecutionResult> => {

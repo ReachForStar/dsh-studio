@@ -254,6 +254,19 @@ interface FsWriteOutcome {
 }
 ```
 
+```ts type-equiv
+/**
+ * Outcome of a full-file binary write. Unlike {@link FsWriteOutcome} this
+ * carries no `before`/`after` texts: raw bytes have no diff basis.
+ */
+interface FsWriteBytesOutcome {
+  /** Whether the write created a new file or replaced an existing one. */
+  operation: 'create' | 'update'
+  /** Opaque version of the file after the write. */
+  version: FsVersion
+}
+```
+
 `editText` 是提供方级别的变更操作，而非在别处组合的 `read` 加 `write`。带守卫时，它在字面匹配之前先验证预期版本（因此对陈旧内容的编辑报 `FS_STALE_VERSION`，而非对更新内容的匹配失败）；不带守卫时，它编辑当前内容。无论哪种路径，它都应用替换并原子写入——将匹配、行尾处理、陈旧检查和原子替换保持在一个变更临界区内——目标缺失时两条路径都报 `FS_STALE_VERSION`。
 
 ```ts type-equiv
@@ -563,7 +576,7 @@ abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent,
  * (an edited office document, an image editor) then fails where the user can
  * see why.
  * @param target - the resolved target to write.
- * @param content - the complete new file content.
+ * @param data - the complete new file content.
  * @param expected - the write intent guarding the write; omit for unconditional.
  * @param signal - aborts before atomic publication takes effect.
  * @param sandboxPolicy - the per-call mode and workspace root this write
@@ -571,7 +584,7 @@ abstract writeText( target: FsTarget, content: string, expected?: FsWriteIntent,
  *   ignores it. Omit to leave the backend its own default.
  * @returns the outcome, including the version the write produced.
  */
-writeBytes( target: FsTarget, content: Uint8Array, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteBytesOutcome>
+writeBytes( target: FsTarget, data: Uint8Array, expected?: FsWriteIntent, signal?: AbortSignal, sandboxPolicy?: SandboxExecutionPolicy, ): Promise<FsWriteBytesOutcome>
 
 /**
  * Atomically edit literal text. When supplied, the version guard is checked

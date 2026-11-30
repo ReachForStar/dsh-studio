@@ -48,12 +48,14 @@ const MAX_DECL_CHARS = 1200
  * share that hands down a subsystem instead of a share, and prose that grew
  * into a manual. Every report also lists one line per standard prop seat of its
  * scope, so the widest Session-scope slot (`tool.call.toolview`, with the
- * global and Session access seats and one occupant line per keyed tool view) sets the current 127.
- * This fork's shipped toolviews add three Excalidraw registrations and two owner members (the
- * inspect callback and the Conversation-view opener), which raises the widest report to 132;
- * the ceiling holds that measurement, not a round number.
+ * global, document, theme, and Session access seats and one occupant line per
+ * keyed tool view) sets the current 146. Three of those occupant lines are the
+ * Office rows registered under the earlier `office_*` tool names, which keep
+ * calls recorded before the rename readable; the Paper reader, Excalidraw, and
+ * A2A views add the rest over the upstream count.
  */
-const MAX_ENTRY_LINES = 132
+const MAX_ENTRY_LINES = 146
+
 /** One register-call option as the catalog teaches it. */
 interface OptionDoc {
   readonly name: string
@@ -64,7 +66,7 @@ interface OptionDoc {
 
 /**
  * Register options per cardinality, curated from `KindOptions` in
- * `packages/client/ui-slots/src/index.ts` — the authority for what a register
+ * `packages/client/ui-slots/src/client/index.ts` — the authority for what a register
  * call may pass. Curated rather than projected because the authority is a
  * conditional type keyed on the slot's kind: it has no per-kind declaration a
  * lexical scan could read, and its own JSDoc addresses the compiler, not a

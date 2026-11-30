@@ -39,6 +39,8 @@ async function bench(initial: { modelPricing?: string } = {}) {
   await ctx.plugin(SlotRegistry).await()
   const locale = new LocaleRuntime(ctx)
   ctx.provide('locale', locale)
+  // The panels read the resolved color mode through the published `useTheme` standard prop.
+  ctx.provide('theme', { snapshot: () => ({ preference: 'light', active: { id: 'light', colorScheme: 'light', tokens: {} }, fontSizes: {}, fontFamilies: {} }) })
   let backgroundImage: string | undefined
   let monthlyBudget: number | undefined
   let compactionRatio: number | undefined
@@ -128,7 +130,7 @@ afterEach(() => {
 
 describe('ui-polish apply', () => {
   it('declares the required services', () => {
-    expect(inject).toEqual(['slots', 'locale', 'configForms', 'remote', 'remote.ssh'])
+    expect(inject).toEqual(['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme'])
   })
 
   it('registers the settings rows, dock entries, and view tabs, and unwinds on dispose', async () => {

@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -94,7 +94,7 @@ describe('ssh tools', () => {
 
   it('saves, lists, tests, executes on, and disconnects a connection', async () => {
     const ctx = await setup()
-    expect(ctx.tools.schemas().map(schema => schema.name)).toEqual([
+    expect(ctx.tools.getAll().map(definition => definition.name)).toEqual([
       'ssh_connect', 'ssh_connections', 'ssh_disconnect', 'ssh_test', 'ssh_exec',
       'sftp_list', 'sftp_stat', 'sftp_read', 'sftp_write', 'sftp_mkdir', 'sftp_rm', 'sftp_rename',
     ])

@@ -17,7 +17,7 @@ export type { A2aStatusState, A2aStatusRemoteFace } from './a2a-status-store.ts'
 export type { A2aStatusStore } from './a2a-status-store.ts'
 export type { A2aStatusLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** a2a 服务状态指示器文案。 */
     'settings.a2aStatus': A2aStatusLocaleKey

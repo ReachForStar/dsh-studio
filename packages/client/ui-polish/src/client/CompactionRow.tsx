@@ -5,7 +5,7 @@
 // per step.
 
 import { useEffect, useRef, useState } from 'react'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { COMPACTION_RATIO_FIELD, type PolishSettings } from '../background-settings.ts'
 import type { createCompactionRowStore } from './settings-store.ts'
 import css from './BackgroundRow.module.css'

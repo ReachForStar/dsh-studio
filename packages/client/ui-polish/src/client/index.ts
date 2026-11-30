@@ -9,10 +9,11 @@
  *  - Git, LaTeX, Excalidraw, and SSH/SFTP conversation.view tabs, talking to
  *    the node half's /git, /latex, and /scene routes and the ssh Remote surface.
  */
-import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots'
+import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: pulls the config forms Context merge (ctx.configForms).
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
 // Type-only: pulls the ui-settings-general SlotMap merge (the settings.general.item entry).
 import type {} from '@deepseek-ai/dsh-client-ui-settings-general/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
@@ -51,7 +52,7 @@ export type { PolishSettings } from '../background-settings.ts'
 /** Namespace owning this plugin's copy. */
 export const NS = 'ui-polish'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** The ui-polish surface's copy. */
     'ui-polish': PolishKey
@@ -94,7 +95,7 @@ body[data-ds-bg-image] [data-ui-polish-excalidraw] {
 `
 
 /** Required services: settings transport plus slots/locale for the registrations. */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh']
+export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme']
 
 /**
  * Client plugin body: bind the background preference, paint the body, and

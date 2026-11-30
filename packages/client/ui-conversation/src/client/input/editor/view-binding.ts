@@ -1,8 +1,8 @@
 /** DOM and keymap bindings installed by the InputBar's existing effects. */
-import type { MouseEvent, MutableRefObject, RefObject } from 'react'
+import type { MouseEvent, RefObject } from 'react'
 import type { LexicalEditor } from 'lexical'
 import { $getRoot } from 'lexical'
-import { focusWithoutRing, isMobileDevice } from '@deepseek-ai/dsh-client-ui-primitives'
+import { focusWithoutRing, isMobileDevice } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ComposerKeyboard } from '../../contract/draft-editor.ts'
 import type { BusyEnterBehavior } from '../../contract/composer-submission.ts'
 import { resolveSubmitMode } from '../submission-policy.ts'
@@ -55,11 +55,12 @@ export function revealDraftSelection(scrollRef: RefObject<HTMLDivElement>): void
   let rect = range.getBoundingClientRect()
   if (rect.height === 0 && rect.width === 0) {
     // A collapsed caret at an empty line reports a zero rect in some
-    // engines; the anchor's element box is the line the caret sits on.
+    // engines; the anchor's element box is the line the caret sits on. A
+    // text anchor has no box of its own, so its parent element's box is used.
     const anchor = selection.anchorNode
-    const el = anchor instanceof HTMLElement ? anchor : anchor?.parentElement
-    if (el === undefined || el === null) return
-    rect = el.getBoundingClientRect()
+    const line = (anchor as Partial<Element> | null)?.getBoundingClientRect?.() ?? anchor?.parentElement?.getBoundingClientRect()
+    if (line === undefined) return
+    rect = line
   }
   const box = scrollEl.getBoundingClientRect()
   if (rect.bottom > box.bottom) scrollEl.scrollTop += rect.bottom - box.bottom
@@ -88,7 +89,7 @@ export function installDraftWheel(scrollRef: RefObject<HTMLDivElement>): (() => 
   if (el === null) return
   const onWheel = (e: WheelEvent): void => {
     const host = el.closest('[data-conversation-scroll]')
-    if (!(host instanceof HTMLElement) || e.deltaY === 0) return
+    if (host === null || e.deltaY === 0) return
     const atTop = el.scrollTop <= 0
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
     if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atEnd)) return
@@ -108,11 +109,11 @@ export function installDraftWheel(scrollRef: RefObject<HTMLDivElement>): (() => 
  */
 export function installDraftFilePicker(
   keyboard: ComposerKeyboard,
-  gate: MutableRefObject<Pick<DraftViewGate, 'canAcceptDrop'>>,
+  gate: RefObject<Pick<DraftViewGate, 'canAcceptDrop'>>,
   fileInputRef: RefObject<HTMLInputElement>,
 ): () => void {
   return keyboard.bindFilePicker({
-    available: () => gate.current.canAcceptDrop && fileInputRef.current !== null && !fileInputRef.current.disabled,
+    available: () => gate.current?.canAcceptDrop === true && fileInputRef.current !== null && !fileInputRef.current.disabled,
     open: () => { fileInputRef.current?.click() },
   })
 }
@@ -127,22 +128,23 @@ export function installDraftFilePicker(
 export function installDraftKeymap(
   editor: LexicalEditor,
   keyboard: ComposerKeyboard,
-  gate: MutableRefObject<DraftViewGate>,
+  gate: RefObject<DraftViewGate>,
 ): () => void {
   return registerComposerKeymap(editor, {
     arbitrate: (key, composing) => keyboard.arbitrate(key, composing),
     space: () => {
-      if (gate.current.machineBusy || gate.current.locked) return false
+      if (gate.current?.machineBusy === true || gate.current?.locked === true) return false
       return keyboard.space()
     },
     dismissPopup: () => { keyboard.dismissPopup() },
     recallHistory: (direction) => {
-      if (gate.current.machineBusy || gate.current.locked) return false
+      if (gate.current?.machineBusy === true || gate.current?.locked === true) return false
       return keyboard.recallHistory(direction)
     },
-    canSubmit: () => !gate.current.locked && !gate.current.machineBusy,
+    canSubmit: () => gate.current !== null && !gate.current.locked && !gate.current.machineBusy,
     submit: (accelerated) => {
       const g = gate.current
+      if (g === null) return
       // Empty-draft accelerated Enter acts on the queue instead of the
       // (empty) draft: the machine rejects empty drafts, so the gesture
       // steers every still-pending queued message into the running turn.
@@ -161,9 +163,9 @@ export function installDraftKeymap(
         g.steeringAvailable,
       ), 'enter')
     },
-    intakeFiles: (files, directories) => { gate.current.intakeFiles(files, directories) },
+    intakeFiles: (files, directories) => { gate.current?.intakeFiles(files, directories) },
     pasteText: (text) => {
-      if (gate.current.machineBusy || gate.current.locked) return
+      if (gate.current?.machineBusy === true || gate.current?.locked === true) return
       keyboard.paste(text)
     },
   })

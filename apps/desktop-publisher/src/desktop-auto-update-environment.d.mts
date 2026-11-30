@@ -124,7 +124,7 @@ export function resolveDesktopUploadConfig(
 export function resolveDesktopReleaseFeed(env: NodeJS.ProcessEnv): DesktopReleaseFeed | undefined
 
 /**
- * Resolve the packaged update channel, defaulting omitted local settings to nightly.
+ * Resolve the packaged update channel, defaulting omitted local settings to stable.
  * @param env Packaging settings.
  * @returns Validated channel.
  */

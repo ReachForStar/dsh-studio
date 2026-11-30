@@ -4,22 +4,22 @@
 #   pnpm run verify-translation-pairing --write packages/experimental/cua-bundle/README.md
 /:
   en: 8e8483124d5036cd
-  zh: 1bfa86ba4ee87696
+  zh: d0a9bd1f4e172d25
 /deepseek-ai-dsh-cua-bundle:
   en: 9084fb48d0f6489c
   zh: ce692972d91cf663
 /deepseek-ai-dsh-cua-bundle/summary:
   en: 1cddb54a5a6976d8
-  zh: a0e78f231f394578
+  zh: 5552393694e233b2
 /deepseek-ai-dsh-cua-bundle/table-of-contents:
   en: b563e4ec4727d0de
   zh: d0228da978238e05
 /deepseek-ai-dsh-cua-bundle/use-this-package:
-  en: 1ddde65f71114289
-  zh: 1efe242caa03045d
+  en: 24b972eb23977d8c
+  zh: 80d781c98430eac3
 /deepseek-ai-dsh-cua-bundle/understand-the-implementation:
-  en: acb42fb7b181194b
-  zh: 6961f4cb732560e9
+  en: 9ec4ad894185f523
+  zh: 45ddb5c9c23f85da
 /deepseek-ai-dsh-cua-bundle/further-exploration:
   en: 9f15d56b5b16e1ca
   zh: 75eb08e8828c8877
@@ -40,7 +40,7 @@
   zh: 362d5d51d05e56b1
 /deepseek-ai-dsh-cua-bundle/known-limitations-and-deferred-work:
   en: 60d96955d30ad436
-  zh: 71838e4cc8703238
+  zh: 1e6b1fe105ebc13f
 /deepseek-ai-dsh-cua-bundle/known-limitations-and-deferred-work/dev-note:
   en: 0a1253c6f7b5e8b9
   zh: ce96645b3e75874e

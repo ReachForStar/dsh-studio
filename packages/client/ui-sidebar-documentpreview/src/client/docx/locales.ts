@@ -105,7 +105,7 @@ export const pt = {
   unsaved: 'Alterações não salvas',
 } satisfies Record<DocxPreviewKey, string>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Word preview selection, controls, and status text. */
     sidebarDocx: DocxPreviewKey

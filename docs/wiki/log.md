@@ -1383,3 +1383,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - 本轮再完成四批：客户端两面板（17 → 15）、星域包（15 → 14）、委派工厂与 CUA 安装面（14 → 10）。剩余 10 个文件是两大批：`pi-agent-loop` 6 个与远端 SSH/SFTP 4 个。
 - 补充两条复发预防：逐包 typecheck 不覆盖客户端聚合面的 `exactOptionalPropertyTypes`，以及推送结果必须用 `ls-remote` 核对。
+
+## [2026-11-29] merge(upstream): 合入 0.2.3-alpha.3（未提交）
+
+- 上游 1150 个提交、6033 个改动文件与 fork 冲突 500 处；冲突已全部解决，依赖已按改名重装，Host 聚合 typecheck 通过。
+- 客户端入口迁移（`/client` 子路径）、React 19 ref 类型、`writeBytes` 契约、`origin: side`、生成物重建、react 版本对齐全部完成：两个 typecheck 面、`build:artifacts`、`build:check`、`test:docs` 全绿，host 面 9863 项与客户端面 27533 项测试通过。
+- 剩余失败全部收敛：`asyncChunkRequirePlugin` 参数、样式解析回退、宽度手柄、`useTheme` 标准属性、工作树 Git 授权、桌面更新通道默认值、provider 行延迟解析、v5 会话夹具逐项按上游契约对齐；`test:docs` 21 项、单元测试 68909 项通过。
+- `session-persistence-sqlite` 保留 fork 的 v5 实现，未采纳上游冷存储重构，待移植。详见[合并记录](queries/upstream-merge-2026-11-29.md)。

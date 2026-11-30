@@ -19,7 +19,7 @@ export type { SshSectionInjected, SshSectionProps } from './SshSection.tsx'
 export type { SshConnectionsState, SshRemoteFace } from './ssh-store.ts'
 export type { SshLocaleKey } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** SSH connection-management copy. */
     'settings.ssh': SshLocaleKey

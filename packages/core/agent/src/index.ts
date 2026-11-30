@@ -81,7 +81,7 @@ export interface CreateAgentOptions {
     readonly cwd?: string
     readonly parentSession?: SessionId
     readonly isSeeded?: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: 'subagent' | 'side'
     readonly delegationDepth?: number
     readonly agentPreset?: string
     /** Loop backend that drives this session (absent means `dsh`). */

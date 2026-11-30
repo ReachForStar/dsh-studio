@@ -3,7 +3,7 @@
 // the file size and type before FileReader turns it into a data URL.
 
 import { useRef, useState } from 'react'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { MAX_BACKGROUND_IMAGE_BYTES } from '../background-settings.ts'
 import type { createBackgroundRowStore } from './settings-store.ts'
 import type { PolishKey } from './locales.ts'

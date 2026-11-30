@@ -3,9 +3,9 @@
 // button (form ①) and an inline SVG thumbnail of the resulting scene (form ③).
 // Switching to the canvas tab is user-initiated only (the button), never auto.
 
-import { Button, IconInspectOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconInspectOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './ExcalidrawToolView.module.css'
 
 /** Full component props: the keyed toolview payload plus the ui-polish locale seat. */

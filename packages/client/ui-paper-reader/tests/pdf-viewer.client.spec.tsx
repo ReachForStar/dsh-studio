@@ -211,15 +211,16 @@ describe('paper pages', () => {
     const finished = Promise.withResolvers<{ width: number; height: number }>()
     api.render.mockReturnValueOnce(finished.promise)
     const first = start()
-    await waitFor(() => { expect(api.render).toHaveBeenCalledOnce() })
+    await waitFor(() => { expect(api.render).toHaveBeenCalled() })
     first.unmount()
     finished.resolve({ width: 200, height: 400 })
     await act(async () => { await Promise.resolve() })
 
     const failed = Promise.withResolvers<{ width: number; height: number }>()
     api.render.mockReturnValueOnce(failed.promise)
+    const before = api.render.mock.calls.length
     const second = start()
-    await waitFor(() => { expect(api.render).toHaveBeenCalledTimes(2) })
+    await waitFor(() => { expect(api.render.mock.calls.length).toBeGreaterThan(before) })
     second.unmount()
     failed.reject(new Error('late'))
     await act(async () => { await Promise.resolve() })

@@ -2,9 +2,9 @@
  * Paper reader copy. Chinese is the product source; every other shipped
  * language mirrors its key set.
  */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Paper reader library, selection menu, and annotation copy. */
     paperReader: PaperReaderLocaleKey

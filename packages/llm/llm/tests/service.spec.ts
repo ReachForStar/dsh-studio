@@ -536,7 +536,7 @@ describe('LlmRuntime', () => {
           [Symbol.asyncIterator](): AsyncIterator<StreamChunk> {
             return {
               // Third-party adapters can reject with arbitrary values.
-              next: () => Promise.reject('plain provider failure'),
+              next: () => Promise.reject(new Error('plain provider failure')),
             }
           },
         }
@@ -699,6 +699,22 @@ describe('LlmRuntime', () => {
     await expect(ctx.llm.listModels('catalog')).resolves.toEqual([{
       provider: 'catalog', id: 'fast', name: 'source mutated', description: 'Low latency', inputModalities: ['text'],
     }])
+  })
+
+  it('reports catalog membership only for listed models of registered providers', async () => {
+    const ctx = new Context()
+    await ctx.plugin(LlmRuntime)
+    ctx.llm.registerAdapter(['catalog'], new CatalogAdapter({ id: 'catalog', name: 'Catalog' }, [
+      { provider: 'catalog', id: 'fast', name: 'Fast' },
+    ]))
+    await expect(ctx.llm.isModelInCatalog('catalog', 'fast')).resolves.toBe(true)
+    await expect(ctx.llm.isModelInCatalog('catalog', 'unlisted')).resolves.toBe(false)
+    await expect(ctx.llm.isModelInCatalog('missing', 'fast')).resolves.toBe(false)
+    const failing = new CatalogAdapter({ id: 'failing', name: 'Failing' }, [])
+    const failure = new Error('catalog unavailable')
+    failing.listModels = () => Promise.reject(failure)
+    ctx.llm.registerAdapter(['failing'], failing)
+    await expect(ctx.llm.isModelInCatalog('failing', 'fast')).rejects.toBe(failure)
   })
 
   it('detaches advertised model badges, including their translations', async () => {

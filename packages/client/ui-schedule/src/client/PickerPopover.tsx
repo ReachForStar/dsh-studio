@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
-import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './PickerPopover.module.css'
 
 /** Inputs of the picker shell. */
@@ -11,7 +11,7 @@ export interface PickerPopoverProps {
   /** Whether the panel is mounted. */
   readonly open: boolean
   /** The row's trigger button, which anchors the panel and counts as inside for dismissal. */
-  readonly anchorRef: RefObject<HTMLElement | null>
+  readonly anchorRef: RefObject<HTMLElement>
   /** CSS anchor name assigned to the trigger. */
   readonly anchorName: string
   /** Accessible name of the panel. */

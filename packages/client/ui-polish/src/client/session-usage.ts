@@ -16,7 +16,7 @@ export interface UsageRow {
   /** Direct creator, present on a listed subagent row. */
   parentId?: SessionId
   /** Coarse durable origin; only `subagent` rows join their parent's scope. */
-  origin?: 'subagent'
+  origin?: 'subagent' | 'side'
   projectionValues?: { readonly tokenUsage?: TokenUsageProjection }
 }
 

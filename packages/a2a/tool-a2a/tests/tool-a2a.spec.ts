@@ -1,7 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -122,8 +122,8 @@ describe('a2a_send', () => {
 describe('工具注册', () => {
   it('注册两个工具并声明必填参数', async () => {
     const ctx = await setup({ inspect: vi.fn(), send: vi.fn() })
-    const peers = ctx.tools.schemas().find(schema => schema.name === 'a2a_peers')
-    const send = ctx.tools.schemas().find(schema => schema.name === 'a2a_send')
+    const peers = ctx.tools.getAll().map(definition => ({ name: definition.name, description: definition.description, parameters: definition.parameters })).find(schema => schema.name === 'a2a_peers')
+    const send = ctx.tools.getAll().map(definition => ({ name: definition.name, description: definition.description, parameters: definition.parameters })).find(schema => schema.name === 'a2a_send')
     expect(peers?.description).toContain('remote A2A agents')
     expect((send?.parameters as { required?: string[] }).required).toEqual(['peer', 'message'])
     expect(tool.name).toBe('tool-a2a')

@@ -520,7 +520,9 @@ function useFlowTransition(motion: FlowMotionRows | undefined, grow: boolean): H
  * @param motion - owning viewport's row callbacks; undefined applies visibility synchronously.
  * @returns the stable subtree ref.
  */
-export function useFlowHidden(hidden: boolean, reveal: () => void, motion: FlowMotionRows | undefined): RefObject<HTMLDivElement> {
+export function useFlowHidden(
+  hidden: boolean, reveal: () => void, motion: FlowMotionRows | undefined,
+): RefObject<HTMLDivElement> {
   return useSearchableHidden(hidden, reveal, useFlowTransition(motion, false))
 }
 
@@ -530,7 +532,7 @@ export function useFlowHidden(hidden: boolean, reveal: () => void, motion: FlowM
  * @param hidden - desired hidden state.
  * @param motion - containing viewport's row callbacks.
  */
-export function useMotionHidden(ref: RefObject<HTMLElement | null>, hidden: boolean, motion: FlowMotionRows): void {
+export function useMotionHidden(ref: RefObject<HTMLElement>, hidden: boolean, motion: FlowMotionRows): void {
   const transition = useFlowTransition(motion, true)
   useLayoutEffect(() => {
     const element = ref.current

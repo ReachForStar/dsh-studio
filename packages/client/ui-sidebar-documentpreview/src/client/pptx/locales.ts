@@ -105,7 +105,7 @@ export const pt = {
   unsaved: 'Alterações não salvas',
 } satisfies Record<PptxPreviewKey, string>
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** PowerPoint preview selection, controls, and status text. */
     sidebarPptx: PptxPreviewKey

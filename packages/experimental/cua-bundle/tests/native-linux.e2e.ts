@@ -10,7 +10,7 @@ import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import type {} from '@deepseek-ai/dsh-computer-use'
 import { expect, it } from 'vitest'
 
@@ -32,7 +32,7 @@ it.skipIf(process.platform !== 'linux' || process.env.DSH_CUA_LINUX_E2E !== '1')
       }
       await ctx.loader.await()
       expect(ctx.computerUse.providerName).toBe('cua-driver-native')
-      const names = ctx.tools.schemas().map(tool => tool.name)
+      const names = ctx.tools.getAll().map(definition => definition.name)
       expect(names).toContain('cua_driver_native__get_screen_size')
       expect(names.every(name => name.startsWith('cua_driver_native__'))).toBe(true)
     } finally {

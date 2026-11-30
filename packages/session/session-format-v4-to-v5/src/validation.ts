@@ -36,8 +36,8 @@ export function assertReleasedV5Header(header: unknown): void {
       throw new SessionFormatError(`format v5 header ${key} must be a string`)
     }
   }
-  if (header.origin !== undefined && header.origin !== 'subagent') {
-    throw new SessionFormatError('format v5 header origin must be "subagent"')
+  if (header.origin !== undefined && header.origin !== 'subagent' && header.origin !== 'side') {
+    throw new SessionFormatError('format v5 header origin must be "subagent" or "side"')
   }
   if (header.backend !== undefined && header.backend !== 'dsh' && header.backend !== 'pi') {
     throw new SessionFormatError('format v5 header backend must be "dsh" or "pi"')

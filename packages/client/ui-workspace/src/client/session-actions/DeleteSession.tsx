@@ -4,7 +4,7 @@
  * conversation; cancelling writes nothing.
  */
 import { useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionDeleteConfirmProps, SessionDeleteConfirmRequest } from '../contract/slots.ts'
 import css from './DeleteSession.module.css'
 

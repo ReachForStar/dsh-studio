@@ -272,7 +272,7 @@ describe('native V3 codec and restorer', () => {
     expect(backendOf(releasedV3SessionFormatCodec.createDecoder(physical, 'strict').header)).toBe('pi')
     expect(backendOf(releasedV3SessionFormatCodec.encodeHeader({ ...header, version: 3, backend: 'pi' }, 0))).toBe('pi')
     expect(backendOf(releasedV3SessionFormatCodec.encodeHeader({ ...header, version: 3 }, 0))).toBeUndefined()
-    expect(() => assertReleasedV3Header({ ...header, version: 3, backend: 'other' })).toThrow(/backend/)
+    expect(() => { assertReleasedV3Header({ ...header, version: 3, backend: 'other' }) }).toThrow(/backend/)
   })
   it('round-trips system messages and empty heads, returning no projected user-message substitutes', () => {
     const target = migrate([...opening(), event('request/header', request('system'))])

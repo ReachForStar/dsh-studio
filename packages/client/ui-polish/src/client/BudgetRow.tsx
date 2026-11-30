@@ -5,7 +5,7 @@
 // digit, and its `key` follows the store revision so an adopted value (own
 // save or another client's edit) re-seeds the uncontrolled field.
 
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { createBudgetRowStore } from './settings-store.ts'
 import css from './BackgroundRow.module.css'
 

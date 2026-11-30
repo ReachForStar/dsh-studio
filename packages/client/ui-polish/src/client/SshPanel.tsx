@@ -17,11 +17,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import type { PropsRuntime, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './SshPanel.module.css'
-
-/** DSH body attribute the theme presenter toggles for the dark palette. */
-const DARK_ATTRIBUTE = 'data-ds-dark-theme'
 
 /** xterm dark palette (Catppuccin Mocha), applied while DSH is in dark mode. */
 const DARK_THEME = { background: '#1e1e2e', foreground: '#cdd6f4', cursor: '#f5e0dc' }
@@ -29,9 +26,9 @@ const DARK_THEME = { background: '#1e1e2e', foreground: '#cdd6f4', cursor: '#f5e
 /** xterm light palette (Catppuccin Latte), applied while DSH is in light mode. */
 const LIGHT_THEME = { background: '#eff1f5', foreground: '#4c4f69', cursor: '#dc8a78' }
 
-/** Resolve the xterm palette for the current DSH color mode. */
-export function resolveTheme(): { background: string; foreground: string; cursor: string } {
-  return document.body.hasAttribute(DARK_ATTRIBUTE) ? DARK_THEME : LIGHT_THEME
+/** Resolve the xterm palette for the resolved DSH color mode. */
+export function resolveTheme(dark: boolean): { background: string; foreground: string; cursor: string } {
+  return dark ? DARK_THEME : LIGHT_THEME
 }
 
 /** One SSH Remote call result consumed by the panel. */
@@ -244,7 +241,7 @@ export function extractCwdFromProbe(chunk: string): string | null {
 /**
  * Render the SSH/SFTP panel as a conversation view tab.
  */
-export function SshPanel({ t, rpc, subscribeHostFrames }: SshPanelProps) {
+export function SshPanel({ t, rpc, subscribeHostFrames, useTheme }: SshPanelProps) {
   const [connections, setConnections] = useState<SshConnectionView[]>([])
   const [selectedConn, setSelectedConn] = useState<string | null>(null)
   const [terminalEl, setTerminalEl] = useState<HTMLElement | null>(null)
@@ -255,6 +252,9 @@ export function SshPanel({ t, rpc, subscribeHostFrames }: SshPanelProps) {
   const [ptyError, setPtyError] = useState<string | null>(null)
   const [ptyOpen, setPtyOpen] = useState(false)
   const [ptyStarting, setPtyStarting] = useState(false)
+  const isDark = useTheme(snapshot => snapshot.active.colorScheme) === 'dark'
+  const isDarkRef = useRef(isDark)
+  isDarkRef.current = isDark
   const [followCwd, setFollowCwd] = useState(true)
   const [homeDir, setHomeDir] = useState('/root')
   const [downloading, setDownloading] = useState<string | null>(null)
@@ -547,7 +547,7 @@ export function SshPanel({ t, rpc, subscribeHostFrames }: SshPanelProps) {
       cursorBlink: true,
       fontFamily: "'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace",
       fontSize: 14,
-      theme: resolveTheme(),
+      theme: resolveTheme(isDarkRef.current),
       convertEol: false,
     })
     const fit = new FitAddon()
@@ -613,20 +613,15 @@ export function SshPanel({ t, rpc, subscribeHostFrames }: SshPanelProps) {
     }
   }, [ptyOpen, terminalEl, listDir, homeDir, probeCwd, injectCwdHook])
 
-  // Repaint the xterm palette when the DSH color mode flips while the terminal
-  // is open. The terminal is created with the current mode's theme; this
-  // observer only fires on a live mode change, so a closed terminal (termRef
-  // null) or an untouched body, including the jsdom test fixture, is skipped.
+  // Repaint the xterm palette when the resolved color mode flips while the
+  // terminal is open. The terminal is created with the current mode's theme;
+  // this effect only runs on a live mode change, so a closed terminal (termRef
+  // null) is skipped.
   useEffect(() => {
-    const apply = (): void => {
-      const term = termRef.current
-      if (term === null) return
-      term.options.theme = resolveTheme()
-    }
-    const observer = new MutationObserver(apply)
-    observer.observe(document.body, { attributes: true, attributeFilter: [DARK_ATTRIBUTE] })
-    return () => { observer.disconnect() }
-  }, [])
+    const term = termRef.current
+    if (term === null) return
+    term.options.theme = resolveTheme(isDarkRef.current)
+  }, [isDark])
 
   // Clean up the PTY on unmount.
   useEffect(() => {

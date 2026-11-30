@@ -18,7 +18,7 @@ import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 // Excalidraw ships no auto-injected stylesheet; the tsdown plain-css plugin
 // inlines this exact specifier into a <style> tag in the client bundle.
 import '@excalidraw/excalidraw/dist/prod/index.css'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the session/workspace slot hooks (useSession/useWorkspaces).
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
@@ -34,9 +34,6 @@ interface ScenePayload {
   appState: Record<string, unknown>
 }
 
-/** The DSH body attribute the theme presenter toggles for the dark palette. */
-const DARK_ATTRIBUTE = 'data-ds-dark-theme'
-
 /**
  * AppState fields worth persisting: the document-level appearance/geometry
  * only. Live runtime state (selection, active tool, editing, dialogs) must not
@@ -45,7 +42,7 @@ const DARK_ATTRIBUTE = 'data-ds-dark-theme'
 const PERSISTED_APPSTATE_KEYS = new Set([
   'viewBackgroundColor',
   // 'theme' is deliberately NOT persisted: the canvas theme always follows the
-  // DSH theme (this component's `theme` prop is driven by body[data-ds-dark-theme]),
+  // resolved DSH theme (this component's `theme` prop reads it from `useTheme`),
   // so a saved scene must never override it on reload.
   'gridSize',
   'gridStep',
@@ -111,7 +108,7 @@ export function sceneFingerprint(scene: unknown): string | null {
  * @param props - composed slot props.
  * @returns the panel element tree.
  */
-export function ExcalidrawPanel({ useSession, useWorkspaces, t }: ExcalidrawPanelProps) {
+export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: ExcalidrawPanelProps) {
   const sessionId = useSession(s => s.sessionId)
   const workspaceItems = useWorkspaces(s => s.items)
   const cwd = workspacePathOf(sessionId, workspaceItems)
@@ -121,23 +118,13 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, t }: ExcalidrawPane
   const [error, setError] = useState<string | null>(null)
   const loadedOnce = useRef(false)
   const saveTimer = useRef<number | null>(null)
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    document.body.hasAttribute(DARK_ATTRIBUTE) ? 'dark' : 'light')
+  const scheme = useTheme(snapshot => snapshot.active.colorScheme)
+  const theme = scheme === 'dark' ? 'dark' : 'light'
   // Fingerprint of the scene currently applied to the canvas. Updated on every
   // apply (initial load, model-driven reload) and after every self-save, so the
   // poll loop can detect a model-written scene change without reloading the
   // canvas's own edits.
   const lastAppliedFingerprint = useRef<string | null>(null)
-
-  // Follow the DSH theme natively (same document, no postMessage).
-  useEffect(() => {
-    const sync = (): void => {
-      setTheme(document.body.hasAttribute(DARK_ATTRIBUTE) ? 'dark' : 'light')
-    }
-    const observer = new MutationObserver(sync)
-    observer.observe(document.body, { attributes: true, attributeFilter: [DARK_ATTRIBUTE] })
-    return () => { observer.disconnect() }
-  }, [])
 
   // Load the workspace scene once the imperative API is ready.
   const loadScene = useCallback((api: ExcalidrawImperativeAPI): void => {

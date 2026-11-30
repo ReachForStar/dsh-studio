@@ -14,7 +14,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import z from '@deepseek-ai/schemastery'
 import {
-  FileSystem, FsError, type FsRemoveOptions, type FsRemoveOutcome, type FsVersion, type FsWriteBytesOutcome,
+  FileSystem, FsError, type FsRemoveOptions, type FsRemoveOutcome, type FsVersion,
 } from '@deepseek-ai/dsh-fs'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type {
@@ -27,6 +27,7 @@ import type {
   FsPathInfo,
   FsTarget,
   FsWriteIntent,
+  FsWriteBytesOutcome,
   FsWriteOutcome,
 } from '@deepseek-ai/dsh-fs'
 import {
@@ -225,23 +226,6 @@ export class LocalFileSystem extends FileSystem {
     return removePath(localDisplayPath(opts?.cwd ?? this.config.cwd, path), opts?.recursive === true, signal)
   }
 
-  override async writeBytes(
-    target: FsTarget,
-    content: Uint8Array,
-    expected?: FsWriteIntent,
-    signal?: AbortSignal,
-  ): Promise<FsWriteBytesOutcome> {
-    return this.withLock(target.targetKey, async () => {
-      const existing = await this.writeTarget(target, expected)
-      await writeFileAtomic(target.targetKey, content, existing?.mode, signal, this.internals,
-        { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' })
-      const after = await probe(target.targetKey)
-      return {
-        operation: existing ? 'update' : 'create',
-        version: this.versionAfterWrite(after, target),
-      }
-    })
-  }
 
   override async writeText(
     target: FsTarget,
@@ -273,6 +257,24 @@ export class LocalFileSystem extends FileSystem {
         // overwrite must not read as every line changed. Line-ending restoration
         // is a storage detail the applied-hunk diff ignores.
         after: normalizeLineEndings(content),
+      }
+    })
+  }
+
+  override async writeBytes(
+    target: FsTarget,
+    data: Uint8Array,
+    expected?: FsWriteIntent,
+    signal?: AbortSignal,
+  ): Promise<FsWriteBytesOutcome> {
+    return this.withLock(target.targetKey, async () => {
+      const existing = await this.writeTarget(target, expected)
+      await writeFileAtomic(target.targetKey, data, existing?.mode, signal, this.internals,
+        { displayPath: target.displayPath, createIfAbsent: expected?.kind === 'createIfAbsent' })
+      const after = await probe(target.targetKey)
+      return {
+        operation: existing ? 'update' : 'create',
+        version: this.versionAfterWrite(after, target),
       }
     })
   }

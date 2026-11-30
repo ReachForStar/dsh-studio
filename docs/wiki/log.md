@@ -1394,3 +1394,8 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `develop` 先修掉根 `package.json` 里改名前的 `tool-executor-*` 依赖（`pnpm install` 与 `verify-repository-references` 因此恢复），再以快进方式合并进 `master`，两个分支都推到 `me`（`dsh-studio`）。
 - 合并后在 `master` 上复跑 `typecheck` 与 `build:check` 全绿，双向 `rev-list --count` 为 0。详见[合并记录](queries/upstream-merge-2026-11-29.md)。
+## [2026-11-30] release(dsh): 发布 0.2.3-alpha.3
+
+- 20 个 fork 自研包从 alpha.2 补齐到 `0.2.3-alpha.3`，家族 439 个成员统一；`release:verify` 通过，`build:official` 与 `release:pack` 产出 439 个 tarball。
+- 新增升级指南 `docs/upgrade-guide/v0.2.3-alpha.3/client-entry-subpaths/`（客户端 `/client` 入口、工具包改名、`ToolsService.getAll`、`writeBytes(data)`）。
+- `gh release create dsh-v0.2.3-alpha.3 --latest` 已发布，附 `dsh-0.2.3-alpha.3-npm.tar.gz.zip`；发布说明写明 npm 同号风险。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。

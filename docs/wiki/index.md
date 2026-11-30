@@ -1,6 +1,6 @@
 ---
 type: index
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 
 # Wiki 索引
@@ -94,3 +94,4 @@ updated: 2026-11-24
 - [发布 dsh 0.2.2-rc.4（上游 rc.3 之后的 fork 版本）](queries/release-dsh-0.2.2-rc.4.md) — 版本取上游之后的号避免 registry 同号混装；`release:dsh` 对齐 416 个成员、`build:official` + `pack` 产出 tarball zip 并发布为仓库 Latest；记录 Linux 桌面包改为本机打包上传（引擎缺失、asar 读不了非 ASCII 路径、pnpm 垫片、国内镜像与 pkexec 安装等本机前置）与 macOS x64 冒烟超时的重跑。
 - [发布 dsh 0.2.1-rc.3（含四平台桌面安装包）](queries/release-dsh-0.2.1-rc.3.md) — 家族版本对齐→`build:official`→`pack`→`tag -f`→`gh release create`（不带 `--target`）的完整流程，同名 tag 上移、手打路径被显示层掩码引发的误判与 `git add -u` 绕法、桌面工作流双触发。
 - [桌面未签名构建指向发布页的更新源（2026-10-27）](queries/desktop-github-release-update-feed.md) — `DSH_DESKTOP_UPDATE_RELEASES_URL` 让 unsigned 的 Windows/Linux 包带更新源、macOS 排除；含三种 GitHub 资产地址的实测状态（`releases/download` 404）、本地打包产出的 `nightly-linux.yml` 与应用内 `app-update.yml` 证据、以及「feed 依赖 Latest」的约束。
+- [发布 dsh 0.2.3-alpha.3（合并上游 alpha.3 后的首个 fork 版本）](queries/release-dsh-0.2.3-alpha.3.md)

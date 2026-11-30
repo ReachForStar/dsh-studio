@@ -1390,3 +1390,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 客户端入口迁移（`/client` 子路径）、React 19 ref 类型、`writeBytes` 契约、`origin: side`、生成物重建、react 版本对齐全部完成：两个 typecheck 面、`build:artifacts`、`build:check`、`test:docs` 全绿，host 面 9863 项与客户端面 27533 项测试通过。
 - 剩余失败全部收敛：`asyncChunkRequirePlugin` 参数、样式解析回退、宽度手柄、`useTheme` 标准属性、工作树 Git 授权、桌面更新通道默认值、provider 行延迟解析、v5 会话夹具逐项按上游契约对齐；`test:docs` 21 项、单元测试 68909 项通过。
 - `session-persistence-sqlite` 保留 fork 的 v5 实现，未采纳上游冷存储重构，待移植。详见[合并记录](queries/upstream-merge-2026-11-29.md)。
+## [2026-11-30] merge(release): develop 合并到 master 并推送
+
+- `develop` 先修掉根 `package.json` 里改名前的 `tool-executor-*` 依赖（`pnpm install` 与 `verify-repository-references` 因此恢复），再以快进方式合并进 `master`，两个分支都推到 `me`（`dsh-studio`）。
+- 合并后在 `master` 上复跑 `typecheck` 与 `build:check` 全绿，双向 `rev-list --count` 为 0。详见[合并记录](queries/upstream-merge-2026-11-29.md)。

@@ -57,6 +57,13 @@ status: draft
 | `scripts/im-persistence` | 用当前 `SESSION_FORMAT_VERSION` 喂 v4 编码器 | 发布版 v4 读取用 v4 头，当前读取用 `encodeCurrentHeader`（fork 是 v5） |
 | `experimental/webworker-runtime` 夹具 | 提交 v4 会话文件 | 重新按当前生成器生成 `session.v5.jsonl` 与 projection cache |
 
+## 合并后才暴露的两处缺陷
+
+- **根 `package.json` 残留改名前的依赖**：`devDependencies` 里同时留着 `@deepseek-ai/dsh-tool-executor-native`、`dsh-tool-executor-ptc` 与改名后的 `dsh-tool-registry-*`。`pnpm install` 在包已删除后报 `ERR_PNPM_WORKSPACE_PKG_NOT_FOUND`，`verify-repository-references` 连带变红。原因是 369 个 `package.json` 用 3-way 脚本合并时，根清单取「双方并集」，而改名的两侧条目名字不同、没有被识别成同一个键。
+- **快照夹具里的未解决冲突标记**：`snapshots/session/subagent-multi/writer.1.expected.jsonl` 合并后仍带 `<<<<<<<`/`=======`/`>>>>>>>`，被 `git diff --cached --check` 拦下。冲突扫描只看 `git diff --diff-filter=U`，漏掉了「文件已 add 但内容含标记」这一类。
+
+复发预防：合并脚本对 `dependencies` 段要按**改名映射**归一化后再取并集；提交前对全量暂存区跑一次 `git diff --cached --check`，不要只看未合并项。
+
 ## 环境依赖（不是代码缺陷）
 
 - 本机 Node 必须是 `^24.22.3`（`nvm install 24` 得到 24.22.3）；低版本会让 `environment-*` 系列报 `ENVIRONMENT_SSH_NODE_UNSUPPORTED`。

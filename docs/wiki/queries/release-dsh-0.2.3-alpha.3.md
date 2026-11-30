@@ -43,6 +43,17 @@ fork 把上游 `dsh-v0.2.3-alpha.3` 整体合入后，需要对外发布一个�
 - **重建路径**：`Release Desktop` 的 `workflow_dispatch` 不指定 `ref`，检出的正是默认分支，因此先提交修复到 `master`，再 `gh workflow run release-desktop.yml --ref master -f release_tag=dsh-v0.2.3-alpha.3`，四个目标全部成功，mac-x64 的 dmg 与 `SHA256SUMS-mac-x64` 补进 release。
 - **重跑无效的情形**：对同一 tag 的 run 做 `gh run rerun --failed` 仍会检出同一个 tag 提交，修复不在其中，因此必须走 `workflow_dispatch`。
 
+## 桌面版 Cua Driver 的两个报错（2026-11-30）
+
+安装后启用 Cua 相关能力时报两行错：
+
+1. **`library open failed: … app.asar/dsh/node_modules/@trycua/cua-driver-linux-x64-gnu/libcua_driver_sdk.so: Not a directory`**：`@ubjs/node` 的 `resolveLibPath` 用 `require.resolve('<平台包>/package.json')` 取库路径，Electron 的解析结果始终是 `app.asar` 内路径；Rust 侧把该字符串直接交给系统 `dlopen`，而归档内的路径不能打开。只把包放进 `asarUnpack` 不够——文件在 `app.asar.unpacked`，解析仍指回 `app.asar`。
+2. **`service "computerUse" has been registered`**：`@deepseek-ai/dsh-cua-bundle` 与 `@deepseek-ai/dsh-computer-use` 两个可选包各自 insert 一行 `@deepseek-ai/dsh-computer-use`，同时启用就挂两次同一个服务。修法是把两边的行 id 对齐成同一个 `computer-use`，按 id 合并成一行。
+
+已合入的修法：`asarUnpack` 增加 `**/node_modules/@trycua/**/*`；行 id 对齐；新增 `apps/desktop/scripts/unpacked-library-paths.mjs` 在 `prepare:dsh` 里把解析结果改写成 `app.asar.unpacked` 下的真实路径，并为它补 4 项单测。
+
+**未解决**：`workflow_dispatch` 重建后，安装包里的 `node-runtime.js` 仍是原样，说明改写没有作用到实际打包的那棵树（`buildPaths.dsh`）。下一步是在该步骤里加「文件存在但未改写就抛错」的断言，用单目标构建定位。
+
 ## 已知问题
 
 - `session-persistence-sqlite` 保留 fork 的 v5 实现，未采纳上游的 frame 缓冲与冷存储重构，v5 需后续移植。

@@ -1407,3 +1407,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - 从 release 拉取 Linux deb（GitHub 资产域名被墙，经 `gh-proxy.com` 镜像下载 352 MiB），SHA256 与 `SHA256SUMS-linux-x64` 一致，`pkexec dpkg -i` 安装成功。
 - 验收：`dpkg -s` 报 `0.2.3~alpha.3`，libreoffice-kit 0.2.4 与 glibc 引擎在位，Electron 可执行。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。
+## [2026-11-30] fix(desktop): Cua Driver 原生库加载与重复注册
+
+- 定位桌面版报错两条：`@trycua/cua-driver` 通过 `require.resolve` 拿到 `app.asar` 内路径，系统 `dlopen` 打不开；`dsh-cua-bundle` 与 `dsh-computer-use` 同时启用会挂两次 `computerUse` 服务。
+- 已合入：`asarUnpack` 覆盖 `@trycua`、两个可选包的行 id 对齐、`prepare:dsh` 新增解析路径改写；待解决：改写未作用到实际打包树，需要断言定位。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。

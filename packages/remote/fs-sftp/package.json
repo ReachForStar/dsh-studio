@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-fs-sftp",
   "description": "SFTP-backed implementation of the DeepSeek Harness filesystem capability seam over the ctx.sshSftp connection",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "publishConfig": {
     "access": "public"
   },

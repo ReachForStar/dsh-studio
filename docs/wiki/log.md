@@ -1411,3 +1411,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - 定位桌面版报错两条：`@trycua/cua-driver` 通过 `require.resolve` 拿到 `app.asar` 内路径，系统 `dlopen` 打不开；`dsh-cua-bundle` 与 `dsh-computer-use` 同时启用会挂两次 `computerUse` 服务。
 - 已合入：`asarUnpack` 覆盖 `@trycua`、两个可选包的行 id 对齐、`prepare:dsh` 新增解析路径改写；待解决：改写未作用到实际打包树，需要断言定位。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。
+## [2026-12-01] fix(desktop): Cua Driver 三个库解析点全部改写
+
+- 加断言后定位到 `@trycua/cua-driver` 的 `node-runtime.js`、`cua_driver_sdk-ffi.js`、`cua_driver_contract-ffi.js` 三处各自解析库路径，先前只改一处仍会从 `app.asar` 里 `dlopen`。
+- 改写改为遍历整包（含 pnpm store 副本）并逐个解析点包装，解析点缺失时打包直接失败；本机覆盖验证 `require('@trycua/cua-driver')` 通过。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。

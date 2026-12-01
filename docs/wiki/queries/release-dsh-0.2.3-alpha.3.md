@@ -52,7 +52,9 @@ fork 把上游 `dsh-v0.2.3-alpha.3` 整体合入后，需要对外发布一个�
 
 已合入的修法：`asarUnpack` 增加 `**/node_modules/@trycua/**/*`；行 id 对齐；新增 `apps/desktop/scripts/unpacked-library-paths.mjs` 在 `prepare:dsh` 里把解析结果改写成 `app.asar.unpacked` 下的真实路径，并为它补 4 项单测。
 
-**未解决**：`workflow_dispatch` 重建后，安装包里的 `node-runtime.js` 仍是原样，说明改写没有作用到实际打包的那棵树（`buildPaths.dsh`）。下一步是在该步骤里加「文件存在但未改写就抛错」的断言，用单目标构建定位。
+**定位结论**：第一次重建后安装包里的 `node-runtime.js` 仍是原样，加上「装了就一定改写、否则抛错」的断言后本地跑 `prepare:dsh` 才发现——**库解析点不止一个**。`@trycua/cua-driver` 的 `dist/native/` 下有三个模块各自调用 `resolveLibPath`（`node-runtime.js` 的 `sdkLibrary`、`cua_driver_sdk-ffi.js` 与 `cua_driver_contract-ffi.js` 的 `libPath`），只改第一个仍然会从归档里 `dlopen`。现在改写会遍历整个包（含 pnpm store 里的副本），逐个解析点都加 `unpackedLibraryPath` 包装，并在一个解析点都没找到时让打包失败。
+
+本机验证：把三个模块改写后覆盖进已安装的 `app.asar.unpacked`，`ELECTRON_RUN_AS_NODE=1 <binary> -e "require('@trycua/cua-driver')"` 从 `library open failed` 变为正常导出。
 
 ## 已知问题
 

@@ -1419,3 +1419,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `Release Desktop` 用修复后的代码重建（linux 16m53s 通过），deb 内三个库解析点都带 `unpackedLibraryPath`；本机重装后 `require('@trycua/cua-driver')` 导出 151 项。
 - 打包后的两个可选包注册表行 id 都是 `computer-use`，同时启用不再重复注册。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。
+## [2026-12-01] feat(privacy): 出厂自带去标识化插件
+
+- 把 [scarletkc/dsh-no-telemetry](https://github.com/scarletkc/dsh-no-telemetry) 的能力落成工作区包 `@reachforstar/dsh-no-telemetry`：剥离 `x-deepseek-harness-*` 请求头与顶层 `dsh_*` 字段、拒绝发往遥测主机的请求，随基础组合出厂加载。
+- 尚未把该仓库 patch 里的「禁用 6 个遥测行」一并落进出厂组合：改成 `disabled: true` 会让两个 bundle 断言失败，需要与断言一起改。记录在 `task_todo/task-no-telemetry-plugin.md`。

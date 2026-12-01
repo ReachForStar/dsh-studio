@@ -65,7 +65,8 @@ it.each([false, true])('reports native Script parse errors with their source pos
   const { runtime } = await mountRuntime(new Context(), { executionMode: 'vm-script', scriptPersistence })
   const result = await runtime.run(runtime.resolve({ program: 'let duplicate; let duplicate;', bindings: [], stateOwner: {} }))
   expect(result.error?.kind).toBe('exception')
-  expect(result.error?.message).toContain('ptc-program.js:1')
+  // The report names the program position in words the model can act on, not the hidden file path.
+  expect(result.error?.message).toContain('model code line 1')
   expect(result.error?.message).toContain("SyntaxError: Identifier 'duplicate' has already been declared")
   expect(result.error?.message).not.toContain('vm-script')
   expect(result.error?.message).not.toContain('node:vm')

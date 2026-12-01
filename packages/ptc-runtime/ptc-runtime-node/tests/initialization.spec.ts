@@ -86,7 +86,9 @@ describe('Node environment initialization', () => {
     const { run, cwd } = await setup({ replScoped: true }, '\n\n\nglobalThis.ready = true')
     const result = await run('throw new Error("program failure")')
     expect(result.error?.kind).toBe('exception')
-    expect(result.error?.message).toContain(`${join(cwd, '.ptc-repl-2.js')}:1:7`)
+    // The evaluator's own path stays out of the report; the program position is what the model reads.
+    expect(result.error?.message).toContain('model code line 1:7')
+    expect(result.error?.message).not.toContain(cwd)
   })
 
   it.each(['timeout', 'abort'] as const)('discards partial initialization on %s', async (action) => {

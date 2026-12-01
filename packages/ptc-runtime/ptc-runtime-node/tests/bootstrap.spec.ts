@@ -451,8 +451,9 @@ describe('prepareCompletion', () => {
 
 describe('prepareException', () => {
   it.each([
-    ['const error = new Error("foreign"); error.stack = "foreign stack"; error', 'foreign stack'],
-    ['const error = new Error("bare"); error.stack = undefined; error', 'bare'],
+    // A stack without a program frame keeps the error's own identity and drops the foreign text.
+    ['const error = new Error("foreign"); error.stack = "foreign stack"; error', 'Error: foreign'],
+    ['const error = new Error("bare"); error.stack = undefined; error', 'Error: bare'],
     ['const error = new Error("hidden"); Object.defineProperty(error, "stack", { get() { throw 1 } }); error', 'program threw an unrenderable value'],
   ])('formats a cross-realm error through the shared diagnostic path: %s', (source, message) => {
     const error: unknown = runInNewContext(source)
@@ -466,6 +467,19 @@ describe('prepareException', () => {
     })
   })
 
+  it('reports the program line and drops every harness frame', () => {
+    const error = new Error('boom')
+    error.stack = [
+      'TypeError: boom',
+      '    at run (file:///repo/packages/ptc-runtime/ptc-runtime-node/.ptc-repl-7.js:4:28)',
+      '    at async Promise.all (index 0)',
+      '    at Evaluator.evaluate (file:///repo/packages/ptc-runtime/ptc-runtime-node/lib/index.js:12:34)',
+    ].join('\n')
+    expect(prepareException(error, 1_000)).toEqual({
+      error: { kind: 'exception', message: 'Error: boom\n  at model code line 4:28' },
+    })
+  })
+
   it('contains a thrown value whose string conversion fails', () => {
     const thrown = { toString() { throw new Error('cannot render') } }
     expect(prepareException(thrown, 1_000)).toEqual({
@@ -474,7 +488,7 @@ describe('prepareException', () => {
 
     const strangeStack = Object.defineProperty(new Error('ignored'), 'stack', { value: 42 })
     expect(prepareException(strangeStack, 1_000)).toEqual({
-      error: { kind: 'exception', message: '42' },
+      error: { kind: 'exception', message: 'Error: ignored' },
     })
   })
 })

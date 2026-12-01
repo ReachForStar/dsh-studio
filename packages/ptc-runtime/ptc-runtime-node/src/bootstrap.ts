@@ -297,12 +297,41 @@ export function prepareException(
 ): ProgramResult {
   let message: string
   try {
-    const detail: unknown = isNativeError(error) ? error.stack ?? error.message : error
-    message = typeof detail === 'string' ? detail : String(detail)
+    message = describeThrownProgramError(error)
   } catch {
     message = 'program threw an unrenderable value'
   }
   return prepareFailure('exception', message, availableBytes)
+}
+
+/**
+ * Render one thrown program value the way the model reads it: the error's own name and message, then
+ * the first frame of the program itself. Harness frames and the hidden evaluator path say nothing a
+ * model can act on, so they stay out of the report.
+ * @param error - the value thrown by the program.
+ * @returns the bounded failure text.
+ */
+function describeThrownProgramError(error: unknown): string {
+  if (!isNativeError(error)) return typeof error === 'string' ? error : String(error)
+  const stack: unknown = error.stack
+  const frame = typeof stack === 'string' ? programFrame(stack) : undefined
+  const head = `${error.name}: ${error.message}`
+  return frame === undefined ? head : `${head}\n  at model code line ${frame}`
+}
+
+/**
+ * Read the first program frame of a stack.
+ *
+ * Both program files count: the scoped REPL writes `.ptc-repl-<n>.js`, and the vm-script runtime
+ * writes `ptc-program.js`.
+ * @param stack - the error's stack text.
+ * @returns `line:column` of the first frame inside the program, or undefined when the stack carries none.
+ */
+function programFrame(stack: string): string | undefined {
+  // A parse error's header carries the line alone; a runtime frame carries line and column.
+  const match = /(?:\.ptc-repl-\d+|ptc-program)\.js:(\d+)(?::(\d+))?/u.exec(stack)
+  if (match === null) return undefined
+  return match[2] === undefined ? match[1] : `${match[1]}:${match[2]}`
 }
 
 /** Constructor type for one program-visible binding rejection class. */

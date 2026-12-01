@@ -1424,3 +1424,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 把 [scarletkc/dsh-no-telemetry](https://github.com/scarletkc/dsh-no-telemetry) 的能力落成工作区包 `@reachforstar/dsh-no-telemetry`：剥离 `x-deepseek-harness-*` 请求头与顶层 `dsh_*` 字段、拒绝发往遥测主机的请求，随基础组合出厂加载。
 - 同批把出厂组合里的遥测行全部标为 `disabled: true`（base 5 行、sdk-minimal 3 行、web-app 两个使用事件行），sdk-minimal 也插入守卫行；同步改写 `base.spec.ts`、`product-analytics.spec.ts`、`sdk-minimal.spec.ts` 断言。
 - 复核载荷：`--dump-config` 下 web/desktop、sdk、sdk-minimal、headless 四个剖面的遥测行都是禁用状态，守卫行四处都在。
+## [2026-12-01] release(dsh): 发布 0.2.3-alpha.4
+
+- 家族 440 个成员统一到 `0.2.3-alpha.4`；`build:official` 与 `release:pack` 产出 440 个 tarball，`gh release create --latest` 已发布并附上 zip。
+- 本轮内容：Cua Driver 三处库解析点修复、`computerUse` 重复注册修复、macOS x64 冒烟超时放宽、出厂禁用全部遥测行并内置请求守卫。详见[发布记录](queries/release-dsh-0.2.3-alpha.4.md)。

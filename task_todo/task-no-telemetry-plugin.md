@@ -6,7 +6,7 @@
 - [x] 新建工作区包 `packages/privacy/no-telemetry`（`@reachforstar/dsh-no-telemetry`）：TypeScript 守卫、Schemastery `Config`（`blockedHosts`）、5 项单测、双语 README 与 i18n 记录
 - [x] 接进出厂组合：`packages/bundle/base/cordis.patch.yml` 插入 `no-telemetry` 行，`base/package.json` 加依赖，`tsconfig.base.json` 加路径映射，`tsconfig.host.json` 加工程引用
 - [x] `typecheck`、`lint`、`test:docs`（21 项）、新包与 bundle 单测全绿
-- [x] 提交并推送 `master`/`develop`（`758e2077ac`）
+- [x] 提交并推送 `master`/`develop`（已推送 master 与 develop）
 
 ## 未完成
 

@@ -35,7 +35,7 @@ Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://de
 | Package | What this fork adds |
 |---|---|
 | [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.md) | Web GUI polish: a whole-app background image (10MB upload cap, structural surfaces turned transparent behind it), a session stats float pricing each settled message at its model's rate against an editable rate card, in-place Git and LaTeX panels in the conversation view, an embedded Excalidraw whiteboard tab sharing one scene with the model's tools, and a configurable automatic-compaction threshold. |
-| [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.md) | Model-facing whiteboard tools — `excalidraw_read`, `excalidraw_write`, `excalidraw_draw`, `excalidraw_export` — over the workspace scene file the canvas tab renders. |
+| [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.md) | Model-facing whiteboard tools — scene, drawing, element, layout, image and export operations over the workspace scene files the canvas tab renders. |
 | [`@deepseek-ai/dsh-client-ui-ssh`](packages/client/ui-ssh/README.md) plus [`@deepseek-ai/dsh-remote-ssh`](packages/remote/ssh/README.md), [`@deepseek-ai/dsh-remote-fs-sftp`](packages/remote/fs-sftp/README.md) and [`@deepseek-ai/dsh-remote-subprocess-sftp`](packages/remote/subprocess-sftp/README.md) | SSH/SFTP workspaces: an interactive terminal panel in the Web UI and remote filesystem and subprocess providers over one SFTP seam. |
 | [`deploy/brand/`](deploy/brand/README.md) | Background artwork for the Web app, with the light-theme readability constraints the layout imposes and the prompts behind each candidate. |
 

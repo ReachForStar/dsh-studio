@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 1c0e6cb4ba2ed637
 /tool-schema-catalog/tool-package-map:
-  en: 675ac862803705e0
-  zh: 00499122314cef63
+  en: e9d5969aa843c612
+  zh: 4018bbbbc8138022
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -199,22 +199,61 @@
   zh: 591f6e54dbbc38fe
 /tool-schema-catalog/deepseek-ai-dsh-tool-str-replace-editor/str-replace-editor:
   en: 0183f53034771892
-  zh: 56019c74cf0633cd
+  zh: e610fc4730a8aefa
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw:
   en: 37cc604a46a408a1
   zh: 37cc604a46a408a1
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-add-image:
+  en: 8e88920829982b4b
+  zh: 1ba9ef5e1122599a
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-create-drawing:
+  en: 750506699caee086
+  zh: 38f804fac2f6417c
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-delete-drawing:
+  en: 3f7e04f59d33c373
+  zh: 7e9d3c529dc88b63
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-draw:
-  en: a2f88f99e830562e
-  zh: b50c716a57258276
+  en: 03e7af74ceb490ac
+  zh: 6c62c4e50f2f32ae
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-element-create:
+  en: 26c6dfec6bd22b8d
+  zh: 6724d3f4487f0174
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-element-delete:
+  en: 3d1f906ae870226a
+  zh: 1c65565a1b3be6ab
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-element-get:
+  en: d9ddb2fc0bcbca5f
+  zh: 9096c6955e14b261
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-element-update:
+  en: b288fe2b598f5c84
+  zh: 66fd0235921b886f
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-export:
-  en: 67605ac51cb8559b
-  zh: 2cef1d17bace4a4c
+  en: 1adbf449f026047c
+  zh: e99faa011a9b8d5a
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-get-drawing:
+  en: 2e1f5767badec7df
+  zh: 67b7080694b0e0a9
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-import:
+  en: 76cd2916ed6e20f8
+  zh: f5b4295b3d623413
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-layout:
+  en: 8a480c5330886975
+  zh: 14e64fd712c10b5f
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-list-drawings:
+  en: b40814f3ee9c44a4
+  zh: 32a0fdd73d90ebe0
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-read:
-  en: 19f3e1c323b5371b
-  zh: a1dda26805b969c5
+  en: e0426e04b60c1c4b
+  zh: f44e876d327b2b6c
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-screenshot:
+  en: a0cac9e2d4a5d031
+  zh: d3567cac56b6c327
+/tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-update-drawing:
+  en: afd4c87817cbd25f
+  zh: d1df935a8a2bcaaa
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-write:
-  en: 8e35eadfbfce0a3b
-  zh: b297896781da8994
+  en: 4c41514113a45c88
+  zh: b09b9616f344c436
 /tool-schema-catalog/reachforstar-dsh-tool-a2a:
   en: 934cd98fc1da38cc
   zh: 934cd98fc1da38cc

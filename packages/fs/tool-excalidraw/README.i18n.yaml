@@ -3,41 +3,41 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/fs/tool-excalidraw/README.md
 /:
-  en: 906a36446abc7f21
-  zh: 27e102c795b0c633
+  en: 12e2ca8bf0189e05
+  zh: f16ecd7adb5fea3a
 /reachforstar-dsh-tool-excalidraw:
   en: f03d73d931c0ddd6
   zh: a23201ec32d4919f
 /reachforstar-dsh-tool-excalidraw/summary:
-  en: cfa53565727eb20a
-  zh: 937e7d188f8d9669
+  en: 6135864360a10423
+  zh: 5ca7dbd85ff19679
 /reachforstar-dsh-tool-excalidraw/table-of-contents:
-  en: d152484eb41ac6b4
-  zh: 09388d293f9be9cb
+  en: 9c357707187d5b0e
+  zh: 95cfef49abd0f8c3
 /reachforstar-dsh-tool-excalidraw/use-this-package:
   en: 3150f39e678ba0ed
   zh: b25b9ae6bb8a6540
 /reachforstar-dsh-tool-excalidraw/use-this-package/when-to-choose-it:
-  en: 6be9fa4003a0f268
-  zh: c980964db0a1e7a6
+  en: 611eef5937ad187c
+  zh: 071a106fa1518f04
 /reachforstar-dsh-tool-excalidraw/use-this-package/minimal-configuration:
-  en: 0dc533465fa6857e
-  zh: 5f1f8b9b838fdc96
-/reachforstar-dsh-tool-excalidraw/scene-tools:
-  en: bb83897160ad933b
-  zh: ca2a7f0276cbbf5b
-/reachforstar-dsh-tool-excalidraw/scene-file:
-  en: 7f07fd30408e2ba6
-  zh: 760feae8ffa848a0
+  en: 2b3f0cd1581732d2
+  zh: f84e0b5b71d85495
+/reachforstar-dsh-tool-excalidraw/drawings-and-files:
+  en: 14762254c83bc462
+  zh: 3297859022cd4181
+/reachforstar-dsh-tool-excalidraw/tool-surface:
+  en: b1c371e0e2083002
+  zh: a12c1955c07a077e
 /reachforstar-dsh-tool-excalidraw/security:
-  en: b6d5c7cf327ffb6e
-  zh: 9f2fdd1179292e17
+  en: 4fb316f91185aba9
+  zh: 04b287acc7bc899f
 /reachforstar-dsh-tool-excalidraw/understand-the-implementation:
-  en: 87c618984ec1cd56
-  zh: ce4d408f9bc04a33
+  en: e5b444f247b58635
+  zh: f35b59fe74a15eb2
 /reachforstar-dsh-tool-excalidraw/further-exploration:
-  en: a26ea669e5e81e58
-  zh: 9f35379863821549
+  en: cc58fc3d2de043dd
+  zh: b13dea118a2d4404
 /reachforstar-dsh-tool-excalidraw/model-experience:
   en: 215e7ba838619b7b
   zh: a311da3843709f90
@@ -45,17 +45,17 @@
   en: 3039bc5e7a796b21
   zh: 3039bc5e7a796b21
 /reachforstar-dsh-tool-excalidraw/model-experience/tool-schemas/what-the-model-sees:
-  en: ae5ae5e7c604605d
-  zh: 77267ae103eec979
+  en: d122e12941e2a664
+  zh: c9dbb419cb427dd5
 /reachforstar-dsh-tool-excalidraw/model-experience/tool-schemas/token-effect:
-  en: 9bb90011ae834187
-  zh: 7dc5d24188345571
+  en: 5da38d6918340a65
+  zh: eadca730dd062a7e
 /reachforstar-dsh-tool-excalidraw/model-experience/tool-schemas/kv-cache-effect:
   en: 231dc555e76f1dad
   zh: 611984d647cace2d
 /reachforstar-dsh-tool-excalidraw/known-limitations-and-deferred-work:
-  en: a403c7aff3c960b7
-  zh: 743703cc2e05b02b
+  en: 1d777c8165389d2a
+  zh: 7622894b057c6524
 /reachforstar-dsh-tool-excalidraw/known-limitations-and-deferred-work/dev-note:
-  en: e67f633dc6fe7773
-  zh: 8b28a893c997cffb
+  en: 276d0770b672c1ae
+  zh: 0fe63f6f2ffe10bc

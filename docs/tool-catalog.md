@@ -33,7 +33,7 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-bash-persistent` | `bash` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent bash tool; deployment composition supplies the PTY backend and may override the model-facing environment description. |
 | `@deepseek-ai/dsh-tool-pwsh-persistent` | `pwsh` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
-| `@reachforstar/dsh-tool-excalidraw` | `excalidraw_draw`, `excalidraw_export`, `excalidraw_read`, `excalidraw_write` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | The whiteboard scene tools derive the target workspace from the calling agent's session; a call without an owning workspace is rejected. The scene file convention (`.dsh/excalidraw/scene.json`) is shared with the web canvas tab in @reachforstar/dsh-client-ui-polish. |
+| `@reachforstar/dsh-tool-excalidraw` | `excalidraw_add_image`, `excalidraw_create_drawing`, `excalidraw_delete_drawing`, `excalidraw_draw`, `excalidraw_element_create`, `excalidraw_element_delete`, `excalidraw_element_get`, `excalidraw_element_update`, `excalidraw_export`, `excalidraw_get_drawing`, `excalidraw_import`, `excalidraw_layout`, `excalidraw_list_drawings`, `excalidraw_read`, `excalidraw_screenshot`, `excalidraw_update_drawing`, `excalidraw_write` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | The whiteboard tools derive the target workspace from the calling agent's session; a call without an owning workspace is rejected. Scene files (`.dsh/excalidraw/scene.json` plus `drawings/<id>.json`) are shared with the Web canvas tab in @reachforstar/dsh-client-ui-polish. SVG/PNG rendering needs a local Chrome/Chromium. |
 | `@reachforstar/dsh-tool-a2a` | `a2a_peers`, `a2a_send` | `ctx.tools`, `ctx.a2a` | `tool/call`, `tool/result` | - | a2a_peers lists the configured peer names and a2a_send addresses one by name, optionally continuing an earlier task or context; the model never names an endpoint, so the harvest needs no reachable peer. |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`, `edit`, `read`, `read_image`, `write` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); the shipped compositions leave its row disabled, so mutations are unconditional unless a deployment enables it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. `apply_patch` registers when `applyPatch` resolves to true; unset, it follows `edit`, so every shipped composition that keeps `edit` offers it, including the Web `standard`, `ptc`, and `cordis` presets. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.workingDirectory`, `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
@@ -1749,9 +1749,93 @@ Standalone view/create/unique literal replace/line insert tool over the filesyst
 
 ## `@reachforstar/dsh-tool-excalidraw`
 
+### `excalidraw_add_image`
+
+Place an image file from inside the workspace on the drawing as a native Excalidraw image element — useful for icons, logos and reference pictures. Supports png, jpeg, gif, webp and svg. Dimensions come from the file; passing only width or only height keeps the aspect ratio. The binary is embedded in the scene `files`, so the drawing stays self-contained.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative image path."
+    },
+    "x": {
+      "type": "number",
+      "description": "Left edge; default 0."
+    },
+    "y": {
+      "type": "number",
+      "description": "Top edge; default 0."
+    },
+    "width": {
+      "type": "number",
+      "description": "Display width; defaults to the intrinsic width."
+    },
+    "height": {
+      "type": "number",
+      "description": "Display height; defaults to the intrinsic height."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_create_drawing`
+
+Create a new drawing in the current workspace. Omit `drawing` to generate an id; pass one to choose it. The drawing starts empty unless `scene` supplies a complete scene JSON. An existing drawing is never overwritten.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Optional drawing id to create; omit to generate one."
+    },
+    "scene": {
+      "type": "string",
+      "description": "Optional complete scene JSON to initialize the drawing."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_delete_drawing`
+
+Delete one drawing file by id. Deleting the default drawing removes `scene.json`; the workspace directory itself is kept.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id to delete."
+    }
+  },
+  "required": [
+    "drawing"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
 ### `excalidraw_draw`
 
-Draw shapes on the current workspace's Excalidraw canvas (the shared whiteboard). Describe shapes at a high level — no Excalidraw internals needed. Use it to draw diagrams, flowcharts, or to work a problem on the canvas (e.g. geometry). `action: "append"` adds to the existing scene; `action: "replace"` clears the canvas first. Supported element `type` values: "rectangle", "ellipse", "diamond", "text" (put the content in `text`), "arrow", "line" (optionally give `points` as [[x1,y1],[x2,y2],...] else a diagonal across the box is used). Coordinates are in canvas pixels (top-left origin).
+Draw shapes on one drawing of the current workspace. Describe shapes at a high level. `action: "append"` adds to the existing scene; `"replace"` clears the drawing first. Supported types: rectangle, ellipse, diamond, text, arrow, line. Setting `text` on a container adds a centered label. Omit `drawing` for the default drawing.
 
 ```json
 {
@@ -1769,48 +1853,37 @@ Draw shapes on the current workspace's Excalidraw canvas (the shared whiteboard)
             "description": "One of rectangle/ellipse/diamond/text/arrow/line."
           },
           "x": {
-            "type": "number",
-            "description": "Left edge in canvas pixels."
+            "type": "number"
           },
           "y": {
-            "type": "number",
-            "description": "Top edge in canvas pixels."
+            "type": "number"
           },
           "width": {
-            "type": "number",
-            "description": "Width in canvas pixels."
+            "type": "number"
           },
           "height": {
-            "type": "number",
-            "description": "Height in canvas pixels."
+            "type": "number"
           },
           "text": {
-            "type": "string",
-            "description": "Text content (for type \"text\")."
+            "type": "string"
           },
           "points": {
-            "type": "array",
-            "description": "Line/arrow points as [[x,y],...] (optional)."
+            "type": "array"
           },
           "strokeColor": {
-            "type": "string",
-            "description": "Outline color (CSS color)."
+            "type": "string"
           },
           "backgroundColor": {
-            "type": "string",
-            "description": "Fill color (CSS color)."
+            "type": "string"
           },
           "fillStyle": {
-            "type": "string",
-            "description": "hachure/solid/cross-hatch/zigzag."
+            "type": "string"
           },
           "strokeWidth": {
-            "type": "number",
-            "description": "Outline width in pixels."
+            "type": "number"
           },
           "opacity": {
-            "type": "number",
-            "description": "Opacity 0-100."
+            "type": "number"
           }
         },
         "required": [
@@ -1824,7 +1897,11 @@ Draw shapes on the current workspace's Excalidraw canvas (the shared whiteboard)
     },
     "action": {
       "type": "string",
-      "description": "\"append\" (default) adds shapes; \"replace\" clears the canvas first."
+      "description": "\"append\" (default) or \"replace\"."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
     }
   },
   "required": [
@@ -1835,9 +1912,126 @@ Draw shapes on the current workspace's Excalidraw canvas (the shared whiteboard)
 
 Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
+### `excalidraw_element_create`
+
+Append raw Excalidraw elements to one drawing, or replace its element list. Pass objects with at least `type`; `id` is generated when omitted. Missing seed/version/index fields are repaired. Duplicate ids are rejected. For images use `excalidraw_add_image`.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "elements": {
+      "type": "array",
+      "description": "Raw Excalidraw element objects.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "action": {
+      "type": "string",
+      "description": "\"append\" (default) or \"replace\"."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "elements"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_element_delete`
+
+Delete elements by id. Text labels bound to a deleted container are removed with it, and references from remaining elements are cleared. Omit `drawing` for the default drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ids": {
+      "type": "array",
+      "description": "Element ids to delete.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "ids"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_element_get`
+
+Read one element by id from a drawing, including every raw field and its index in the element list. Omit `drawing` for the default drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Element id."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "id"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_element_update`
+
+Shallow-merge fields into one element. `id` and `type` cannot be changed; version, versionNonce and updated are refreshed automatically. Omit `drawing` for the default drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Element id."
+    },
+    "patch": {
+      "type": "object",
+      "description": "Fields to merge.",
+      "additionalProperties": true
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "id",
+    "patch"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
 ### `excalidraw_export`
 
-Export the current workspace's Excalidraw canvas to an SVG image file in the workspace (pure node-side rendering — no browser needed). Reads the same scene the canvas tab shows and writes a vector SVG at `<workspace>/<path>` (default `.dsh/excalidraw/export.svg`). Use it to persist a diagram the model drew so it can be viewed, committed, or converted elsewhere. The SVG uses flat fills/strokes (no hand-drawn texture); text keeps its content and font size.
+Export one drawing to a file inside the workspace. `format: "svg"` and `"png"` render through Excalidraw's own exporter in a local headless Chrome (browser required). `format: "excalidraw"` writes the native scene file and needs no browser. Named drawings default to `.dsh/excalidraw/exports/<id>.<ext>`.
 
 ```json
 {
@@ -1845,11 +2039,23 @@ Export the current workspace's Excalidraw canvas to an SVG image file in the wor
   "properties": {
     "path": {
       "type": "string",
-      "description": "Workspace-relative output path (e.g. \"docs/flow.svg\"); default \".dsh/excalidraw/export.svg\"."
+      "description": "Workspace-relative output path; default depends on `format`."
+    },
+    "format": {
+      "type": "string",
+      "description": "Output format: \"svg\" (default), \"png\" or \"excalidraw\"."
+    },
+    "scale": {
+      "type": "number",
+      "description": "PNG pixel scale between 0.5 and 4; default 1."
     },
     "transparent": {
       "type": "boolean",
-      "description": "When true, the SVG has a transparent background; default uses the canvas background color."
+      "description": "Transparent background for svg/png."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
     }
   }
 }
@@ -1857,9 +2063,99 @@ Export the current workspace's Excalidraw canvas to an SVG image file in the wor
 
 Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
-### `excalidraw_read`
+### `excalidraw_get_drawing`
 
-Read the current workspace's Excalidraw canvas scene. Returns a summary (element counts by type, text elements, theme), a compact `elements` list (id/type/x/y/width/height/text) so you can reason about what is on the canvas, and the complete scene JSON string in `sceneJson` when small. Use `excalidraw_draw` to add shapes, or `excalidraw_write` to replace the scene.
+Read one drawing by id: summary, compact elements, structured description and the full scene JSON when small. Omit `drawing` for the default drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_import`
+
+Replace one drawing with an Excalidraw file from inside the workspace — a native `.excalidraw` document or any JSON scene with `elements`/`appState`. Embedded image `files` are kept; Excalidraw libraries are rejected. Omit `drawing` for the default drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative path of the file to import (e.g. \"docs/flow.excalidraw\")."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_layout`
+
+Transform a selection of elements in one drawing. Actions: align-left, align-center-h, align-right, align-top, align-middle, align-bottom; distribute-h/distribute-v (equal gaps between the outermost elements); group/ungroup; lock/unlock; duplicate (offset by offsetX/offsetY, default 20,20). Omit `ids` to select every visible element. The selection expands to whole groups and bound text labels; duplicated groups, labels and arrow bindings are remapped to the copies.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "Layout action: align-left, align-center-h, align-right, align-top, align-middle, align-bottom, distribute-h, distribute-v, group, ungroup, lock, unlock, duplicate."
+    },
+    "ids": {
+      "type": "array",
+      "description": "Element ids; omit for all visible elements.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "offsetX": {
+      "type": "number",
+      "description": "Duplicate horizontal offset; default 20."
+    },
+    "offsetY": {
+      "type": "number",
+      "description": "Duplicate vertical offset; default 20."
+    },
+    "groupIds": {
+      "type": "array",
+      "description": "For ungroup: specific group ids; omit to remove all groups.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_list_drawings`
+
+List every drawing in the current workspace: the default drawing when it exists, then named drawings under `.dsh/excalidraw/drawings/`, with element counts, file size and modification time.
 
 ```json
 {
@@ -1870,9 +2166,83 @@ Read the current workspace's Excalidraw canvas scene. Returns a summary (element
 
 Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
+### `excalidraw_read`
+
+Read one drawing of the current workspace. Returns a summary (visible element counts by type, text elements, theme), a compact `elements` list and a structured `description` of the canvas. The complete scene JSON is included as `sceneJson` when small. Omit `drawing` for the default drawing.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_screenshot`
+
+Render one drawing to a PNG screenshot inside the workspace. Uses Excalidraw's own exporter in a local headless Chrome (Chrome/Chromium required). The PNG is written to `path` (default `.dsh/excalidraw/screenshot.png`; named drawings use `.dsh/excalidraw/screenshots/<id>.png`) and its path is returned.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative output path; default depends on the drawing id."
+    },
+    "scale": {
+      "type": "number",
+      "description": "PNG pixel scale between 0.5 and 4; default 1."
+    },
+    "transparent": {
+      "type": "boolean",
+      "description": "Transparent background."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_update_drawing`
+
+Replace the content of an existing drawing from a complete scene JSON string. The drawing must already exist; use `excalidraw_create_drawing` for a new one.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id to update."
+    },
+    "scene": {
+      "type": "string",
+      "description": "Complete scene JSON."
+    }
+  },
+  "required": [
+    "drawing",
+    "scene"
+  ]
+}
+```
+
+Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
 ### `excalidraw_write`
 
-Overwrite the current workspace's Excalidraw canvas scene from a complete scene JSON string (the shape produced by `excalidraw_read`'s `sceneJson`: an object with `elements` and `appState`). The canvas tab renders this exact file. A missing scene file is created.
+Overwrite one drawing from a complete scene JSON string (the shape produced by `excalidraw_read`'s `sceneJson`). A missing scene file is created and malformed elements are repaired. Omit `drawing` for the default drawing.
 
 ```json
 {
@@ -1881,6 +2251,10 @@ Overwrite the current workspace's Excalidraw canvas scene from a complete scene 
     "scene": {
       "type": "string",
       "description": "Complete Excalidraw scene JSON (object with `elements` array and `appState` object)."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
     }
   },
   "required": [
@@ -1891,7 +2265,7 @@ Overwrite the current workspace's Excalidraw canvas scene from a complete scene 
 
 Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
-The whiteboard scene tools derive the target workspace from the calling agent's session; a call without an owning workspace is rejected. The scene file convention (`.dsh/excalidraw/scene.json`) is shared with the web canvas tab in @reachforstar/dsh-client-ui-polish.
+The whiteboard tools derive the target workspace from the calling agent's session; a call without an owning workspace is rejected. Scene files (`.dsh/excalidraw/scene.json` plus `drawings/<id>.json`) are shared with the Web canvas tab in @reachforstar/dsh-client-ui-polish. SVG/PNG rendering needs a local Chrome/Chromium.
 
 <a id="reachforstardsh-tool-a2a"></a>
 

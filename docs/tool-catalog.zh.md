@@ -37,7 +37,7 @@
 | `@deepseek-ai/dsh-tool-bash-persistent` | `bash` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`an owning Agent at execution time` | `tool/call`、`PTY shell state`、`tool/result` | - | 一个按所有者隔离的持久 bash 工具；部署组合提供 PTY 后端，并可覆盖面向模型的环境描述。 |
 | `@deepseek-ai/dsh-tool-pwsh-persistent` | `pwsh` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`an owning Agent at execution time` | `tool/call`、`PTY shell state`、`tool/result` | - | 一个按所有者隔离的持久 pwsh 工具，持久 bash 工具的 Windows 对应物；部署组合提供 pwsh 方言的 PTY 后端，并可覆盖面向模型的环境描述。 |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`、`ctx.fs` | `tool/call`、`fs/observed after view presence/absence, edit absence, or successful mutation`、`tool/result` | - | 基于文件系统 seam 的独立查看／创建／唯一字面量替换／按行插入工具；可与任何 shell 或终端接口组合。 |
-| `@reachforstar/dsh-tool-excalidraw` | `excalidraw_draw`, `excalidraw_export`, `excalidraw_read`, `excalidraw_write` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | 白板场景工具从调用 agent 的会话推导目标工作区；没有所属工作区的调用会被拒绝。场景文件约定（`.dsh/excalidraw/scene.json`）与 @reachforstar/dsh-client-ui-polish 的 Web 画布标签页共用。 |
+| `@reachforstar/dsh-tool-excalidraw` | `excalidraw_add_image`、`excalidraw_create_drawing`、`excalidraw_delete_drawing`、`excalidraw_draw`、`excalidraw_element_create`、`excalidraw_element_delete`、`excalidraw_element_get`、`excalidraw_element_update`、`excalidraw_export`、`excalidraw_get_drawing`、`excalidraw_import`、`excalidraw_layout`、`excalidraw_list_drawings`、`excalidraw_read`、`excalidraw_screenshot`、`excalidraw_update_drawing`、`excalidraw_write` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | 白板工具从调用 agent 的会话推导目标工作区；没有所属工作区的调用会被拒绝。场景文件（`.dsh/excalidraw/scene.json` 与 `drawings/<id>.json`）与 @reachforstar/dsh-client-ui-polish 的 Web 画布标签页共用。SVG/PNG 渲染需要本机 Chrome/Chromium。 |
 | `@reachforstar/dsh-tool-a2a` | `a2a_peers`, `a2a_send` | `ctx.tools`, `ctx.a2a` | `tool/call`, `tool/result` | - | a2a_peers 列出已配置的对端名称，a2a_send 按名称寻址其中一个，可选择继续之前的任务或上下文；模型从不指定端点，因此工具清单的采集不需要可达的对端。 |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`、`edit`、`read`、`read_image`、`write` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。随发行版交付的组合保持该行禁用，因此除非部署启用它，修改都是无条件的。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。`apply_patch` 仅在 `applyPatch: true` 时注册；目录为了记录其 schema 而开启该开关。`dsh-base` 与 Web 的 `standard` preset 开启它；Web 的 `ptc`、`cordis` preset 以及 PTC overlay 显式写出 `applyPatch: false`。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
@@ -1754,11 +1754,97 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
 
 <a id="deepseek-aidsh-tool-fs"></a>
 
+<a id="reachforstardsh-tool-excalidraw"></a>
+
 ## `@reachforstar/dsh-tool-excalidraw`
+
+### `excalidraw_add_image`
+
+把工作区内的图片文件作为原生 Excalidraw 图片元素放到图形上——适合图标、标志与参考图片。支持 png、jpeg、gif、webp 与 svg。尺寸取自文件；只给宽度或只给高度时保持宽高比。二进制嵌入场景 `files`，图形因此自包含。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative image path."
+    },
+    "x": {
+      "type": "number",
+      "description": "Left edge; default 0."
+    },
+    "y": {
+      "type": "number",
+      "description": "Top edge; default 0."
+    },
+    "width": {
+      "type": "number",
+      "description": "Display width; defaults to the intrinsic width."
+    },
+    "height": {
+      "type": "number",
+      "description": "Display height; defaults to the intrinsic height."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_create_drawing`
+
+在当前工作区创建新图形。省略 `drawing` 会自动生成 id；传入即使用该 id。除非 `scene` 提供完整场景 JSON，新图形为空。已存在的图形不会被覆盖。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Optional drawing id to create; omit to generate one."
+    },
+    "scene": {
+      "type": "string",
+      "description": "Optional complete scene JSON to initialize the drawing."
+    }
+  }
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_delete_drawing`
+
+按 id 删除一个图形文件。删除默认图形会移除 `scene.json`；工作区目录本身保留。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id to delete."
+    }
+  },
+  "required": [
+    "drawing"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
 ### `excalidraw_draw`
 
-在当前工作区的 Excalidraw 画布（共享白板）上绘制图形。用高层描述说明图形即可——无需了解 Excalidraw 内部结构。可用它绘制示意图、流程图，或在画布上推演问题（例如几何）。`action: "append"` 在现有场景上追加；`action: "replace"` 先清空画布。支持的元素 `type`："rectangle"、"ellipse"、"diamond"、"text"（内容放在 `text` 中）、"arrow"、"line"（可选择用 [[x1,y1],[x2,y2],...] 给出 `points`，否则使用横跨图形的对角线）。坐标以画布像素为单位（左上角为原点）。
+在当前工作区的一个图形上绘制形状。用高层描述给出形状。`action: "append"` 追加到已有场景；`"replace"` 先清空该图形。支持的类型：rectangle、ellipse、diamond、text、arrow、line。给容器设置 `text` 会生成居中标签。省略 `drawing` 即操作默认图形。
 
 ```json
 {
@@ -1776,48 +1862,37 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
             "description": "One of rectangle/ellipse/diamond/text/arrow/line."
           },
           "x": {
-            "type": "number",
-            "description": "Left edge in canvas pixels."
+            "type": "number"
           },
           "y": {
-            "type": "number",
-            "description": "Top edge in canvas pixels."
+            "type": "number"
           },
           "width": {
-            "type": "number",
-            "description": "Width in canvas pixels."
+            "type": "number"
           },
           "height": {
-            "type": "number",
-            "description": "Height in canvas pixels."
+            "type": "number"
           },
           "text": {
-            "type": "string",
-            "description": "Text content (for type \"text\")."
+            "type": "string"
           },
           "points": {
-            "type": "array",
-            "description": "Line/arrow points as [[x,y],...] (optional)."
+            "type": "array"
           },
           "strokeColor": {
-            "type": "string",
-            "description": "Outline color (CSS color)."
+            "type": "string"
           },
           "backgroundColor": {
-            "type": "string",
-            "description": "Fill color (CSS color)."
+            "type": "string"
           },
           "fillStyle": {
-            "type": "string",
-            "description": "hachure/solid/cross-hatch/zigzag."
+            "type": "string"
           },
           "strokeWidth": {
-            "type": "number",
-            "description": "Outline width in pixels."
+            "type": "number"
           },
           "opacity": {
-            "type": "number",
-            "description": "Opacity 0-100."
+            "type": "number"
           }
         },
         "required": [
@@ -1831,7 +1906,11 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
     },
     "action": {
       "type": "string",
-      "description": "\"append\" (default) adds shapes; \"replace\" clears the canvas first."
+      "description": "\"append\" (default) or \"replace\"."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
     }
   },
   "required": [
@@ -1842,9 +1921,126 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
 
 来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
+### `excalidraw_element_create`
+
+向一个图形追加原始 Excalidraw 元素，或替换其元素列表。对象至少需要 `type`；省略 `id` 时自动生成。缺失的 seed/version/index 字段会被补齐。重复 id 整体拒绝。图片请用 `excalidraw_add_image`。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "elements": {
+      "type": "array",
+      "description": "Raw Excalidraw element objects.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
+    "action": {
+      "type": "string",
+      "description": "\"append\" (default) or \"replace\"."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "elements"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_element_delete`
+
+按 id 删除元素。被删除容器的绑定文本一并删除，剩余元素中的引用被清理。省略 `drawing` 即操作默认图形。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ids": {
+      "type": "array",
+      "description": "Element ids to delete.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "ids"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_element_get`
+
+按 id 从图形中读取一个元素，包含全部原始字段及其在元素列表中的位置。省略 `drawing` 即操作默认图形。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Element id."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "id"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_element_update`
+
+把字段浅合并进一个元素。`id` 与 `type` 不可更改；version、versionNonce 与 updated 自动刷新。省略 `drawing` 即操作默认图形。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Element id."
+    },
+    "patch": {
+      "type": "object",
+      "description": "Fields to merge.",
+      "additionalProperties": true
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "id",
+    "patch"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
 ### `excalidraw_export`
 
-把当前工作区的 Excalidraw 画布导出为工作区内的 SVG 图像文件（纯 Node 侧渲染——不需要浏览器）。读取画布标签页展示的同一场景，并把矢量 SVG 写到 `<workspace>/<path>`（默认 `.dsh/excalidraw/export.svg`）。可用它保存模型绘制的图形，以便查看、提交或在别处转换。SVG 使用纯色填充与描边（不含手绘纹理）；文本保留其内容与字号。
+把一个图形导出为工作区内的文件。`format: "svg"` 与 `"png"` 在本机无头 Chrome 中运行 Excalidraw 自带导出（需要浏览器）。`format: "excalidraw"` 写出原生场景文件，不需要浏览器。命名图形的默认路径为 `.dsh/excalidraw/exports/<id>.<ext>`。
 
 ```json
 {
@@ -1852,11 +2048,23 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
   "properties": {
     "path": {
       "type": "string",
-      "description": "Workspace-relative output path (e.g. \"docs/flow.svg\"); default \".dsh/excalidraw/export.svg\"."
+      "description": "Workspace-relative output path; default depends on `format`."
+    },
+    "format": {
+      "type": "string",
+      "description": "Output format: \"svg\" (default), \"png\" or \"excalidraw\"."
+    },
+    "scale": {
+      "type": "number",
+      "description": "PNG pixel scale between 0.5 and 4; default 1."
     },
     "transparent": {
       "type": "boolean",
-      "description": "When true, the SVG has a transparent background; default uses the canvas background color."
+      "description": "Transparent background for svg/png."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
     }
   }
 }
@@ -1864,9 +2072,99 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
 
 来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
-### `excalidraw_read`
+### `excalidraw_get_drawing`
 
-读取当前工作区的 Excalidraw 画布场景。返回摘要（按类型统计的元素数量、文本元素、主题）、便于推断画布内容的精简 `elements` 列表（id/type/x/y/width/height/text），以及场景较小时 `sceneJson` 中的完整场景 JSON 字符串。用 `excalidraw_draw` 添加图形，或用 `excalidraw_write` 替换整个场景。
+按 id 读取一个图形：摘要、紧凑元素列表、结构化描述，场景较小时附完整场景 JSON。省略 `drawing` 即操作默认图形。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  }
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_import`
+
+用工作区内的 Excalidraw 文件替换一个图形——原生 `.excalidraw` 文档或任何含 `elements`/`appState` 的 JSON 场景。嵌入图片 `files` 保留；Excalidraw 素材库被拒绝。省略 `drawing` 即操作默认图形。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative path of the file to import (e.g. \"docs/flow.excalidraw\")."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "path"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_layout`
+
+变换一个图形中选定的元素。动作：align-left、align-center-h、align-right、align-top、align-middle、align-bottom；distribute-h/distribute-v（最外侧元素之间等间距）；group/ungroup；lock/unlock；duplicate（按 offsetX/offsetY 偏移，默认 20,20）。省略 `ids` 即选择全部可见元素。选区会扩展到完整分组与绑定文本标签；复制时分组、标签与箭头绑定重新映射到副本。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "Layout action: align-left, align-center-h, align-right, align-top, align-middle, align-bottom, distribute-h, distribute-v, group, ungroup, lock, unlock, duplicate."
+    },
+    "ids": {
+      "type": "array",
+      "description": "Element ids; omit for all visible elements.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "offsetX": {
+      "type": "number",
+      "description": "Duplicate horizontal offset; default 20."
+    },
+    "offsetY": {
+      "type": "number",
+      "description": "Duplicate vertical offset; default 20."
+    },
+    "groupIds": {
+      "type": "array",
+      "description": "For ungroup: specific group ids; omit to remove all groups.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_list_drawings`
+
+列出当前工作区的全部图形：默认图形存在时在前，其后是 `.dsh/excalidraw/drawings/` 下的命名图形，附元素数、文件大小与修改时间。
 
 ```json
 {
@@ -1877,9 +2175,83 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
 
 来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
+### `excalidraw_read`
+
+读取当前工作区的一个图形。返回摘要（按类型统计的可见元素数、文本元素、主题）、紧凑 `elements` 列表与结构化的画布 `description`。场景较小时以 `sceneJson` 附完整场景 JSON。省略 `drawing` 即操作默认图形。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  }
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_screenshot`
+
+把一个图形渲染为工作区内的 PNG 截图。使用本机无头 Chrome 中的 Excalidraw 自带导出（需要 Chrome/Chromium）。PNG 写到 `path`（默认 `.dsh/excalidraw/screenshot.png`；命名图形使用 `.dsh/excalidraw/screenshots/<id>.png`），返回其路径。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Workspace-relative output path; default depends on the drawing id."
+    },
+    "scale": {
+      "type": "number",
+      "description": "PNG pixel scale between 0.5 and 4; default 1."
+    },
+    "transparent": {
+      "type": "boolean",
+      "description": "Transparent background."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
+    }
+  }
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
+### `excalidraw_update_drawing`
+
+用完整场景 JSON 字符串替换已有图形的内容。图形必须已存在；新建请用 `excalidraw_create_drawing`。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id to update."
+    },
+    "scene": {
+      "type": "string",
+      "description": "Complete scene JSON."
+    }
+  },
+  "required": [
+    "drawing",
+    "scene"
+  ]
+}
+```
+
+来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
+
 ### `excalidraw_write`
 
-用完整的场景 JSON 字符串覆盖当前工作区的 Excalidraw 画布场景（即 `excalidraw_read` 的 `sceneJson` 产生的结构：包含 `elements` 与 `appState` 的对象）。画布标签页渲染的正是该文件。场景文件缺失时会创建。
+用完整场景 JSON 字符串覆盖一个图形（即 `excalidraw_read` 的 `sceneJson` 形状）。缺失的场景文件会被创建，畸形元素会被修复。省略 `drawing` 即操作默认图形。
 
 ```json
 {
@@ -1888,6 +2260,10 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
     "scene": {
       "type": "string",
       "description": "Complete Excalidraw scene JSON (object with `elements` array and `appState` object)."
+    },
+    "drawing": {
+      "type": "string",
+      "description": "Drawing id; omit for the default drawing (`scene.json`)."
     }
   },
   "required": [
@@ -1898,7 +2274,7 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
 
 来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
-白板场景工具从调用 agent 的会话推导目标工作区；没有所属工作区的调用会被拒绝。场景文件约定（`.dsh/excalidraw/scene.json`）与 @reachforstar/dsh-client-ui-polish 的 Web 画布标签页共用。
+白板工具从调用 agent 的会话推导目标工作区；没有所属工作区的调用会被拒绝。场景文件（`.dsh/excalidraw/scene.json` 与 `drawings/<id>.json`）与 @reachforstar/dsh-client-ui-polish 的 Web 画布标签页共用。SVG/PNG 渲染需要本机 Chrome/Chromium。
 
 <a id="reachforstardsh-tool-a2a"></a>
 

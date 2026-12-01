@@ -1,6 +1,6 @@
 ---
 type: index
-updated: 2026-11-30
+updated: 2026-12-02
 ---
 
 # Wiki 索引
@@ -22,6 +22,7 @@ updated: 2026-11-30
 - [本地 A2A 联调栈（deploy/a2a）](entities/local-a2a-stack.md) — 一条命令拉起 Kafka + 三网关 + Web；已运行则跳过、Kafka 停了自动重启、配置单一来源（`A2A_CONFIG`）与运行期日志位置；Linux 上 `sg docker` 提权、网关 `npm ci` 前置、9310 双占用让位规则。
 - [论文阅读器（ui-paper-reader）](entities/ui-paper-reader.md) — 右侧栏 PDF 阅读页：宿主 `/paper-reader` 与 `/paper-reader/translate` 路由、PDF.js Worker 与内联资源、归一化高亮几何、选中菜单四项动作（提问填草稿不发送、翻译跟随会话模型路由流式译文）与 8 语言文案。
 - [会话永久删除（SessionPersistence.delete → workspace/deleteSession）](entities/session-permanent-deletion.md) — 持久化接缝删除会话产物、注册表清理记账与归档/置顶引用、宿主命令与两次点击确认对话框；只删日志，不碰工作区文件。
+- [Excalidraw 白板工具（tool-excalidraw 的 17 个模型工具）](entities/tool-excalidraw-whiteboard.md) — 场景/图形/元素/布局/媒体五组工具、`.dsh/excalidraw` 存储与 id 规则、进程内锁与原子写、Chrome 官方渲染接缝与覆盖率豁免。
 
 ## 概念 concepts
 
@@ -37,6 +38,7 @@ updated: 2026-11-30
 
 - [合并上游 upstream/master（2026-09）](decisions/2026-09-upstream-sync.md) — 全量合并的来源取舍、`ctx.ssh` 让位、会话 v3 `backend` 字段、CI 与生成物处理；后续轮次补充全覆盖表的补行口径、持久化后继记录、环境前置三项，以及 2026-10-30 的新增必要抽象成员、跨 profile 一致性例外表、删包与删工作流的残骸处理。
 - [实验能力可视化开关：沿用上游 OPTIONAL_BUNDLES 模式](decisions/2026-09-visual-experimental-toggle.md) — Browser Use / Computer Use / Auto review 成为可选 bundle，Web 插件页一键开关；用户专属配置不进 bundle。
+- [画布工具迁移：并入 excalidraw-tools-mcp 的能力（2026-12-02）](decisions/2026-12-02-excalidraw-tools-port.md) — 只移植插件工具面（17 个）、`.dsh` 场景目录、Chrome 官方导出、多图形客户端配套与渲染器覆盖率豁免的取舍。
 - [跨包运行时导出的重复安装分类（2026-09-19）](decisions/2026-09-19-runtime-export-classification.md) — 六条导出登记 safe 的逐条依据、分类与依赖分区的连带关系，以及四个客户端包 peerDependencies 收敛到 cordis 后的发布布局变化。
 - [星域专家席经 A2A 抵达（2026-09-19）](decisions/2026-09-19-xingchen-external-specialist-seats.md) — 已被当前本地/A2A 可选席位模式取代；保留早期三个方案的取舍与后果。
 - [客户端域分层与包元数据门禁（2026-11-13）](decisions/2026-11-13-client-domain-layering-and-package-metadata.md) — 资源导入不计入分层、按包 `layers.json` 声明共享层与无环 DAG、可选 bundle 与 Web 产品包的实验依赖例外、8 语言元数据与 `ConfigInput` 约定。
@@ -96,3 +98,4 @@ updated: 2026-11-30
 - [桌面未签名构建指向发布页的更新源（2026-10-27）](queries/desktop-github-release-update-feed.md) — `DSH_DESKTOP_UPDATE_RELEASES_URL` 让 unsigned 的 Windows/Linux 包带更新源、macOS 排除；含三种 GitHub 资产地址的实测状态（`releases/download` 404）、本地打包产出的 `nightly-linux.yml` 与应用内 `app-update.yml` 证据、以及「feed 依赖 Latest」的约束。
 - [发布 dsh 0.2.3-alpha.3（合并上游 alpha.3 后的首个 fork 版本）](queries/release-dsh-0.2.3-alpha.3.md)
 - [发布 dsh 0.2.3-alpha.4（桌面修复与出厂去遥测）](queries/release-dsh-0.2.3-alpha.4.md)
+- [Excalidraw 渲染器：本机 Chrome 与 @excalidraw/utils 的依赖别名](queries/excalidraw-renderer-chrome-and-utils-alias.md) — 官方导出包按别名安装以避开 0.18.1 声明转发造成的类型错配、桥接页与懒启动/串行渲染/关闭语义、真实 Chrome 集成测试与升级复发预防。

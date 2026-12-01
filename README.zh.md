@@ -35,7 +35,7 @@ DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的�
 | 包 | 本分支新增 |
 |---|---|
 | [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.zh.md) | Web GUI 打磨：全局背景图片（上传上限 10MB，启用后结构面转为透明）、按模型单价估算每条已结算消息费用的会话统计浮窗（模型费率卡可编辑）、会话视图内的就地 Git 与 LaTeX 面板、内嵌 Excalidraw 白板标签页（与模型的工具共享同一场景）、可配置的自动压缩上下文阈值。 |
-| [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.zh.md) | 模型面向的白板工具——`excalidraw_read`、`excalidraw_write`、`excalidraw_draw`、`excalidraw_export`——读写画布标签页渲染的同一工作区场景文件。 |
+| [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.zh.md) | 模型面向的白板工具——场景、图形、元素、布局、图片与导出操作，读写画布标签页渲染的同一批工作区场景文件。 |
 | [`@deepseek-ai/dsh-client-ui-ssh`](packages/client/ui-ssh/README.zh.md) 以及 [`@deepseek-ai/dsh-remote-ssh`](packages/remote/ssh/README.zh.md)、[`@deepseek-ai/dsh-remote-fs-sftp`](packages/remote/fs-sftp/README.zh.md)、[`@deepseek-ai/dsh-remote-subprocess-sftp`](packages/remote/subprocess-sftp/README.zh.md) | SSH/SFTP 工作区：Web UI 内的交互式终端面板，以及共用同一 SFTP 接缝的远端文件系统与子进程提供方。 |
 | [`deploy/brand/`](deploy/brand/README.zh.md) | Web 应用背景图资产，附布局带来的浅色主题可读性约束与各候选图所用的提示词。 |
 

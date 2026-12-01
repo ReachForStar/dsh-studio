@@ -326,7 +326,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-tool-fs` | yes | Model-facing filesystem tools (read, write, edit) over the DeepSeek Harness filesystem seam (ctx.fs) |
 | `@deepseek-ai/dsh-tool-fs-search` | yes | Model-facing filesystem discovery tools (glob, grep) backed by the packaged ripgrep binary (@vscode/ripgrep) |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | yes | Model-facing view, create, literal replace, and line insert tool over the Harness filesystem service |
-| `@reachforstar/dsh-tool-excalidraw` | no | Model-facing Excalidraw scene tools (read, write, draw, export) over the workspace scene file |
+| `@reachforstar/dsh-tool-excalidraw` | yes | Model-facing Excalidraw whiteboard tools (scene, drawings, elements, layout, images, export) over the workspace scene files |
 
 ## goal
 
@@ -421,6 +421,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-agent-preset` | yes | Declare an Agent capability composition in Cordis YAML |
 | `@deepseek-ai/dsh-agent-preset-registry` | yes | Declarative Agent preset registry and profile-backed editing |
 | `@deepseek-ai/dsh-persona` | yes | Composition-authored deployment persona section for the DeepSeek Harness |
+
+## privacy
+
+| Package | Config | Description |
+|---|---|---|
+| `@reachforstar/dsh-no-telemetry` | yes | Ships DeepSeek Harness with every telemetry and session-log upload path switched off, and strips the identifying headers and request fields the official adapter adds |
 
 ## ptc-runtime
 

@@ -1432,3 +1432,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - `prepareException()` 不再把整段 `error.stack`（含 `/…/.ptc-repl-3.js:1` 路径、源码行与 harness 帧）交给用户，改为 `<错误名>: <消息>` 加一行 `at model code line <行>[:<列>]`；解析错误只有行号时也能渲染。
 - 连带更新 `bootstrap.spec.ts`、`script-process.spec.ts`、`initialization.spec.ts` 的位置断言；`packages/ptc-runtime` 1208 项、`tool-registry-ptc` 等 358 项通过。
+
+## [2026-12-02] feat(excalidraw): 并入外部画布工具的 17 个模型工具
+
+- 把 `excalidraw-tools-mcp` v0.1.1 的插件工具面迁回 `packages/fs/tool-excalidraw`：场景 5、图形 5、元素 4、布局 1、媒体 2，共 17 个工具；不移植 MCP 服务、传输与命令入口（application-launch 规则）。
+- 场景目录保持 `.dsh/excalidraw/`；导出改为本机 Chrome 内的 Excalidraw 官方实现（`playwright-core` + 以别名安装的 `@excalidraw/utils@0.1.5`），纯 node 渲染只留作 `previewSvg`。
+- 客户端配套：`/scene` 新增 `/scene/list` 与 `drawing` 参数，画布面板新增图形选择器与 `files` 往返，14 个场景类工具复用同一张工具卡片。
+- 门禁：工具包 149 项测试逐文件 100% 覆盖（渲染器按理由豁免，由 Chrome 集成测试覆盖）；`docs/tool-catalog.*`、`docs/config-catalog.*`、客户端槽位目录、preset 提示词与 `fresh-round-trip` 系统提示快照已重算。
+- 详见[白板工具实体](entities/tool-excalidraw-whiteboard.md)、[迁移决策](decisions/2026-12-02-excalidraw-tools-port.md)与[渲染器依赖别名](queries/excalidraw-renderer-chrome-and-utils-alias.md)。

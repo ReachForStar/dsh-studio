@@ -3,7 +3,7 @@ title: fork Web 面板（ui-polish 的 Git/LaTeX/SSH/画布标签页）
 type: entity
 tags: [客户端, ui-polish, git, latex, ssh, excalidraw, 路由, 去重]
 created: 2026-09-18
-updated: 2026-09-20
+updated: 2026-12-02
 sources: []
 status: active
 ---
@@ -16,7 +16,7 @@ status: active
 
 文件浏览**不在**这里：右侧栏的内置「工作区文件」树（`ui-sidebar-files`）与文档预览面板负责浏览、预览与编辑，本包不再提供重复的文件标签页（2026-09-18 去重，见下）。LaTeX 面板自带项目文件树与编辑器，那是 TeX 项目工作流的一部分，不构成重复。
 
-面板的宿主半边由 `src/index.ts` 注册在 `/git`、`/latex`、`/bg`、`/scene` 四个前缀路由上；`bg`、`scene` 服务背景图与画布场景文件。所有请求的 `cwd` 都要经 `workspaceCwdResolver` 解析：**已知工作区本身或其子树**被接受，其它路径回落到宿主进程 cwd。
+面板的宿主半边由 `src/index.ts` 注册在 `/git`、`/latex`、`/bg`、`/scene` 四个前缀路由上；`bg` 服务背景图，`scene` 服务画布的多个图形文件（`/scene/current`、`/scene/write`、`/scene/list`）。所有请求的 `cwd` 都要经 `workspaceCwdResolver` 解析：**已知工作区本身或其子树**被接受，其它路径回落到宿主进程 cwd。
 
 ## 背景图与透明（覆盖范围）
 
@@ -68,7 +68,8 @@ Git 面板按 `dsh-git-panel` 的交互重写（2026-09-19）：多仓库卡片�
 - **`/git/*` 与 `/latex/*` 不走 `ctx.fs` 接缝，也不走每次调用的沙箱策略**：守卫是 `resolveRepoPath` / `resolveProjectDir` / `resolveProjectPath`（拒绝 `..`、绝对路径与反斜杠，要求解析结果落在基准目录下）。因此换 fs provider（例如远端 SFTP 工作区）不会改变这些面板的行为，模型与面板看到的文件也可能不同源。
 - **Git 面板覆盖工作区内的每个仓库**：`/git/repos` 逐层扫描（跳过 `node_modules`/`.git` 等），每张卡片以自身路径作为 `cwd` 查询，合并状态经 `git rev-parse --absolute-git-dir` 探测，避免嵌套仓库读到宿主仓库的元数据。
 - **图片 diff**：`imageMimeOf` 判定扩展名，旧版本走 `/git/blob`，新版本走工作树读取，并排显示，点击进入全屏（`←/→` 切换新旧）。
-- 画布把场景写进 `<workspace>/.dsh/excalidraw/scene.json`，与模型侧 `excalidraw_*` 工具读写同一文件，靠指纹轮询同步。
+- 画布把默认图形写进 `<workspace>/.dsh/excalidraw/scene.json`，命名图形写进 `drawings/<id>.json`，与模型侧 17 个 `excalidraw_*` 工具读写同一批文件，靠指纹轮询同步；图形选择器列出工作区图形，切换即加载对应文件。
+- 场景的 `files`（嵌入图片）随加载 `addFiles` 回灌、随保存回写；否则模型插入的图片会在用户第一次编辑时从文件里消失。画布卡片对 14 个场景类工具复用同一个 `ExcalidrawToolView`。
 - 面板与生成功能的 LLM 路由共用 `src/llm-route.ts`。
 
 ## 文件面板去重（2026-09-18）

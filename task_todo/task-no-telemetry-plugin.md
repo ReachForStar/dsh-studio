@@ -10,4 +10,7 @@
 
 ## 未完成
 
-- [ ] 阻塞：把 6 个遥测行在出厂组合里标成 `disabled: true`（原仓库 patch 的核心作用）。改动会让 `packages/bundle/base/tests/base.spec.ts` 的「每一行都可解析」断言与 `web-app` 的桌面条件断言失败，需要连同这两处断言一起改并复核 desktop/sdk 组合，尚未完成
+- [x] 里程碑：base 的 5 个遥测行、sdk-minimal 的 3 个遥测行、web-app 的两个使用事件行全部标为 `disabled: true`，sdk-minimal 也插入守卫行
+- [x] 里程碑：改写两处断言——`base.spec.ts` 断言这些行禁用且守卫行在列，`web-app/tests/product-analytics.spec.ts` 改为「任何剖面都不启动使用事件收集」，`sdk-minimal.spec.ts` 的清单补上守卫行
+- [x] 里程碑：复核四个剖面的载荷（`--dump-config`）：web/desktop、sdk、sdk-minimal、headless 的遥测行均为 `disabled: true`，守卫行四处都在
+- [x] 里程碑：`bundle` 单测 234 项、`lint` 0 错误、`typecheck` 5 项、`test:docs` 21 项全绿

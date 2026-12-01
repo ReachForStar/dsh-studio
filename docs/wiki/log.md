@@ -1422,4 +1422,5 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 ## [2026-12-01] feat(privacy): 出厂自带去标识化插件
 
 - 把 [scarletkc/dsh-no-telemetry](https://github.com/scarletkc/dsh-no-telemetry) 的能力落成工作区包 `@reachforstar/dsh-no-telemetry`：剥离 `x-deepseek-harness-*` 请求头与顶层 `dsh_*` 字段、拒绝发往遥测主机的请求，随基础组合出厂加载。
-- 尚未把该仓库 patch 里的「禁用 6 个遥测行」一并落进出厂组合：改成 `disabled: true` 会让两个 bundle 断言失败，需要与断言一起改。记录在 `task_todo/task-no-telemetry-plugin.md`。
+- 同批把出厂组合里的遥测行全部标为 `disabled: true`（base 5 行、sdk-minimal 3 行、web-app 两个使用事件行），sdk-minimal 也插入守卫行；同步改写 `base.spec.ts`、`product-analytics.spec.ts`、`sdk-minimal.spec.ts` 断言。
+- 复核载荷：`--dump-config` 下 web/desktop、sdk、sdk-minimal、headless 四个剖面的遥测行都是禁用状态，守卫行四处都在。

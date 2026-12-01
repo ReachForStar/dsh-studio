@@ -336,6 +336,10 @@
 
     - id: tool-fs
       name: '@deepseek-ai/dsh-tool-fs'
+      # This distribution offers the edit tools only: `apply_patch` takes a patch dialect of its own,
+      # and a model that writes one without its file headers gets a parse error mid-turn.
+      config:
+        applyPatch: false
 
     - id: tool-fs-search
       name: '@deepseek-ai/dsh-tool-fs-search'

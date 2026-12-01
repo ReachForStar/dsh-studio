@@ -59,6 +59,7 @@
       name: '@deepseek-ai/dsh-tool-fs'
       config:
         read: false
+        applyPatch: false
         readImage: true
         write: false
         edit: false

@@ -55,6 +55,34 @@ it('refuses a runner whose resolver call changed shape', () => {
     .toThrow(/no longer resolves its library/)
 })
 
+it('rewrites the driver copy pnpm keeps in its store as well as the linked one', async () => {
+  const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-store-'))
+  onTestFinished(() => rm(modules, { recursive: true, force: true }))
+  const storeFile = join(modules, '.pnpm', '@trycua+cua-driver@0.28.0', 'node_modules', CUA_DRIVER_RUNNER)
+  const linkedFile = join(modules, CUA_DRIVER_RUNNER)
+  for (const file of [storeFile, linkedFile]) {
+    await mkdir(dirname(file), { recursive: true })
+    await writeFile(file, RUNNER_SOURCE)
+  }
+
+  expect(rewriteCuaDriverLibraryResolvers(modules).sort()).toEqual([
+    '.pnpm/@trycua+cua-driver@0.28.0/node_modules/@trycua/cua-driver/dist/native/node-runtime.js',
+    '@trycua/cua-driver/dist/native/node-runtime.js',
+  ])
+  for (const file of [storeFile, linkedFile]) {
+    expect(await readFile(file, 'utf8')).toContain('unpackedLibraryPath(resolveLibPath')
+  }
+})
+
+it('fails when the driver is installed but its runner cannot be rewritten', async () => {
+  const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-broken-'))
+  onTestFinished(() => rm(modules, { recursive: true, force: true }))
+  // A platform package without the runner: the packaged runtime would fall back to the archived
+  // library path, so packaging stops here instead.
+  await mkdir(join(modules, '@trycua', 'cua-driver-linux-x64-gnu'), { recursive: true })
+  expect(() => rewriteCuaDriverLibraryResolvers(modules)).toThrow(/runner is missing/)
+})
+
 it('leaves a runtime without the Cua Driver untouched', async () => {
   const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-absent-'))
   onTestFinished(() => rm(modules, { recursive: true, force: true }))

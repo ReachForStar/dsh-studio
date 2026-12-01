@@ -154,7 +154,8 @@ async function main(): Promise<void> {
       })
       // The packed runtime resolves the Cua Driver library inside app.asar, which the system loader
       // cannot open; the runner reads the unpacked copy instead.
-      rewriteCuaDriverLibraryResolvers(join(DSH_OUTPUT_ROOT, 'node_modules'))
+      const rewritten = rewriteCuaDriverLibraryResolvers(join(DSH_OUTPUT_ROOT, 'node_modules'))
+      if (rewritten.length > 0) console.log(`desktop runtime: rewrote ${rewritten.join(', ')}`)
     })
     writeFileSync(join(DSH_OUTPUT_ROOT, 'package.json'), `${JSON.stringify({
       name: '@deepseek-ai/dsh-desktop-runtime', private: true, version: release.version, type: 'module',

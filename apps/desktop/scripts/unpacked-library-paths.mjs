@@ -6,8 +6,8 @@
  * themselves are unpacked beside it, so the loader only has to read from `app.asar.unpacked`.
  */
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 
 /** The Cua Driver runner that resolves the SDK library from its platform package. */
 export const CUA_DRIVER_RUNNER = '@trycua/cua-driver/dist/native/node-runtime.js'
@@ -59,17 +59,47 @@ export function rewriteLibraryResolver(source, relativePath) {
   return source.replace(RESOLVED, (_match, call) => `const sdkLibrary = unpackedLibraryPath(${call})`)
 }
 
+/** Directory names pnpm keeps under the tree's store, empty when the tree has no store. */
+function storeEntries(modules) {
+  const store = join(modules, '.pnpm')
+  return existsSync(store) ? readdirSync(store) : []
+}
+
+/** One installed copy of the driver runner, absolute. */
+function runnerFiles(modules) {
+  const files = []
+  const direct = join(modules, CUA_DRIVER_RUNNER)
+  if (existsSync(direct)) files.push(direct)
+  // pnpm's isolated layout keeps each version under `.pnpm`; the top-level name is a symlink that a
+  // package install may omit, so the store copies are rewritten too.
+  for (const entry of storeEntries(modules)) {
+    if (!entry.startsWith('@trycua+cua-driver@')) continue
+    const file = join(modules, '.pnpm', entry, 'node_modules', CUA_DRIVER_RUNNER)
+    if (existsSync(file) && !files.includes(file)) files.push(file)
+  }
+  return files
+}
+
 /**
- * Apply the rewrite to the Cua Driver runner of an installed runtime tree.
+ * Apply the rewrite to every Cua Driver runner of an installed runtime tree.
  *
  * @param modules - Absolute path of the tree's `node_modules`.
- * @returns The rewritten paths relative to `modules`; empty when the driver or the rewrite is absent.
+ * @returns The rewritten paths, relative to `modules` with forward slashes; empty when already patched.
+ * @throws when the driver is installed and a runner stayed unrewritten, because the packaged runtime
+ *   would then load its library from inside the archive and fail at activation.
  */
 export function rewriteCuaDriverLibraryResolvers(modules) {
-  const file = join(modules, CUA_DRIVER_RUNNER)
-  if (!existsSync(file)) return []
-  const source = readFileSync(file, 'utf8')
-  if (source.includes('unpackedLibraryPath(')) return []
-  writeFileSync(file, PRELUDE + rewriteLibraryResolver(source, CUA_DRIVER_RUNNER))
-  return [CUA_DRIVER_RUNNER]
+  const files = runnerFiles(modules)
+  const installed = existsSync(join(modules, '@trycua')) || storeEntries(modules).some(entry => entry.startsWith('@trycua+cua-driver@'))
+  if (installed && files.length === 0) {
+    throw new Error(`desktop package: the Cua Driver is installed under ${modules} but its runner is missing`)
+  }
+  const rewritten = []
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8')
+    if (source.includes('unpackedLibraryPath(')) continue
+    writeFileSync(file, PRELUDE + rewriteLibraryResolver(source, relative(modules, file)))
+    rewritten.push(relative(modules, file).split(sep).join('/'))
+  }
+  return rewritten
 }

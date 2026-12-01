@@ -1415,3 +1415,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - 加断言后定位到 `@trycua/cua-driver` 的 `node-runtime.js`、`cua_driver_sdk-ffi.js`、`cua_driver_contract-ffi.js` 三处各自解析库路径，先前只改一处仍会从 `app.asar` 里 `dlopen`。
 - 改写改为遍历整包（含 pnpm store 副本）并逐个解析点包装，解析点缺失时打包直接失败；本机覆盖验证 `require('@trycua/cua-driver')` 通过。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。
+## [2026-12-01] fix(release): 重建安装包并复验 Cua Driver
+
+- `Release Desktop` 用修复后的代码重建（linux 16m53s 通过），deb 内三个库解析点都带 `unpackedLibraryPath`；本机重装后 `require('@trycua/cua-driver')` 导出 151 项。
+- 打包后的两个可选包注册表行 id 都是 `computer-use`，同时启用不再重复注册。详见[发布记录](queries/release-dsh-0.2.3-alpha.3.md)。

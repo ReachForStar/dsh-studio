@@ -54,7 +54,9 @@ fork 把上游 `dsh-v0.2.3-alpha.3` 整体合入后，需要对外发布一个�
 
 **定位结论**：第一次重建后安装包里的 `node-runtime.js` 仍是原样，加上「装了就一定改写、否则抛错」的断言后本地跑 `prepare:dsh` 才发现——**库解析点不止一个**。`@trycua/cua-driver` 的 `dist/native/` 下有三个模块各自调用 `resolveLibPath`（`node-runtime.js` 的 `sdkLibrary`、`cua_driver_sdk-ffi.js` 与 `cua_driver_contract-ffi.js` 的 `libPath`），只改第一个仍然会从归档里 `dlopen`。现在改写会遍历整个包（含 pnpm store 里的副本），逐个解析点都加 `unpackedLibraryPath` 包装，并在一个解析点都没找到时让打包失败。
 
-本机验证：把三个模块改写后覆盖进已安装的 `app.asar.unpacked`，`ELECTRON_RUN_AS_NODE=1 <binary> -e "require('@trycua/cua-driver')"` 从 `library open failed` 变为正常导出。
+本机验证分两步：先把三个模块改写后覆盖进已安装的 `app.asar.unpacked`，`require('@trycua/cua-driver')` 从 `library open failed` 变为正常导出；再用 CI 重新构建的安装包（`sha256 e9a7b851…`）重装，deb 里三个模块都带 `unpackedLibraryPath`，装好后同一命令导出 151 项。
+
+同时核对打包后的组合：`dsh-cua-bundle/cordis.patch.yml` 与 `dsh-computer-use/cordis.patch.yml` 的注册表行 id 都是 `computer-use`，两个可选包同时启用只挂一行，`service "computerUse" has been registered` 不再出现。
 
 ## 已知问题
 

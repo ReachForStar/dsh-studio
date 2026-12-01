@@ -337,8 +337,9 @@
         outputDirectory: !!js dshHomePath('office-kit', 'outputs')
         # LibreOffice's first launch builds a profile and scans fonts, which costs well over the
         # kit's one-minute default on a cold machine; this deadline guards a hung conversion, not a
-        # performance target, so it leaves room for that cold start.
-        timeoutMs: 180000
+        # performance target. Rendering a cold document on a slow x64 runner took over three minutes,
+        # so the ceiling leaves room for the cold start rather than failing the packaging smoke.
+        timeoutMs: 300000
 
     # Every profile uses the packaged Office skills. Desktop supplies their Python
     # environment through the primary runtime named by DSH_PRIMARY_RUNTIME and

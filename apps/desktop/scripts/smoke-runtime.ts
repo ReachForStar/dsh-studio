@@ -219,7 +219,9 @@ export function apply(ctx) {
     }
     for (const { extension } of inputs) {
       const operations = await fetch(new URL(`/desktop-smoke-office-operations/${extension}`, ready.url), {
-        headers: { cookie }, signal: AbortSignal.timeout(240_000),
+        // The runtime's own per-operation ceiling is 300s; this budget waits for that answer instead of
+        // aborting first, so a slow cold conversion surfaces as the runtime's timeout, not ours.
+        headers: { cookie }, signal: AbortSignal.timeout(600_000),
       })
       if (!operations.ok) throw new Error(`desktop runtime: ${extension} Office operations failed: ${await operations.text()}`)
       const result = await operations.json() as { images: string[]; converted: string; recalculated: string | null }

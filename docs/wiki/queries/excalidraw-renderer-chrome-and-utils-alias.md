@@ -46,7 +46,8 @@ status: active
 ## 验证
 
 - `tests/excalidraw-render.chrome.spec.ts`（有 Chrome 时运行）：真实渲染 SVG/PNG、端到端 `export` 与 `screenshot`，并断言 PNG 头 `89504e47`。
-- `tests/excalidraw-scene.spec.ts`：注入渲染接缝验证导出编排的路径、默认文件名、透明背景与体积上限；`src/render.ts` 因需要真实浏览器而登记为覆盖率豁免。
+- `tests/excalidraw-scene.spec.ts`：注入渲染接缝验证导出编排的路径、默认文件名、透明背景与体积上限。
+- `tests/excalidraw-render.chrome.spec.ts` 覆盖 `src/render.ts` 全部分支：候选路径与 `launchArgs`、桥接服务的成功/无法解析/无法读取/二次关闭、超时三种拒绝形态、并发串行、启动失败后恢复、卸载后拒绝渲染；文件在无 Chrome 时以可读错误失败。
 - 客户端编译器修复的回归信号是 `pnpm run build:artifacts` 的 client compiler 门通过。
 
 ## 复发预防

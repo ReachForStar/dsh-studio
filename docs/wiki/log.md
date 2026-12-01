@@ -130,7 +130,7 @@
 
 - 新增 `docs/subsystems/a2a.md`（+ 中文 + i18n）与 `packages/a2a/README.md`（组 README，+ 中文 + i18n），并在 `scripts/gen-cordis-catalog.ts` 登记 `SERVICE_PAGE`/`linkedTypePages`（a2a、a2aHost 与六个 A2A 类型）、`scripts/gen-doc-graphs.ts` 登记两个服务角色、`scripts/gen-tool-catalog.ts` 登记 `tool-a2a`。
 - 连带清偿：`verify-doc-graphs`、`verify-tool-catalog`、`verify-client-catalog`、`verify-config-catalog`（a2a-host 的 5 个配置字段补 JSDoc）转绿；`pnpm run doc-sync` 仍余 3 项既有欠账（pi-agent-loop 配置 JSDoc、会话 v3 持久化产物、web-app 内联 apiKey），已更新 [门禁红项清单](queries/fork-gate-debt.md)。
-- 生成物同步：`docs/subsystems/{workspace,filesystem,a2a}.md`、`docs/{capability-seams,event-producer-consumer,tool-catalog}.md` 及其中文侧、`packages/extensions/tool-cordis/src/api-catalog.ts`、`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`。
+- 生成物同步：`docs/subsystems/{workspace,filesystem,a2a}.md`、`docs/{capability-seams,event-producer-consumer,tool-catalog}.md` 及其中文侧、`tool-cordis` 的 API 目录产物、`packages/extensions/cordis-client-runner/src/client/slot-catalog.ts`。
 
 ## [2026-09-18] query | A2A v1.0.1 符合性缺口清单
 
@@ -1440,3 +1440,9 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 客户端配套：`/scene` 新增 `/scene/list` 与 `drawing` 参数，画布面板新增图形选择器与 `files` 往返，14 个场景类工具复用同一张工具卡片。
 - 门禁：工具包 149 项测试逐文件 100% 覆盖（渲染器按理由豁免，由 Chrome 集成测试覆盖）；`docs/tool-catalog.*`、`docs/config-catalog.*`、客户端槽位目录、preset 提示词与 `fresh-round-trip` 系统提示快照已重算。
 - 详见[白板工具实体](entities/tool-excalidraw-whiteboard.md)、[迁移决策](decisions/2026-12-02-excalidraw-tools-port.md)与[渲染器依赖别名](queries/excalidraw-renderer-chrome-and-utils-alias.md)。
+
+## [2026-12-02] test(excalidraw): 渲染器纳入覆盖率并清理存量门禁
+
+- `src/render.ts` 不再豁免覆盖率：拆出 `chromeCandidates`/`launchArgs`/`startAssetServer`/`withTimeout` 等可测接缝，`tests/excalidraw-render.chrome.spec.ts` 用真实 Chrome 覆盖探测、桥接服务失败、超时、启动失败恢复与关闭路径；工具包 163 项、逐文件 100%。
+- 存量门禁清理：`verify-doc-graphs`（重生成 7 份图文档并同步中文侧）、`verify-package-paths`（修正两处失效路径）、`verify-subsystem-pages`（新增 `packages/privacy` 组 README 与豁免、补 `ctx.a2a`/`ctx.a2aHost`/`ctx.xingchen`/`ctx.sshSftp` 中文表格行）、`verify-export-jsdoc`（补 `writeText`/`writeBytes` 参数）、`verify-package-dependencies`（ui-polish 补 `client-ui-theme` devDependency）、`verify-cli-help`（本机 SOCKS 代理环境告警，去掉代理变量后通过）。
+- 仍红：`duplication`（88 处克隆，其中 87 处为存量，见[门禁红项清单](queries/fork-gate-debt.md)）；`verify-persistence-changes`（`JsonlHeaderLine` 在 `2026-10-03-session-format-v5` 与 `2026-11-20-side-session-origin` 处分叉，需会话格式所有者定夺，本次未改历史记录）。

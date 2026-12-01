@@ -84,6 +84,8 @@ flowchart LR
   cfg --> plugin_dsh_base_session_projection_cache
   plugin_dsh_base_otel["otel<br/>@deepseek-ai/dsh-otel"]
   cfg --> plugin_dsh_base_otel
+  plugin_dsh_base_no_telemetry["no-telemetry<br/>@reachforstar/dsh-no-telemetry"]
+  cfg --> plugin_dsh_base_no_telemetry
   plugin_dsh_base_session_telemetry_otel["session-telemetry-otel<br/>@deepseek-ai/dsh-session-telemetry-otel"]
   cfg --> plugin_dsh_base_session_telemetry_otel
   plugin_dsh_base_subprocess["subprocess<br/>@deepseek-ai/dsh-subprocess-local"]
@@ -262,6 +264,7 @@ flowchart LR
 | `storage-domain` | `@deepseek-ai/dsh-storage-domain` |
 | `session-projection-cache` | `@deepseek-ai/dsh-session-projection-cache` |
 | `otel` | `@deepseek-ai/dsh-otel` |
+| `no-telemetry` | `@reachforstar/dsh-no-telemetry` |
 | `session-telemetry-otel` | `@deepseek-ai/dsh-session-telemetry-otel` |
 | `subprocess` | `@deepseek-ai/dsh-subprocess-local` |
 | `cli-account` | `@deepseek-ai/dsh-cli-account` |

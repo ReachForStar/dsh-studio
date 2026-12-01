@@ -62,7 +62,7 @@ status: active
 
 ## 验证与门禁
 
-- 单元测试 149 项（`tests/*.spec.ts`），逐文件 100% 覆盖率；`src/render.ts` 不在覆盖率门禁内，因为需要真实浏览器，由 `tests/excalidraw-render.chrome.spec.ts` 在装有 Chrome 时验证真实 SVG/PNG 输出。
+- 单元测试 163 项（`tests/*.spec.ts`），逐文件 100% 覆盖率；`src/render.ts` 由 `tests/excalidraw-render.chrome.spec.ts` 覆盖，该文件需要本机 Chrome/Chromium——缺失时测试以可读错误说明失败，不静默跳过。
 - 工具目录、配置目录、客户端槽位目录由生成器重算；`packages/core/tools/tests/gen-tool-catalog.spec.ts` 硬编码了出厂工具名单，新增工具必须同步。
 
 相关：[Web 面板族](fork-web-panels.md)、[移植决策](../decisions/2026-12-02-excalidraw-tools-port.md)、[渲染器与依赖别名](../queries/excalidraw-renderer-chrome-and-utils-alias.md)。

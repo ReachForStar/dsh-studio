@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, sep } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
 import {
-  CUA_DRIVER_RUNNER,
+  CUA_DRIVER_PACKAGE,
   rewriteCuaDriverLibraryResolvers,
   rewriteLibraryResolver,
   unpackedLibraryPath,
@@ -38,36 +38,39 @@ it('prefers the unpacked sibling of a library resolved inside the archive', asyn
 it('rewrites the runner so the loader receives the unpacked path', async () => {
   const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-runner-'))
   onTestFinished(() => rm(modules, { recursive: true, force: true }))
-  const file = join(modules, CUA_DRIVER_RUNNER)
+  const file = join(modules, CUA_DRIVER_PACKAGE, 'dist/native/node-runtime.js')
   await mkdir(dirname(file), { recursive: true })
   await writeFile(file, RUNNER_SOURCE)
 
-  expect(rewriteCuaDriverLibraryResolvers(modules)).toEqual([CUA_DRIVER_RUNNER])
+  expect(rewriteCuaDriverLibraryResolvers(modules)).toEqual([`${CUA_DRIVER_PACKAGE}/dist/native/node-runtime.js`])
   const patched = await readFile(file, 'utf8')
   expect(patched).toContain('const sdkLibrary = unpackedLibraryPath(resolveLibPath({')
+  // The wrapped call replaces the whole statement, so the file still parses.
+  expect(patched).toContain('}));')
   expect(patched).toContain('const unpackedLibraryPath = (path) => {')
   // The rewrite is idempotent: a second packaging run leaves the file alone.
   expect(rewriteCuaDriverLibraryResolvers(modules)).toEqual([])
 })
 
 it('refuses a runner whose resolver call changed shape', () => {
-  expect(() => rewriteLibraryResolver('export default {}', CUA_DRIVER_RUNNER))
+  expect(() => rewriteLibraryResolver('export default {}', 'node-runtime.js'))
     .toThrow(/no longer resolves its library/)
 })
 
 it('rewrites the driver copy pnpm keeps in its store as well as the linked one', async () => {
   const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-store-'))
   onTestFinished(() => rm(modules, { recursive: true, force: true }))
-  const storeFile = join(modules, '.pnpm', '@trycua+cua-driver@0.28.0', 'node_modules', CUA_DRIVER_RUNNER)
-  const linkedFile = join(modules, CUA_DRIVER_RUNNER)
+  const runner = `${CUA_DRIVER_PACKAGE}/dist/native/node-runtime.js`
+  const storeFile = join(modules, '.pnpm', '@trycua+cua-driver@0.28.0', 'node_modules', runner)
+  const linkedFile = join(modules, runner)
   for (const file of [storeFile, linkedFile]) {
     await mkdir(dirname(file), { recursive: true })
     await writeFile(file, RUNNER_SOURCE)
   }
 
   expect(rewriteCuaDriverLibraryResolvers(modules).sort()).toEqual([
-    '.pnpm/@trycua+cua-driver@0.28.0/node_modules/@trycua/cua-driver/dist/native/node-runtime.js',
-    '@trycua/cua-driver/dist/native/node-runtime.js',
+    `.pnpm/@trycua+cua-driver@0.28.0/node_modules/${runner}`,
+    runner,
   ])
   for (const file of [storeFile, linkedFile]) {
     expect(await readFile(file, 'utf8')).toContain('unpackedLibraryPath(resolveLibPath')
@@ -77,10 +80,12 @@ it('rewrites the driver copy pnpm keeps in its store as well as the linked one',
 it('fails when the driver is installed but its runner cannot be rewritten', async () => {
   const modules = await mkdtemp(join(tmpdir(), 'dsh-cua-broken-'))
   onTestFinished(() => rm(modules, { recursive: true, force: true }))
-  // A platform package without the runner: the packaged runtime would fall back to the archived
-  // library path, so packaging stops here instead.
-  await mkdir(join(modules, '@trycua', 'cua-driver-linux-x64-gnu'), { recursive: true })
-  expect(() => rewriteCuaDriverLibraryResolvers(modules)).toThrow(/runner is missing/)
+  // An installed driver whose modules no longer resolve a library: the packaged runtime would fall
+  // back to the archived path, so packaging stops here instead.
+  const stale = join(modules, CUA_DRIVER_PACKAGE, 'dist/native/index.js')
+  await mkdir(dirname(stale), { recursive: true })
+  await writeFile(stale, 'export default {}\n')
+  expect(() => rewriteCuaDriverLibraryResolvers(modules)).toThrow(/resolves no library/)
 })
 
 it('leaves a runtime without the Cua Driver untouched', async () => {

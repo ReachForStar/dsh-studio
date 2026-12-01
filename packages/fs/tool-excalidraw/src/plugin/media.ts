@@ -7,7 +7,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { addImage } from '../elements.ts'
 import { screenshotScene } from '../scene.ts'
-import { cardOf, drawingParameter, previewMeta, requireTarget } from './shared.ts'
+import { cardOf, drawingParameter, drawingResultFields, previewMeta, requireTarget } from './shared.ts'
 
 /**
  * Register the media tools.
@@ -37,9 +37,7 @@ export function registerMediaTools(ctx: Context, options: { chromePath?: string 
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           elementId: { type: 'string', required: true },
           fileId: { type: 'string', required: true },
           path: { type: 'string', required: true },
@@ -91,9 +89,7 @@ export function registerMediaTools(ctx: Context, options: { chromePath?: string 
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           path: { type: 'string', required: true },
           width: { type: 'integer', required: true },
           height: { type: 'integer', required: true },

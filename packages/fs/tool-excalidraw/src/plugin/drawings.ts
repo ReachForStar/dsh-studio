@@ -10,7 +10,7 @@ import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { createDrawing, deleteDrawing, listDrawings, updateDrawing } from '../drawings.ts'
 import { jsonRecordOf, readScene } from '../scene.ts'
 import type { DrawingEntry } from '../drawings.ts'
-import { cardOf, drawingParameter, previewMeta, requireTarget } from './shared.ts'
+import { cardOf, drawingParameter, drawingResultFields, previewMeta, requireTarget } from './shared.ts'
 
 /**
  * Project one drawing entry into the JSON record the tool result declares.
@@ -51,10 +51,7 @@ export function registerDrawingTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
-          path: { type: 'string', required: true },
+          ...drawingResultFields,
           elementCount: { type: 'integer', required: true },
           previewSvg: { type: 'string' },
         },
@@ -126,10 +123,7 @@ export function registerDrawingTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
-          path: { type: 'string', required: true },
+          ...drawingResultFields,
           elementCount: { type: 'integer', required: true },
           previewSvg: { type: 'string' },
         },
@@ -160,10 +154,7 @@ export function registerDrawingTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
-          path: { type: 'string', required: true },
+          ...drawingResultFields,
           deleted: { type: 'boolean', required: true },
         },
       },

@@ -7,7 +7,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { createElements, deleteElements, getElement, updateElement } from '../elements.ts'
 import { jsonRecordOf } from '../scene.ts'
-import { cardOf, drawingParameter, previewMeta, requireTarget } from './shared.ts'
+import { cardOf, drawingParameter, drawingResultFields, previewMeta, requireTarget } from './shared.ts'
 
 /**
  * Register the element tools.
@@ -37,9 +37,7 @@ export function registerElementTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           added: { type: 'integer', required: true },
           ids: { type: 'array', required: true, items: { type: 'string' } },
           skipped: { type: 'integer', required: true },
@@ -75,9 +73,7 @@ export function registerElementTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           id: { type: 'string', required: true },
           index: { type: 'integer', required: true },
           element: { type: 'object', additionalProperties: true, required: true },
@@ -114,9 +110,7 @@ export function registerElementTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           id: { type: 'string', required: true },
           element: { type: 'object', additionalProperties: true, required: true },
           totalElements: { type: 'integer', required: true },
@@ -155,9 +149,7 @@ export function registerElementTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           deleted: { type: 'array', required: true, items: { type: 'string' } },
           missing: { type: 'array', required: true, items: { type: 'string' } },
           totalElements: { type: 'integer', required: true },

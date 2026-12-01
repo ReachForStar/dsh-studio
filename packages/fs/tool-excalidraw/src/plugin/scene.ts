@@ -8,7 +8,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { argumentError } from '../errors.ts'
 import { DEFAULT_DRAWING_ID, defaultExportRelative, drawScene, exportScene, importScene, readScene, writeScene } from '../scene.ts'
-import { cardOf, drawingParameter, previewMeta, requireTarget } from './shared.ts'
+import { cardOf, drawingParameter, drawingResultFields, previewMeta, requireTarget } from './shared.ts'
 
 /**
  * Register the scene tools.
@@ -98,9 +98,7 @@ export function registerSceneTools(ctx: Context, options: { chromePath?: string 
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           elementCount: { type: 'integer', required: true },
           previewSvg: { type: 'string', description: 'SVG preview of the current scene for UI display.' },
         },
@@ -158,9 +156,7 @@ export function registerSceneTools(ctx: Context, options: { chromePath?: string 
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           added: { type: 'integer', required: true },
           totalElements: { type: 'integer', required: true },
           skipped: { type: 'integer', required: true },
@@ -201,9 +197,7 @@ export function registerSceneTools(ctx: Context, options: { chromePath?: string 
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           path: { type: 'string', required: true, description: 'Absolute path of the imported file.' },
           elementCount: { type: 'integer', required: true },
           bytes: { type: 'integer', required: true },

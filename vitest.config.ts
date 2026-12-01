@@ -356,11 +356,6 @@ export default defineConfig({
         'packages/api/session-controller/src/client/sessions/!(assistant-stream).ts',
         'packages/api/session-controller/src/client/ordered-baseline.ts',
         'packages/api/session-controller/src/client/time-zone.ts',
-        // The Excalidraw renderer drives a real headless Chrome: its bridge page,
-        // browser lifecycle and rasterization need a browser the coverage lane
-        // does not provide. The Chrome integration spec exercises the rendered
-        // SVG/PNG paths when a browser exists.
-        'packages/fs/tool-excalidraw/src/render.ts',
         // Keep the browser conversation tree under its existing GUI debt
         // exemption while gating the newly stateful Host half and vocabulary.
         'packages/client/ui-conversation/src/client/*',

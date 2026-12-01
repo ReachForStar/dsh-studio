@@ -6,7 +6,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { LAYOUT_ACTIONS, layoutScene, type LayoutAction } from '../elements.ts'
-import { cardOf, drawingParameter, previewMeta, requireTarget } from './shared.ts'
+import { cardOf, drawingParameter, drawingResultFields, previewMeta, requireTarget } from './shared.ts'
 
 /**
  * Register the layout tool.
@@ -41,9 +41,7 @@ export function registerLayoutTools(ctx: Context): (() => void)[] {
         type: 'object',
         additionalProperties: false,
         properties: {
-          ok: { type: 'boolean', required: true },
-          cwd: { type: 'string', required: true },
-          drawing: { type: 'string', required: true },
+          ...drawingResultFields,
           action: { type: 'string', required: true },
           affected: { type: 'integer', required: true },
           ids: { type: 'array', required: true, items: { type: 'string' } },

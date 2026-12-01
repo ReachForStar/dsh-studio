@@ -69,6 +69,18 @@ export function cardOf(title: string, rawInput: string): {
   return { card: 'generic', title, kind: 'other', rawInput }
 }
 
+/** Result fields every drawing-scoped tool reports. */
+export const drawingResultFields = {
+  ok: { type: 'boolean', required: true },
+  cwd: { type: 'string', required: true },
+  drawing: { type: 'string', required: true },
+} as const
+
+/** The optional SVG preview field every mutating tool reports. */
+export const previewSvgField = {
+  previewSvg: { type: 'string', description: 'SVG preview of the current scene for UI display.' },
+} as const
+
 /**
  * Presentation metadata for results carrying a scene preview.
  * @param value - the tool result value.

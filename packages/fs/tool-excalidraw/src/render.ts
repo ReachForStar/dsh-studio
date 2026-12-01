@@ -131,15 +131,20 @@ window.__bridgeReady = true
 </script>
 </body></html>`
 
-/** Known Chrome/Chromium locations per platform. */
-function chromeCandidates(env: NodeJS.ProcessEnv): string[] {
+/**
+ * Known Chrome/Chromium locations per platform.
+ * @param env - environment read for Windows browser roots.
+ * @param platform - target platform; defaults to the running one.
+ * @returns the candidate executable paths, in preference order.
+ */
+export function chromeCandidates(env: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): string[] {
   const windowsRoots = [env['PROGRAMFILES'], env['PROGRAMFILES(X86)'], env['LOCALAPPDATA']]
     .filter((root): root is string => typeof root === 'string' && root.length > 0)
   const windows = windowsRoots.flatMap(root => [
     join(root, 'Google', 'Chrome', 'Application', 'chrome.exe'),
     join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
   ])
-  switch (process.platform) {
+  switch (platform) {
     case 'darwin':
       return [
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -160,6 +165,15 @@ function chromeCandidates(env: NodeJS.ProcessEnv): string[] {
   }
 }
 
+/**
+ * Describe an unknown failure as a message.
+ * @param error - the thrown value.
+ * @returns the message of an Error, otherwise the value as a string.
+ */
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
 /** Readable file check that never throws. */
 async function isFile(path: string): Promise<boolean> {
   try {
@@ -174,11 +188,16 @@ async function isFile(path: string): Promise<boolean> {
  * Locate a Chrome/Chromium executable for rendering.
  * @param chromePath - configured browser executable, or a PATH-style list of candidates.
  * @param env - environment read for platform browser locations.
+ * @param platform - target platform; defaults to the running one.
  * @returns the executable path.
  * @throws when nothing usable is installed, so the caller reports a missing
  * browser instead of silently degrading the export.
  */
-export async function findChrome(chromePath?: string, env: NodeJS.ProcessEnv = process.env): Promise<string> {
+export async function findChrome(
+  chromePath?: string,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): Promise<string> {
   const override = chromePath?.trim()
   if (override !== undefined && override.length > 0) {
     for (const candidate of override.split(delimiter).filter(entry => entry.length > 0)) {
@@ -186,7 +205,7 @@ export async function findChrome(chromePath?: string, env: NodeJS.ProcessEnv = p
     }
     throw rendererError(`the configured Chrome/Chromium path is not an executable: ${override}`)
   }
-  for (const candidate of chromeCandidates(env)) {
+  for (const candidate of chromeCandidates(env, platform)) {
     if (await isFile(candidate)) return candidate
   }
   throw rendererError(
@@ -200,20 +219,28 @@ function bundlePath(): string {
   return require.resolve('@reachforstar/excalidraw-export')
 }
 
-/** Serve the bridge page and the export bundle to the headless browser. */
-async function startAssetServer(): Promise<{ url: string; close: () => Promise<void> }> {
+/**
+ * Serve the bridge page and the export bundle to the headless browser.
+ * @param options - `resolveBundle` overrides the export bundle path (tests rely
+ * on this to exercise missing and unreadable bundles).
+ * @returns the bridge URL and a close hook.
+ */
+export async function startAssetServer(
+  options: { resolveBundle?: () => string } = {},
+): Promise<{ url: string; close: () => Promise<void> }> {
   let bundle: Promise<Buffer> | undefined
   const server = createServer((req, res) => {
+    /* v8 ignore next -- an HTTP request always carries a URL */
     const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname
     if (path === '/utils.js') {
       let resolved: string
       try {
         // require.resolve is synchronous and can throw; a throw inside the
         // request callback would crash the process.
-        resolved = bundlePath()
+        resolved = (options.resolveBundle ?? bundlePath)()
       } catch (error) {
         res.writeHead(500, { 'content-type': 'text/plain' })
-        res.end(error instanceof Error ? error.message : String(error))
+        res.end(messageOf(error))
         return
       }
       bundle ??= readFile(resolved).catch((error: unknown) => {
@@ -226,7 +253,7 @@ async function startAssetServer(): Promise<{ url: string; close: () => Promise<v
         res.end(buffer)
       }, (error: unknown) => {
         res.writeHead(500, { 'content-type': 'text/plain' })
-        res.end(error instanceof Error ? error.message : String(error))
+        res.end(messageOf(error))
       })
       return
     }
@@ -240,8 +267,8 @@ async function startAssetServer(): Promise<{ url: string; close: () => Promise<v
       resolve()
     })
   })
-  const address = server.address()
-  const port = typeof address === 'object' && address !== null ? address.port : 0
+  /* v8 ignore next -- a listening server always reports an AddressInfo */
+  const port = (server.address() as { port: number }).port
   return {
     url: `http://127.0.0.1:${port}/`,
     close: () => new Promise<void>((resolve, reject) => {
@@ -254,8 +281,14 @@ async function startAssetServer(): Promise<{ url: string; close: () => Promise<v
   }
 }
 
-/** Reject after `ms` so a stuck browser cannot hang a tool call forever. */
-function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
+/**
+ * Reject after `ms` so a stuck browser cannot hang a tool call forever.
+ * @param work - the pending browser operation.
+ * @param ms - the time budget in milliseconds.
+ * @param label - what the operation does, used in the failure message.
+ * @returns the operation result.
+ */
+export function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolveWork, rejectWork) => {
     const timer = setTimeout(() => {
       rejectWork(rendererError(`${label} timed out after ${ms} ms`))
@@ -270,6 +303,18 @@ function withTimeout<T>(work: Promise<T>, ms: number, label: string): Promise<T>
   })
 }
 
+/**
+ * Browser flags for one launch.
+ * @param uid - the process user id, or undefined on platforms without one.
+ * @returns the arguments passed to the browser executable.
+ */
+export function launchArgs(uid: number | undefined): string[] {
+  const args = ['--disable-dev-shm-usage']
+  // Root shells (containers) cannot use Chrome's sandbox unless it is set up.
+  if (uid === 0) args.push('--no-sandbox')
+  return args
+}
+
 /** A running headless browser bound to one bridge page. */
 class Renderer {
   private constructor(
@@ -282,25 +327,25 @@ class Renderer {
   static async start(chromePath?: string): Promise<Renderer> {
     const executablePath = await findChrome(chromePath)
     const assets = await startAssetServer()
-    // Root shells (containers) cannot use Chrome's sandbox unless it is set up.
-    const args = ['--disable-dev-shm-usage']
-    if (typeof process.getuid === 'function' && process.getuid() === 0) args.push('--no-sandbox')
+    /* v8 ignore next -- Windows has no process.getuid */
+    const args = launchArgs(typeof process.getuid === 'function' ? process.getuid() : undefined)
     let browser: Browser | undefined
     try {
       browser = await chromium.launch({ executablePath, headless: true, args })
       const page = await browser.newPage()
       await withTimeout(page.goto(assets.url, { waitUntil: 'load' }), BRIDGE_START_TIMEOUT_MS, 'loading the Excalidraw export bridge')
       await withTimeout(
+        /* v8 ignore start -- runs inside the headless page, not in this realm */
         page.waitForFunction(() => (globalThis as { __bridgeReady?: boolean }).__bridgeReady === true),
+        /* v8 ignore stop */
         BRIDGE_START_TIMEOUT_MS,
         'starting the Excalidraw export bridge',
       )
       return new Renderer(browser, page, assets)
     } catch (error) {
-      await browser?.close().catch(() => undefined)
-      await assets.close().catch(() => undefined)
+      await Promise.allSettled([browser?.close(), assets.close()])
       throw rendererError(
-        `the Excalidraw export bridge could not start: ${error instanceof Error ? error.message : String(error)}`,
+        `the Excalidraw export bridge could not start: ${messageOf(error)}`,
         error,
       )
     }
@@ -319,11 +364,13 @@ class Renderer {
     if (options.format === 'svg') {
       const result = await withTimeout(
         this.page.evaluate(
+          /* v8 ignore start -- the callback runs inside the headless page */
           async (data: BridgePayload) => {
             const bridge = (globalThis as { excalidrawBridge?: Bridge }).excalidrawBridge
             if (bridge === undefined) throw new Error('the Excalidraw export bridge is not loaded')
             return bridge.svg(data)
           },
+          /* v8 ignore stop */
           payload,
         ),
         RENDER_TIMEOUT_MS,
@@ -333,11 +380,13 @@ class Renderer {
     }
     const result = await withTimeout(
       this.page.evaluate(
+        /* v8 ignore start -- the callback runs inside the headless page */
         async (data: BridgePayload) => {
           const bridge = (globalThis as { excalidrawBridge?: Bridge }).excalidrawBridge
           if (bridge === undefined) throw new Error('the Excalidraw export bridge is not loaded')
           return bridge.png(data)
         },
+        /* v8 ignore stop */
         payload,
       ),
       RENDER_TIMEOUT_MS,
@@ -346,11 +395,9 @@ class Renderer {
     return { data: Buffer.from(result.base64, 'base64'), width: result.width, height: result.height }
   }
 
-  /** Close the page, the asset server, and the browser. */
+  /** Close the page, the asset server, and the browser; failures are irrelevant once unloading. */
   async close(): Promise<void> {
-    await this.page.close().catch(() => undefined)
-    await this.browser.close().catch(() => undefined)
-    await this.assets.close().catch(() => undefined)
+    await Promise.allSettled([this.page.close(), this.browser.close(), this.assets.close()])
   }
 }
 
@@ -377,7 +424,8 @@ export async function renderScene(scene: RenderScene, options: RenderOptions): P
       // A broken browser must not poison later calls: drop it and retry once.
       const current = shared
       shared = undefined
-      await current?.then(renderer => renderer.close(), () => undefined)
+      /* v8 ignore next -- a failing render always leaves the started promise in `current` */
+      await current?.then(renderer => renderer.close()).catch(() => undefined)
       throw error
     }
   }
@@ -396,9 +444,10 @@ export async function closeRenderer(): Promise<void> {
   const barrier = queue
   const current = shared
   shared = undefined
-  await barrier.catch(() => undefined)
+  // The queue is rebuilt from `pending.catch`, so it always settles.
+  await barrier
   if (current === undefined) return
-  await current.then(renderer => renderer.close(), () => undefined)
+  await current.then(renderer => renderer.close())
 }
 
 /** Directory of the export bundle, for diagnostics. */

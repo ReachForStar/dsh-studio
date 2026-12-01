@@ -488,7 +488,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolExcalidraw)
     },
     note:
-      'The whiteboard scene tools derive the target workspace from the calling agent\'s session; a call without an owning workspace is rejected. The scene file convention (`.dsh/excalidraw/scene.json`) is shared with the web canvas tab in @reachforstar/dsh-client-ui-polish.',
+      'The whiteboard tools derive the target workspace from the calling agent\'s session; a call without an owning workspace is rejected. Scene files (`.dsh/excalidraw/scene.json` plus `drawings/<id>.json`) are shared with the Web canvas tab in @reachforstar/dsh-client-ui-polish. SVG/PNG rendering needs a local Chrome/Chromium.',
   },
   {
     pkg: '@reachforstar/dsh-tool-a2a',

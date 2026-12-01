@@ -220,7 +220,11 @@ describe('ui-polish apply', () => {
       t('git.tab'), t('excalidraw.title'), t('latex.tab'), t('ssh.title'),
     ])
     expect(b.slots.entries('tool.call.toolview').map(entry => entry.options.key)).toEqual([
-      'excalidraw_draw', 'excalidraw_write', 'excalidraw_export',
+      'excalidraw_draw', 'excalidraw_write', 'excalidraw_import', 'excalidraw_export',
+      'excalidraw_create_drawing', 'excalidraw_update_drawing', 'excalidraw_delete_drawing',
+      'excalidraw_list_drawings', 'excalidraw_layout', 'excalidraw_element_create',
+      'excalidraw_element_update', 'excalidraw_element_delete', 'excalidraw_add_image',
+      'excalidraw_screenshot',
     ])
     expect(b.slots.entries('tool.call.toolview').every(entry => entry.component === ExcalidrawToolView)).toBe(true)
     await fiber.dispose()

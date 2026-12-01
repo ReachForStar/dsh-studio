@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import type { ExcalidrawPanelProps } from '../src/client/ExcalidrawPanel.tsx'
-import { ExcalidrawPanel } from '../src/client/ExcalidrawPanel.tsx'
+import { binaryFilesOf, ExcalidrawPanel } from '../src/client/ExcalidrawPanel.tsx'
 
 /** Controllable stand-in for the lazily imported `@excalidraw/excalidraw`. */
 const excalidraw = vi.hoisted(() => ({
@@ -40,6 +40,7 @@ vi.mock('@excalidraw/excalidraw', async () => {
 
 interface FakeApi {
   updateScene: ReturnType<typeof vi.fn>
+  addFiles: ReturnType<typeof vi.fn>
   getSceneElements: ReturnType<typeof vi.fn>
   getAppState: ReturnType<typeof vi.fn>
   getFiles: ReturnType<typeof vi.fn>
@@ -82,6 +83,7 @@ const originalRevokeObjectURL = (URL as unknown as Record<string, unknown>)['rev
 let api: FakeApi
 let sceneReply: FakeReply
 let writeReply: FakeReply
+let listReply: FakeReply
 let fetchCalls: FetchCall[]
 let timeouts: TimeoutRecord[]
 let pollTicks: Array<() => void>
@@ -131,9 +133,13 @@ function panel(options: { items?: Array<Record<string, unknown>> } = {}) {
 }
 
 /** Latest `onChange` the stand-in received. */
-function canvasOnChange(): (elements: unknown[], appState: object) => void {
+function canvasOnChange(): (elements: unknown[], appState: object, files?: Record<string, unknown>) => void {
   if (excalidraw.props === null) throw new Error('canvas is not mounted')
-  return excalidraw.props['onChange'] as (elements: unknown[], appState: object) => void
+  return excalidraw.props['onChange'] as (
+    elements: unknown[],
+    appState: object,
+    files?: Record<string, unknown>,
+  ) => void
 }
 
 /** Latest `excalidrawAPI` announcement callback the stand-in received. */
@@ -146,8 +152,15 @@ const currentCalls = (): FetchCall[] => fetchCalls.filter(call => call.url === '
 const writeCalls = (): FetchCall[] => fetchCalls.filter(call => call.url === '/scene/write')
 
 /** The scene payload the panel posted to `/scene/write`. */
-function savedScene(): { elements: unknown[]; appState: Record<string, unknown> } {
-  return JSON.parse(String(writeCalls()[0]?.body['scene'])) as { elements: unknown[]; appState: Record<string, unknown> }
+function savedScene(): ScenePayloadLike {
+  return JSON.parse(String(writeCalls()[0]?.body['scene'])) as ScenePayloadLike
+}
+
+/** What the panel persists through `/scene/write`. */
+interface ScenePayloadLike {
+  elements: unknown[]
+  appState: Record<string, unknown>
+  files?: Record<string, unknown>
 }
 
 /** Fire the newest timer scheduled with the given delay, cancelling its real twin. */
@@ -192,9 +205,10 @@ beforeEach(() => {
   fetchCalls = []
   sceneReply = reply(404)
   writeReply = reply(200, { ok: true })
+  listReply = reply(200, { default: false, drawings: [] })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: { body?: string }) => {
     fetchCalls.push({ url, body: init?.body === undefined ? {} : JSON.parse(init.body) as Record<string, unknown> })
-    const current = url === '/scene/current' ? sceneReply : writeReply
+    const current = url === '/scene/current' ? sceneReply : url === '/scene/list' ? listReply : writeReply
     if (current.throws !== undefined) throw current.throws
     return {
       status: current.status,
@@ -209,6 +223,7 @@ beforeEach(() => {
 
   api = {
     updateScene: vi.fn(),
+    addFiles: vi.fn(),
     getSceneElements: vi.fn(() => [{ id: 'a', type: 'rectangle' }]),
     getAppState: vi.fn(() => ({ viewBackgroundColor: '#fafafa' })),
     getFiles: vi.fn(() => ({})),
@@ -281,7 +296,7 @@ describe('ExcalidrawPanel scene load', () => {
       elements: [{ id: 'a', type: 'rectangle' }],
       appState: { viewBackgroundColor: '#fff', zoom: { value: 1 } },
     })
-    expect(currentCalls()[0]?.body).toEqual({ cwd: WORKSPACE_PATH })
+    expect(currentCalls()[0]?.body).toEqual({ cwd: WORKSPACE_PATH, drawing: 'default' })
     expect(view.view.getByText(WORKSPACE_PATH)).toBeDefined()
     expect(view.view.getByText('excalidraw.title')).toBeDefined()
     await settle()
@@ -429,7 +444,6 @@ describe('ExcalidrawPanel model poll', () => {
     panel()
     await awaitCanvas()
     await waitFor(() => { expect(api.updateScene).toHaveBeenCalledTimes(1) })
-    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
 
     sceneReply = reply(200, { elements: [{ id: 'b', type: 'ellipse' }], appState: { viewBackgroundColor: '#eee' } })
     await firePoll()
@@ -438,7 +452,6 @@ describe('ExcalidrawPanel model poll', () => {
       elements: [{ id: 'b', type: 'ellipse' }],
       appState: { viewBackgroundColor: '#eee' },
     })
-    expect(log).toHaveBeenCalled()
   })
 
   it('ignores unchanged, missing, failed, unreadable, and thrown polls silently', async () => {
@@ -686,7 +699,7 @@ describe('ExcalidrawPanel workspace changes and teardown', () => {
     sceneReply = reply(200, { elements: [{ id: 'a', type: 'rectangle' }], appState: {} })
     const view = panel({ items: [workspace('/one')] })
     await awaitCanvas()
-    expect(currentCalls()[0]?.body).toEqual({ cwd: '/one' })
+    expect(currentCalls()[0]?.body).toEqual({ cwd: '/one', drawing: 'default' })
 
     sceneReply = reply(200, { elements: [{ id: 'b', type: 'ellipse' }], appState: { gridSize: 10 } })
     view.setWorkspaces([workspace('/two')])
@@ -724,5 +737,85 @@ describe('ExcalidrawPanel workspace changes and teardown', () => {
 
     // The theme observer is disconnected too.
     act(() => { document.body.setAttribute('data-ds-dark-theme', '') })
+  })
+})
+
+describe('ExcalidrawPanel drawings', () => {
+  it('collects embedded image files from a scene payload', () => {
+    expect(binaryFilesOf(undefined)).toEqual([])
+    expect(binaryFilesOf({ f1: { id: 'f1' }, f2: 'raw' })).toEqual([{ id: 'f1' }])
+  })
+
+  it('adds the scene image files to the canvas', async () => {
+    sceneReply = reply(200, {
+      elements: [{ id: 'img', type: 'image', fileId: 'f1', status: 'saved' }],
+      appState: {},
+      files: { f1: { id: 'f1', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==' } },
+    })
+    panel()
+
+    await waitFor(() => { expect(api.addFiles).toHaveBeenCalledTimes(1) })
+    expect(api.addFiles).toHaveBeenCalledWith([
+      { id: 'f1', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==' },
+    ])
+    await settle()
+  })
+
+  it('persists the image files the canvas reports', async () => {
+    const view = panel()
+    await awaitCanvas()
+    act(() => {
+      canvasOnChange()([{ id: 'a', type: 'rectangle' }], { viewBackgroundColor: '#fff' }, {
+        f1: { id: 'f1', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==' },
+      })
+    })
+    fireTimeout(800)
+    await settle()
+    expect(savedScene().files).toEqual({ f1: { id: 'f1', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==' } })
+    view.view.unmount()
+  })
+
+  it('offers the workspace drawings and loads the selected one', async () => {
+    listReply = reply(200, { default: true, drawings: [{ id: 'flow', elementCount: 2 }] })
+    const view = panel()
+    await awaitCanvas()
+
+    const selector = view.view.getByLabelText('excalidraw.drawing') as HTMLSelectElement
+    await waitFor(() => {
+      expect([...selector.options].map(option => option.value)).toEqual(['default', 'flow'])
+    })
+
+    sceneReply = reply(200, { elements: [], appState: {} })
+    fireEvent.change(selector, { target: { value: 'flow' } })
+    await waitFor(() => {
+      expect(currentCalls().some(call => call.body['drawing'] === 'flow')).toBe(true)
+    })
+    await settle()
+  })
+
+  it('ignores a failed drawing list', async () => {
+    listReply = reply(500, {})
+    const view = panel()
+    await awaitCanvas()
+    await settle()
+    expect(view.view.getAllByRole('option').map(option => option.textContent)).toEqual(['default'])
+    view.view.unmount()
+
+    listReply = reply(200, {}, { throws: new Error('offline') })
+    const offline = panel()
+    await awaitCanvas()
+    await settle()
+    expect(offline.view.getAllByRole('option').map(option => option.textContent)).toEqual(['default'])
+  })
+
+  it('drops a drawing list that arrives after unmount', async () => {
+    const gate = deferred()
+    listReply = reply(200, { drawings: [{ id: 'late', elementCount: 0 }] }, { gate: gate.promise })
+    const view = panel()
+    await awaitCanvas()
+    view.view.unmount()
+    gate.release()
+    await settle()
+    expect(fetchCalls.some(call => call.url === '/scene/list')).toBe(true)
   })
 })

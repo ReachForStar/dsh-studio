@@ -122,6 +122,73 @@ describe('excalidraw host service', () => {
     }
   })
 
+  it('lists the drawings of the workspace after the model creates one', async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'dsh-excalidraw-test-'))
+    try {
+      const resolve = resolverFor(workspace)
+      const created = responseDouble()
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/list', 'POST', { cwd: workspace }) as never, created.res as never)
+      expect(created.json).toEqual({ default: false, drawings: [] })
+
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/write', 'POST', {
+        cwd: workspace,
+        drawing: 'flow',
+        scene: JSON.stringify({ elements: [{ id: 'a', type: 'rectangle' }], appState: {} }),
+      }) as never, responseDouble().res as never)
+      const listed = responseDouble()
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/list', 'POST', { cwd: workspace }) as never, listed.res as never)
+      expect(listed.json).toEqual({ default: false, drawings: [{ id: 'flow', elementCount: 1 }] })
+    } finally {
+      await rm(workspace, { recursive: true, force: true })
+    }
+  })
+
+  it('reads and writes a named drawing, keeping embedded image files', async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'dsh-excalidraw-test-'))
+    try {
+      const resolve = resolverFor(workspace)
+      const scene = {
+        elements: [{ id: 'img', type: 'image', fileId: 'f1', status: 'saved' }],
+        appState: {},
+        files: { f1: { id: 'f1', mimeType: 'image/png', dataURL: 'data:image/png;base64,AA==' } },
+      }
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/write', 'POST', {
+        cwd: workspace, drawing: 'flow', scene: JSON.stringify(scene),
+      }) as never, responseDouble().res as never)
+      const read = responseDouble()
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/current', 'POST', { cwd: workspace, drawing: 'flow' }) as never, read.res as never)
+      expect(read.status).toBe(200)
+      expect((read.json as { files: Record<string, unknown> }).files['f1']).toBeDefined()
+      expect(await readFile(join(workspace, '.dsh', 'excalidraw', 'drawings', 'flow.json'), 'utf8')).toContain('dataURL')
+    } finally {
+      await rm(workspace, { recursive: true, force: true })
+    }
+  })
+
+  it('rejects a drawing id that could not address a file, and a missing cwd on the list route', async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'dsh-excalidraw-test-'))
+    try {
+      const resolve = resolverFor(workspace)
+      for (const route of ['/scene/current', '/scene/write']) {
+        const bad = responseDouble()
+        const body = route === '/scene/write'
+          ? { cwd: workspace, drawing: '../escape', scene: '{}' }
+          : { cwd: workspace, drawing: '../escape' }
+        await handleExcalidrawRequest(resolve, requestDouble(route, 'POST', body) as never, bad.res as never)
+        expect(bad.status).toBe(400)
+        expect(bad.json.error).toContain('invalid drawing id')
+      }
+      const noCwd = responseDouble()
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/list', 'POST', {}) as never, noCwd.res as never)
+      expect(noCwd.status).toBe(400)
+      const unknown = responseDouble()
+      await handleExcalidrawRequest(resolve, requestDouble('/scene/list', 'POST', { cwd: 'D:/evil' }) as never, unknown.res as never)
+      expect(unknown.status).toBe(400)
+    } finally {
+      await rm(workspace, { recursive: true, force: true })
+    }
+  })
+
   it('reports a corrupted scene file with 500', async () => {
     const workspace = await mkdtemp(join(tmpdir(), 'dsh-excalidraw-test-'))
     try {

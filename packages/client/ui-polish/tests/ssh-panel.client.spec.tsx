@@ -643,14 +643,22 @@ describe('SshPanel file transfer', () => {
       if (tag === 'input') created.push(element as HTMLInputElement)
       return element
     }) as never)
-    const fetchMock = vi.fn(async () => ({ ok: true }))
+    // Gate the upload response so the in-flight label is observable deterministically.
+    let releaseUpload!: () => void
+    const uploadGate = new Promise<void>((resolveGate) => { releaseUpload = resolveGate })
+    const fetchMock = vi.fn(async () => {
+      await uploadGate
+      return { ok: true }
+    })
     vi.stubGlobal('fetch', fetchMock)
     const view = panel()
     await openTerminal(view.container, view.getByText)
     fireEvent.click(view.getByText('ssh.upload'))
     const input = created.at(-1)!
     Object.defineProperty(input, 'files', { value: [new File(['x'], 'up.txt')] })
-    await input.onchange?.(new Event('change'))
+    void input.onchange?.(new Event('change'))
+    await waitFor(() => { expect(view.getByText('ssh.uploading')).toBeDefined() })
+    releaseUpload()
     await waitFor(() => { expect(fetchMock).toHaveBeenCalled() })
     expect(calls.some(c => c.method === 'ssh.sftp.list' && c.payload['path'] === '/home/u')).toBe(true)
     cleanup()

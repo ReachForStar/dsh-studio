@@ -68,9 +68,34 @@ describe('ExcalidrawToolView', () => {
     expect(screen.queryAllByText(/shapes/)).toHaveLength(0)
   })
 
-  it('counts zero shapes when the arguments carry no element list', () => {
+  it('omits the summary when the arguments carry no shape, action or path', () => {
     render(<ExcalidrawToolView {...props({ phase: 'start', block: { argsRaw: '{}' } })} />)
-    expect(screen.getAllByText(/0 shapes/).length).toBeGreaterThan(0)
+    expect(screen.queryAllByText(/shapes/)).toHaveLength(0)
+  })
+
+  it('summarizes the drawing a card targets', () => {
+    render(<ExcalidrawToolView {...props({
+      phase: 'start',
+      toolName: 'excalidraw_get_drawing',
+      block: { argsRaw: '{"drawing":"flow"}' },
+    })} />)
+    expect(screen.getAllByText(/flow/).length).toBeGreaterThan(0)
+  })
+
+  it('summarizes a layout action and an image path', () => {
+    render(<ExcalidrawToolView {...props({
+      phase: 'start',
+      toolName: 'excalidraw_layout',
+      block: { argsRaw: '{"action":"align-left"}' },
+    })} />)
+    expect(screen.getAllByText(/align-left/).length).toBeGreaterThan(0)
+    cleanup()
+    render(<ExcalidrawToolView {...props({
+      phase: 'start',
+      toolName: 'excalidraw_add_image',
+      block: { argsRaw: '{"path":"docs/logo.png"}' },
+    })} />)
+    expect(screen.getAllByText(/docs\/logo.png/).length).toBeGreaterThan(0)
   })
 
   it('opens the canvas from the running card', () => {

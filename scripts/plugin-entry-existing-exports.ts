@@ -543,7 +543,7 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   ],
   '@reachforstar/dsh-host-ssh-remotes': ['toRemoteDefinition', 'toSaveInput', 'validateSaveRequest'],
   '@reachforstar/dsh-ssh-local': ['SSH_LOCAL_SETTINGS_NAMESPACE', 'Config', 'shellQuote', 'SshConnectionId'],
-  '@reachforstar/dsh-tool-excalidraw': ['SCENE_RELATIVE', 'sanitizeScene', 'sceneToSvg'],
+  '@reachforstar/dsh-tool-excalidraw': ['listDrawings', 'normalizeDrawingId', 'sanitizeScene', 'sceneTarget', 'SCENE_RELATIVE', 'sceneToSvg'],
   '@reachforstar/dsh-xingchen': [
     'routeXingchen',
     'XINGCHEN_COMMAND_ROLES',

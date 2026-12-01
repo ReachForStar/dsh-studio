@@ -40,6 +40,25 @@ import { StatsFloat } from './StatsFloat.tsx'
 import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
 import { ExcalidrawPanel } from './ExcalidrawPanel.tsx'
+
+/** Scene-editing tools that render a dedicated Excalidraw card. */
+const EXCALIDRAW_TOOL_VIEWS = [
+  'excalidraw_draw',
+  'excalidraw_write',
+  'excalidraw_import',
+  'excalidraw_export',
+  'excalidraw_create_drawing',
+  'excalidraw_update_drawing',
+  'excalidraw_delete_drawing',
+  'excalidraw_list_drawings',
+  'excalidraw_layout',
+  'excalidraw_element_create',
+  'excalidraw_element_update',
+  'excalidraw_element_delete',
+  'excalidraw_add_image',
+  'excalidraw_screenshot',
+]
+
 import { ExcalidrawToolView } from './ExcalidrawToolView.tsx'
 import { SshPanel, type SshPanelInjected, type SshPanelRpcResult } from './SshPanel.tsx'
 import { de, en, es, fr, ja, pt, ru, zh, type PolishKey } from './locales.ts'
@@ -368,22 +387,15 @@ export function apply(ctx: ClientContext): void {
     }, SshPanel)
   })
 
-  // Excalidraw tool call cards: register a dedicated toolview for each of the
-  // three model-facing tools so the card carries an "Open in canvas" button,
-  // an inline SVG thumbnail of the resulting scene, and auto-switches to the
-  // canvas tab when a live result arrives.
+  // Excalidraw tool call cards: every scene-editing tool renders the same card
+  // with an "Open in canvas" button and, when the result carries one, an inline
+  // SVG thumbnail of the resulting scene.
+  // Excalidraw tool call cards: every scene-editing tool renders the same card
+  // with an "Open in canvas" button and, when the result carries one, an inline
+  // SVG thumbnail of the resulting scene.
   ctx.slots.inject('tool.call.toolview', function* () {
-    yield ctx.slots.register(
-      { name: 'tool.call.toolview', key: 'excalidraw_draw', locale: NS },
-      ExcalidrawToolView,
-    )
-    yield ctx.slots.register(
-      { name: 'tool.call.toolview', key: 'excalidraw_write', locale: NS },
-      ExcalidrawToolView,
-    )
-    yield ctx.slots.register(
-      { name: 'tool.call.toolview', key: 'excalidraw_export', locale: NS },
-      ExcalidrawToolView,
-    )
+    for (const key of EXCALIDRAW_TOOL_VIEWS) {
+      yield ctx.slots.register({ name: 'tool.call.toolview', key, locale: NS }, ExcalidrawToolView)
+    }
   })
 }

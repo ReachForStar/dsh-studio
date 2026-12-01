@@ -1,6 +1,6 @@
 {
   "name": "@reachforstar/dsh-tool-excalidraw",
-  "description": "Model-facing Excalidraw scene tools (read, write, draw, export) over the workspace scene file",
+  "description": "Model-facing Excalidraw whiteboard tools (scene, drawings, elements, layout, images, export) over the workspace scene files",
   "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
@@ -32,5 +32,10 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-workspace": "workspace:*"
+  },
+  "dependencies": {
+    "@reachforstar/excalidraw-export": "npm:@excalidraw/utils@0.1.5",
+    "image-size": "^2.2.0",
+    "playwright-core": "^1.61.1"
   }
 }

@@ -1,9 +1,11 @@
 // Excalidraw canvas view tab: embeds the Excalidraw React component directly
 // (no iframe, no separate page) so the whiteboard lives in the DSH document
-// and follows its theme natively. The panel loads the workspace scene file
-// through /scene/current, hands it to Excalidraw's imperative API, and persists
-// change notifications back via /scene/write. Excalidraw + mermaid are inlined
-// into the plugin client bundle; react/react-dom come from the platform.
+// and follows its theme natively. The panel loads one workspace drawing through
+// /scene/current, hands its elements, embedded image files and app state to
+// Excalidraw's imperative API, and persists change notifications back via
+// /scene/write. The drawing selector lists the workspace's drawings, which the
+// model creates and edits with the excalidraw_* tools. Excalidraw + mermaid are
+// inlined into the plugin client bundle; react/react-dom come from the platform.
 
 import { useCallback, useEffect, lazy, Suspense, useMemo, useRef, useState } from 'react'
 // Excalidraw loads lazily: its dist entry pulls an extensionless subpath
@@ -14,7 +16,7 @@ const Excalidraw = lazy(async () => {
   const mod = await import('@excalidraw/excalidraw')
   return { default: mod.Excalidraw }
 }) as unknown as typeof ExcalidrawComponent
-import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { BinaryFileData, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 // Excalidraw ships no auto-injected stylesheet; the tsdown plain-css plugin
 // inlines this exact specifier into a <style> tag in the client bundle.
 import '@excalidraw/excalidraw/dist/prod/index.css'
@@ -28,11 +30,24 @@ import css from './ExcalidrawPanel.module.css'
 /** Full component props: conversation view share + the ui-polish locale seat. */
 export type ExcalidrawPanelProps = PropsRuntime<'conversation.view'> & PropsLocale<'ui-polish'>
 
-/** A scene payload: the serializable Excalidraw scene (elements + appState). */
+/**
+ * A scene payload: the serializable Excalidraw scene. `files` carries embedded
+ * images as Excalidraw binary files, keyed by file id.
+ */
 interface ScenePayload {
   elements: unknown[]
   appState: Record<string, unknown>
+  files?: Record<string, unknown>
 }
+
+/** One drawing offered by the selector. */
+interface DrawingOption {
+  id: string
+  elementCount: number
+}
+
+/** The drawing backing `scene.json`; the model addresses it as `default`. */
+const DEFAULT_DRAWING_ID = 'default'
 
 /**
  * AppState fields worth persisting: the document-level appearance/geometry
@@ -104,6 +119,18 @@ export function sceneFingerprint(scene: unknown): string | null {
 }
 
 /**
+ * Collect the embedded image files a scene carries. A scene stores them keyed by
+ * file id; Excalidraw's `addFiles` takes the values.
+ * @param files - the scene's `files` record, when present.
+ * @returns the binary files Excalidraw can render.
+ */
+export function binaryFilesOf(files: unknown): BinaryFileData[] {
+  if (typeof files !== 'object' || files === null) return []
+  return Object.values(files as Record<string, unknown>)
+    .filter((file): file is BinaryFileData => typeof file === 'object' && file !== null)
+}
+
+/**
  * Render the Excalidraw canvas as a conversation view tab, embedded directly.
  * @param props - composed slot props.
  * @returns the panel element tree.
@@ -116,8 +143,12 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
   const [apiReady, setApiReady] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const loadedOnce = useRef(false)
+  const loadedTarget = useRef<string | null>(null)
   const saveTimer = useRef<number | null>(null)
+  const [drawing, setDrawing] = useState(DEFAULT_DRAWING_ID)
+  /** Loaded workspace/drawing pair; a new pair reloads the canvas. */
+  const target = cwd === undefined ? null : `${cwd}\u0000${drawing}`
+  const [drawings, setDrawings] = useState<DrawingOption[]>([{ id: DEFAULT_DRAWING_ID, elementCount: 0 }])
   const scheme = useTheme(snapshot => snapshot.active.colorScheme)
   const theme = scheme === 'dark' ? 'dark' : 'light'
   // Fingerprint of the scene currently applied to the canvas. Updated on every
@@ -126,58 +157,102 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
   // canvas's own edits.
   const lastAppliedFingerprint = useRef<string | null>(null)
 
-  // Load the workspace scene once the imperative API is ready.
-  const loadScene = useCallback((api: ExcalidrawImperativeAPI): void => {
+  // Apply one loaded scene to the canvas, including its embedded image files.
+  const applyScene = useCallback((api: ExcalidrawImperativeAPI, scene: ScenePayload): void => {
+    const files = binaryFilesOf(scene.files)
+    if (files.length > 0) api.addFiles(files)
+    api.updateScene({
+      elements: scene.elements as never,
+      appState: sanitizeAppState(scene.appState) as never,
+    })
+  }, [])
+
+  // Load one drawing once the imperative API is ready.
+  const loadScene = useCallback((api: ExcalidrawImperativeAPI, drawingId: string): void => {
     /* v8 ignore next -- the canvas mounts only under a resolved workspace, so every load carries cwd */
     if (cwd === undefined) return
     fetch('/scene/current', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ cwd }),
+      body: JSON.stringify({ cwd, drawing: drawingId }),
     })
       .then(async (response) => {
         if (response.status === 404) return // blank start
         const body = await response.json().catch(() => ({})) as Record<string, unknown>
         if (!response.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
         const scene = body as unknown as ScenePayload
-        api.updateScene({
-          elements: scene.elements as never,
-          appState: sanitizeAppState(scene.appState) as never,
-        })
+        applyScene(api, scene)
         const fingerprint = sceneFingerprint(scene)
         if (fingerprint !== null) lastAppliedFingerprint.current = fingerprint
       })
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)) })
-  }, [cwd])
+  }, [applyScene, cwd])
 
-  // Reset the load guard when the workspace changes.
+  // Reset the model-change fingerprint when the workspace changes.
   useEffect(() => {
-    loadedOnce.current = false
     lastAppliedFingerprint.current = null
   }, [cwd])
+
+  // Load the selected drawing whenever the workspace or the selector changes.
+  useEffect(() => {
+    const api = apiRef.current
+    if (api === null || loadedTarget.current === target) return
+    loadedTarget.current = target
+    lastAppliedFingerprint.current = null
+    loadScene(api, drawing)
+  }, [drawing, loadScene, target])
+
+  // Refresh the drawing list of the workspace.
+  useEffect(() => {
+    if (cwd === undefined) return
+    let cancelled = false
+    void fetch('/scene/list', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ cwd }),
+    })
+      .then(async response => await response.json() as Record<string, unknown>)
+      .then((body) => {
+        if (cancelled) return
+        const listed = Array.isArray(body['drawings']) ? body['drawings'] as DrawingOption[] : []
+        setDrawings([{ id: DEFAULT_DRAWING_ID, elementCount: 0 }, ...listed.filter(entry => entry.id !== DEFAULT_DRAWING_ID)])
+      })
+      .catch(() => undefined)
+    return () => { cancelled = true }
+  }, [cwd, drawing])
 
   const handleApi = useCallback((api: ExcalidrawImperativeAPI): void => {
     apiRef.current = api
     setApiReady(true)
     /* v8 ignore next -- Excalidraw announces its API once on mount, after the workspace resolved */
-    if (!loadedOnce.current && cwd !== undefined) {
-      loadedOnce.current = true
-      loadScene(api)
+    if (target !== null && loadedTarget.current !== target) {
+      loadedTarget.current = target
+      loadScene(api, drawing)
     }
-  }, [cwd, loadScene])
+  }, [cwd, drawing, loadScene])
 
-  // Persist change notifications back to the workspace scene file (debounced).
-  const handleChange = useCallback((elements: readonly unknown[], appState: object): void => {
+  // Persist change notifications back to the drawing file (debounced). Embedded
+  // image files travel with the scene so a later save never drops them.
+  const handleChange = useCallback((
+    elements: readonly unknown[],
+    appState: object,
+    files: Record<string, unknown> = {},
+  ): void => {
     /* v8 ignore next -- change notifications only reach a canvas mounted under a resolved workspace */
     if (cwd === undefined) return
-    const scene: ScenePayload = { elements: [...elements], appState: sanitizeAppState(appState) }
+    const embedded = Object.keys(files).length > 0 ? { files } : {}
+    const scene: ScenePayload = {
+      elements: [...elements],
+      appState: sanitizeAppState(appState),
+      ...embedded,
+    }
     if (saveTimer.current !== null) window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => {
       setSaving(true)
       fetch('/scene/write', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ cwd, scene: JSON.stringify(scene) }),
+        body: JSON.stringify({ cwd, drawing, scene: JSON.stringify(scene) }),
       })
         .then(response => response.json())
         .then((body: Record<string, unknown>) => {
@@ -191,7 +266,7 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
         .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)) })
         .finally(() => { setSaving(false) })
     }, 800)
-  }, [cwd])
+  }, [cwd, drawing])
 
   // Poll the scene file: when the model draws via excalidraw_draw (or rewrites
   // the scene), the fingerprint changes and the canvas reloads it live, so
@@ -215,11 +290,7 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
         if (fingerprint === null || fingerprint === lastAppliedFingerprint.current) return
         // A different scene landed on disk (model drew) — apply it.
         const scene = body as unknown as ScenePayload
-        console.log('[dsh-poll] applying scene', fingerprint, 'was', lastAppliedFingerprint.current, 'elements', scene.elements.length)
-        apiRef.current.updateScene({
-          elements: scene.elements as never,
-          appState: sanitizeAppState(scene.appState) as never,
-        })
+        applyScene(apiRef.current, scene)
         lastAppliedFingerprint.current = fingerprint
       } catch {
         // Transient fetch failure — the next poll retries.
@@ -228,7 +299,7 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
     void poll()
     const timer = window.setInterval(() => { void poll() }, 2000)
     return () => { cancelled = true; window.clearInterval(timer) }
-  }, [cwd])
+  }, [cwd, drawing])
 
   const frame = useMemo(() => {
     if (cwd === undefined) return null
@@ -332,6 +403,18 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
       <div className={css.toolbar}>
         <span className={css.title}>{t('excalidraw.title')}</span>
         {cwd !== undefined && <span className={css.cwd}>{cwd}</span>}
+        {cwd !== undefined && (
+          <select
+            className={css.drawing}
+            aria-label={t('excalidraw.drawing')}
+            value={drawing}
+            onChange={(event) => { setDrawing(event.target.value) }}
+          >
+            {drawings.map(option => (
+              <option key={option.id} value={option.id}>{option.id}</option>
+            ))}
+          </select>
+        )}
         <span className={css.toolbarActions}>
           {saving && <span className={css.saving}>{t('excalidraw.saving')}</span>}
           <button

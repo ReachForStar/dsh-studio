@@ -4,8 +4,9 @@
  * directly — no separate page). Exposed routes (all under the `/scene`
  * prefix, registered by the plugin apply):
  *
- *  - `POST /scene/current` {cwd}    → the workspace scene JSON, or 404.
- *  - `POST /scene/write` {cwd, scene} → overwrite the workspace scene file.
+ *  - `POST /scene/current` {cwd, drawing?} → the drawing's scene JSON, or 404.
+ *  - `POST /scene/write` {cwd, drawing?, scene} → overwrite the drawing file.
+ *  - `POST /scene/list` {cwd} → the drawings of the workspace.
  *
  * The target workspace is chosen per request from `cwd`, resolved against the
  * host's known workspace paths — an unknown directory is rejected, so the
@@ -16,9 +17,9 @@
  */
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { sanitizeScene, SCENE_RELATIVE } from '@reachforstar/dsh-tool-excalidraw'
+import { listDrawings, normalizeDrawingId, sanitizeScene, sceneTarget } from '@reachforstar/dsh-tool-excalidraw'
 import { normalizeSlashes, type GitCwdResolver } from './git-service.ts'
 
 /**
@@ -48,6 +49,42 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   })
 }
 
+/** A request the client can fix; reported as 400 instead of an opaque 500. */
+class BadRequestError extends Error {}
+
+/**
+ * Read the drawing id a request targets.
+ * @param body - the parsed request body.
+ * @returns the id, or undefined when the request asks for the default drawing.
+ * @throws BadRequestError when the id could not address a drawing file.
+ */
+function drawingOf(body: Record<string, unknown>): string | undefined {
+  const drawing = body['drawing']
+  if (typeof drawing !== 'string' || drawing.trim().length === 0) return undefined
+  try {
+    return normalizeDrawingId(drawing)
+  } catch {
+    throw new BadRequestError('excalidraw: invalid drawing id')
+  }
+}
+
+/**
+ * Resolve a request's `cwd` to a known workspace.
+ * @param resolveCwd - workspace-path resolver.
+ * @param body - the parsed request body.
+ * @returns the resolved workspace path.
+ * @throws BadRequestError when the cwd is missing or not a known workspace.
+ */
+function workspaceOf(resolveCwd: GitCwdResolver, body: Record<string, unknown>): string {
+  const requestedCwd = typeof body['cwd'] === 'string' ? body['cwd'] : ''
+  if (requestedCwd.length === 0) throw new BadRequestError('excalidraw: cwd required')
+  const resolved = resolveCwd(requestedCwd)
+  if (normalizeSlashes(resolved) !== normalizeSlashes(requestedCwd)) {
+    throw new BadRequestError('excalidraw: cwd not a known workspace')
+  }
+  return resolved
+}
+
 /**
  * Handle one `/scene` request.
  * @param resolveCwd - workspace-path resolver (see {@link GitCwdResolver}).
@@ -67,17 +104,8 @@ export async function handleExcalidrawRequest(
     // Read the workspace scene file (404 when none exists yet).
     if (method === 'POST' && path === '/scene/current') {
       const body = await readJson(req)
-      const requestedCwd = typeof body['cwd'] === 'string' ? body['cwd'] : ''
-      if (requestedCwd.length === 0) {
-        json(res, 400, { error: 'excalidraw: cwd required' })
-        return
-      }
-      const resolved = resolveCwd(requestedCwd)
-      if (normalizeSlashes(resolved) !== normalizeSlashes(requestedCwd)) {
-        json(res, 400, { error: 'excalidraw: cwd not a known workspace' })
-        return
-      }
-      const scenePath = join(resolved, SCENE_RELATIVE)
+      const resolved = workspaceOf(resolveCwd, body)
+      const scenePath = sceneTarget(resolved, drawingOf(body)).scenePath
       let text: string
       try {
         text = await readFile(scenePath, 'utf8')
@@ -96,19 +124,22 @@ export async function handleExcalidrawRequest(
       return
     }
 
+    // List the drawings a client can switch between.
+    if (method === 'POST' && path === '/scene/list') {
+      const body = await readJson(req)
+      const resolved = workspaceOf(resolveCwd, body)
+      const listed = await listDrawings(resolved)
+      json(res, 200, {
+        default: listed.drawings.some(entry => entry.id === 'default'),
+        drawings: listed.drawings.map(entry => ({ id: entry.id, elementCount: entry.elementCount })),
+      })
+      return
+    }
+
     // Overwrite the workspace scene file.
     if (method === 'POST' && path === '/scene/write') {
       const body = await readJson(req)
-      const requestedCwd = typeof body['cwd'] === 'string' ? body['cwd'] : ''
-      if (requestedCwd.length === 0) {
-        json(res, 400, { error: 'excalidraw: cwd required' })
-        return
-      }
-      const resolved = resolveCwd(requestedCwd)
-      if (normalizeSlashes(resolved) !== normalizeSlashes(requestedCwd)) {
-        json(res, 400, { error: 'excalidraw: cwd not a known workspace' })
-        return
-      }
+      const resolved = workspaceOf(resolveCwd, body)
       const scene = body['scene']
       if (typeof scene !== 'string') {
         json(res, 400, { error: 'excalidraw: scene must be a JSON string' })
@@ -122,7 +153,7 @@ export async function handleExcalidrawRequest(
         json(res, 400, { error: 'excalidraw: scene is not valid JSON' })
         return
       }
-      const scenePath = join(resolved, SCENE_RELATIVE)
+      const scenePath = sceneTarget(resolved, drawingOf(body)).scenePath
       await mkdir(dirname(scenePath), { recursive: true })
       await writeFile(scenePath, normalized, 'utf8')
       json(res, 200, { ok: true })
@@ -132,6 +163,6 @@ export async function handleExcalidrawRequest(
     json(res, 404, { error: `excalidraw: unknown route ${method} ${path}` })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    json(res, 500, { error: message })
+    json(res, error instanceof BadRequestError ? 400 : 500, { error: message })
   }
 }

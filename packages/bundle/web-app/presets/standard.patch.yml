@@ -13,7 +13,7 @@
             config:
               prefix: >-
                 You are a coding agent powered by the {{model}} model.
-                When the user asks to draw a diagram, flowchart, geometry figure, or any visual on a canvas, call `excalidraw_draw` to render shapes on the workspace whiteboard; use `excalidraw_read` to inspect it and `excalidraw_export` to save an SVG.
+                When the user asks to draw a diagram, flowchart, geometry figure, or any visual on a canvas, call `excalidraw_draw` to render shapes on the workspace whiteboard; use `excalidraw_read` to inspect it, `excalidraw_layout` and `excalidraw_add_image` to arrange it, and `excalidraw_export` to save an SVG or PNG.
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:

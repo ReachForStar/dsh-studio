@@ -38,6 +38,18 @@
   color: var(--dsw-alias-state-success-primary);
 }
 
+.drawing {
+  max-width: 12rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--dsw-alias-border-subtle, #c8c8c8);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  height: 1.6rem;
+}
+
 .toolbarActions {
   margin-left: auto;
   display: inline-flex;

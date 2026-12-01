@@ -28,8 +28,12 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     const names = catalog.flatMap(entry => entry.schemas.map(s => s.name)).sort()
     expect(names).toEqual([
       'a2a_peers', 'a2a_send', 'apply_patch', 'ask_user_question', 'bash', 'bash', 'cordis_inspect', 'create_goal',
-      'document_convert', 'document_recalculate', 'document_render', 'edit', 'enter_worktree', 'excalidraw_draw',
-      'excalidraw_export', 'excalidraw_read', 'excalidraw_write', 'exit_plan_mode', 'exit_worktree', 'get_goal',
+      'document_convert', 'document_recalculate', 'document_render', 'edit', 'enter_worktree',
+      'excalidraw_add_image', 'excalidraw_create_drawing', 'excalidraw_delete_drawing', 'excalidraw_draw',
+      'excalidraw_element_create', 'excalidraw_element_delete', 'excalidraw_element_get', 'excalidraw_element_update',
+      'excalidraw_export', 'excalidraw_get_drawing', 'excalidraw_import', 'excalidraw_layout',
+      'excalidraw_list_drawings', 'excalidraw_read', 'excalidraw_screenshot', 'excalidraw_update_drawing',
+      'excalidraw_write', 'exit_plan_mode', 'exit_worktree', 'get_goal',
       'glob', 'grep', 'im_history', 'im_members', 'im_read', 'im_read_file', 'im_read_image', 'im_reply', 'im_send',
       'im_send_file', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents',
       'list_mcp_resource_templates', 'list_mcp_resources', 'list_session', 'list_subagent_models', 'list_workspace',

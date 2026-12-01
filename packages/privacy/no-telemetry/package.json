@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-no-telemetry",
   "description": "Ships DeepSeek Harness with every telemetry and session-log upload path switched off, and strips the identifying headers and request fields the official adapter adds",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

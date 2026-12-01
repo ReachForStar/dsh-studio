@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-client-ui-a2a-status",
   "description": "A2A service status indicator in Web Settings",
-  "version": "0.2.3-alpha.3",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },

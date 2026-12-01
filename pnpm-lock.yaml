@@ -3101,6 +3101,9 @@ importers:
       '@reachforstar/dsh-fs-sftp':
         specifier: workspace:*
         version: link:../../remote/fs-sftp
+      '@reachforstar/dsh-no-telemetry':
+        specifier: workspace:*
+        version: link:../../privacy/no-telemetry
       '@reachforstar/dsh-ssh-local':
         specifier: workspace:*
         version: link:../../remote/ssh-local
@@ -17724,6 +17727,16 @@ importers:
       '@deepseek-ai/dsh-system-prompt':
         specifier: workspace:*
         version: link:../../core/system-prompt
+
+  packages/privacy/no-telemetry:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
 
   packages/ptc-runtime/ptc-runtime:
     devDependencies:

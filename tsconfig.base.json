@@ -196,6 +196,7 @@
       "@deepseek-ai/dsh-api-gateway/client": ["./packages/api/gateway/src/client/index.ts"],
       "@deepseek-ai/dsh-api-gateway/types": ["./packages/api/gateway/src/types.ts"],
       "@reachforstar/dsh-a2a": ["./packages/a2a/a2a/src/index.ts"],
+      "@reachforstar/dsh-no-telemetry": ["./packages/privacy/no-telemetry/src/index.ts"],
       "@reachforstar/dsh-a2a/schema": ["./packages/a2a/a2a/src/schema.ts"],
       "@reachforstar/dsh-a2a/server": ["./packages/a2a/a2a/src/server.ts"],
       "@reachforstar/dsh-a2a-host": ["./packages/a2a/a2a-host/src/index.ts"],

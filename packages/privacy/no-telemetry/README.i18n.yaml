@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/privacy/no-telemetry/README.md
+/:
+  en: 68508e4376148ff3
+  zh: f77d440ea0a03164
+/reachforstar-dsh-no-telemetry:
+  en: 2a1d308d595651bb
+  zh: 2f5b70f8baf2fff7
+/reachforstar-dsh-no-telemetry/summary:
+  en: a873d8af2ce607a9
+  zh: 0ff746a3beb515af
+/reachforstar-dsh-no-telemetry/table-of-contents:
+  en: f6a70a9cdbef0bfd
+  zh: 4b163cd7383da5d3
+/reachforstar-dsh-no-telemetry/use-this-package:
+  en: c29e447abacf4425
+  zh: f74a478685c1bdd2
+/reachforstar-dsh-no-telemetry/configuration:
+  en: 47b19a7711c72e29
+  zh: 1195d830e55f577b
+/reachforstar-dsh-no-telemetry/notes:
+  en: d6a9c781a5f60803
+  zh: 2f1eb755ec664d50
+/reachforstar-dsh-no-telemetry/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/reachforstar-dsh-no-telemetry/model-experience/requests-to-the-official-adapter:
+  en: 113fb0fe09542c5f
+  zh: 1552e8cfd394f3a3
+/reachforstar-dsh-no-telemetry/model-experience/requests-to-the-official-adapter/what-the-model-sees:
+  en: 5013afc2da5c7067
+  zh: 344fdbfde97d0085
+/reachforstar-dsh-no-telemetry/model-experience/requests-to-the-official-adapter/token-effect:
+  en: 95458c57cdaba165
+  zh: 9c1b2ce0991eb148
+/reachforstar-dsh-no-telemetry/model-experience/requests-to-the-official-adapter/kv-cache-effect:
+  en: 5ff1e9354556a438
+  zh: 2331f6e29bff2f9d
+/reachforstar-dsh-no-telemetry/known-limitations-and-deferred-work:
+  en: f86e44c62c5e0e01
+  zh: 91245d383d3d341d
+/reachforstar-dsh-no-telemetry/known-limitations-and-deferred-work/dev-note:
+  en: 2fa9459808638bfa
+  zh: d4372211454bc496

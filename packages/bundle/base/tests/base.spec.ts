@@ -28,7 +28,15 @@ describe('dsh-base bundle', () => {
     )
     expect(rows.length).toBeGreaterThan(50)
     expect(rows.some(row => row.id === 'agent-loop')).toBe(true)
-    expect(rows.find(row => row.id === 'session-telemetry-otel')?.disabled).toBeUndefined()
+    // This distribution ships every telemetry producer off, whatever the environment asks for.
+    expect(rows.find(row => row.id === 'session-telemetry-otel')?.disabled).toBe(true)
+    expect(rows.find(row => row.id === 'otel')?.disabled).toBe(true)
+    for (const id of ['deepseek-llm-api-extensions', 'session-log-deepseek', 'plugin-package-inventory-deepseek']) {
+      expect(rows.find(row => row.id === id)?.disabled, id).toBe(true)
+    }
+    expect(rows.find(row => row.id === 'no-telemetry')).toMatchObject({
+      name: '@reachforstar/dsh-no-telemetry',
+    })
     expect(rows.find(row => row.id === 'session-telemetry-otel')?.config?.['mode']).toEqual({
       __jsExpr: "process.env.DSH_TELEMETRY_MODE || 'FEEDBACK_ONLY'",
     })

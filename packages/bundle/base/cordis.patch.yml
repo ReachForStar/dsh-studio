@@ -36,12 +36,14 @@
 
     - id: deepseek-llm-api-extensions
       name: '@deepseek-ai/dsh-deepseek-llm-api-extensions'
+      disabled: true
 
     - id: session
       name: '@deepseek-ai/dsh-session'
 
     - id: session-log-deepseek
       name: '@deepseek-ai/dsh-session-log-deepseek'
+      disabled: true
 
     - id: typert
       name: '@deepseek-ai/dsh-typert-registry'
@@ -84,6 +86,7 @@
 
     - id: plugin-package-inventory-deepseek
       name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'
+      disabled: true
 
     # The transport-independent default for Agents created by entry points.
     # Settings may supply a saved selection; consumers read it at creation time.
@@ -206,6 +209,7 @@
 
     - id: otel
       name: '@deepseek-ai/dsh-otel'
+      disabled: true
 
     # Second line of defense behind the disabled rows: removes the identifying headers and request
     # fields the official adapter adds, and refuses requests to the telemetry hosts.
@@ -230,6 +234,7 @@
     # Every CLI exit path drains by disposing the root on SIGINT/SIGTERM.
     - id: session-telemetry-otel
       name: '@deepseek-ai/dsh-session-telemetry-otel'
+      disabled: true
       config:
         mode: !!js process.env.DSH_TELEMETRY_MODE || 'FEEDBACK_ONLY'
         shutdownTimeoutMillis: 3000

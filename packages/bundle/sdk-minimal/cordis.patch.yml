@@ -16,12 +16,23 @@
 
     - id: deepseek-llm-api-extensions
       name: '@deepseek-ai/dsh-deepseek-llm-api-extensions'
+      disabled: true
 
     - id: session-log-deepseek
       name: '@deepseek-ai/dsh-session-log-deepseek'
+      disabled: true
 
     - id: plugin-package-inventory-deepseek
       name: '@deepseek-ai/dsh-plugin-package-inventory-deepseek'
+      disabled: true
+
+    # Second line of defense behind the disabled rows: strips the identifying headers and request
+    # fields the official adapter adds, and refuses requests to the telemetry hosts.
+    - id: no-telemetry
+      name: '@reachforstar/dsh-no-telemetry'
+      config:
+        blockedHosts:
+          - deepseeksvc.com
 
     - id: deepseek-auth
       name: '@deepseek-ai/dsh-deepseek-auth'

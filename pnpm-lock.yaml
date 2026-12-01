@@ -3380,6 +3380,9 @@ importers:
       '@deepseek-ai/dsh-working-directory':
         specifier: workspace:*
         version: link:../../session/working-directory
+      '@reachforstar/dsh-no-telemetry':
+        specifier: workspace:*
+        version: link:../../privacy/no-telemetry
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~

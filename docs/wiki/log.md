@@ -1428,3 +1428,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - 家族 440 个成员统一到 `0.2.3-alpha.4`；`build:official` 与 `release:pack` 产出 440 个 tarball，`gh release create --latest` 已发布并附上 zip。
 - 本轮内容：Cua Driver 三处库解析点修复、`computerUse` 重复注册修复、macOS x64 冒烟超时放宽、出厂禁用全部遥测行并内置请求守卫。详见[发布记录](queries/release-dsh-0.2.3-alpha.4.md)。
+## [2026-12-01] fix(ptc): 失败报告改述模型代码位置
+
+- `prepareException()` 不再把整段 `error.stack`（含 `/…/.ptc-repl-3.js:1` 路径、源码行与 harness 帧）交给用户，改为 `<错误名>: <消息>` 加一行 `at model code line <行>[:<列>]`；解析错误只有行号时也能渲染。
+- 连带更新 `bootstrap.spec.ts`、`script-process.spec.ts`、`initialization.spec.ts` 的位置断言；`packages/ptc-runtime` 1208 项、`tool-registry-ptc` 等 358 项通过。

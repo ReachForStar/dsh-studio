@@ -471,7 +471,7 @@ describe('prepareException', () => {
     const error = new Error('boom')
     error.stack = [
       'TypeError: boom',
-      '    at run (file:///repo/packages/ptc-runtime/ptc-runtime-node/.ptc-repl-7.js:4:28)',
+      '    at run (file:///repo/.ptc-repl-7.js:4:28)',
       '    at async Promise.all (index 0)',
       '    at Evaluator.evaluate (file:///repo/packages/ptc-runtime/ptc-runtime-node/lib/index.js:12:34)',
     ].join('\n')

@@ -482,6 +482,16 @@ export class SftpFileSystem extends FileSystem {
     })
   }
 
+  /**
+   * Fence the binary write by the per-call policy, then delegate to the
+   * inherited atomic write. See {@link checkedTarget}.
+   * @param target - the resolved target to write.
+   * @param content - the complete new file bytes.
+   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param signal - aborts before atomic publication takes effect.
+   * @param sandboxPolicy - the per-call mode and workspace root; omit to use the deployment fallback.
+   * @returns the binary write outcome from the inherited backend.
+   */
   override async writeBytes(
     target: FsTarget,
     content: Uint8Array,

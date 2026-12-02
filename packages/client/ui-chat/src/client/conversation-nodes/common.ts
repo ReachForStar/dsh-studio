@@ -1,5 +1,5 @@
 import type {
-  ConversationLocation, ConversationNodeContext,
+  ConversationLocation, ConversationMatch, ConversationNodeContext, DispatchProgress,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {
   ChatNode, ChatNodeDataMap, ChatNodeKind,
@@ -80,4 +80,16 @@ export function chatNode<Kind extends ChatNodeKind>(
  */
 export function coordinate(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
+}
+
+/**
+ * Read the Xingchen dispatch progress one Match carries.
+ * @param match - the event Match a node definition is folding.
+ * @returns the dispatch progress carried by the event.
+ * @throws when the Match is not a dispatch progress event.
+ */
+export function dispatchProgress(match: ConversationMatch): DispatchProgress {
+  if (match.event.type !== 'xingchen/dispatch-progress') throw new Error('progress update requires xingchen/dispatch-progress')
+  const data = match.event.data
+  return { ...data.state === undefined ? {} : { state: data.state }, text: data.text }
 }

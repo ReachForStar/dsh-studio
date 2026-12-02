@@ -1205,19 +1205,21 @@ function UntrackedTree({ files, onOpen, onStage, onDelete, t, busy }: UntrackedT
   const shownSet = useMemo(() => new Set(shown.map(f => f.path)), [shown])
   const filesIn = (directory: string): string[] =>
     files.filter(f => dirname(f.path).startsWith(directory)).map(f => f.path)
+  // Root files and directory members share one row layout.
+  const row = (f: GitFile) => (
+    <FileRow
+      key={f.path}
+      file={f}
+      onOpen={() => { onOpen(f, true) }}
+      onStage={() => { onStage([f.path]) }}
+      onDelete={() => { onDelete([f.path]) }}
+      t={t}
+      busy={busy}
+    />
+  )
   return (
     <div className={css.untrackedTree}>
-      {rootFiles.map(f => (
-        <FileRow
-          key={f.path}
-          file={f}
-          onOpen={() => { onOpen(f, true) }}
-          onStage={() => { onStage([f.path]) }}
-          onDelete={() => { onDelete([f.path]) }}
-          t={t}
-          busy={busy}
-        />
-      ))}
+      {rootFiles.map(f => row(f))}
       {tree.map(node => (
         <div key={node.dir}>
           <div
@@ -1239,14 +1241,7 @@ function UntrackedTree({ files, onOpen, onStage, onDelete, t, busy }: UntrackedT
             .filter(f => dirname(f.path).startsWith(node.dir) && shownSet.has(f.path))
             .map(f => (
               <div key={f.path} className={css.treeFileIndent}>
-                <FileRow
-                  file={f}
-                  onOpen={() => { onOpen(f, true) }}
-                  onStage={() => { onStage([f.path]) }}
-                  onDelete={() => { onDelete([f.path]) }}
-                  t={t}
-                  busy={busy}
-                />
+                {row(f)}
               </div>
             ))}
           {node.subdirs.map(sub => (

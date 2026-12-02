@@ -1,7 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {
   CommandNode, CompactionSummaryNode, ConversationMatch, ConversationNodeContext, ConversationNodeDefinition,
-  DispatchProgress,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { CompactionCheckpointSource } from '@deepseek-ai/dsh-compaction/checkpoint'
 import type {} from '@deepseek-ai/dsh-compaction/types'
@@ -9,7 +8,7 @@ import type {} from '@deepseek-ai/dsh-commands/types'
 import { isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session/surface'
 import type {} from '@reachforstar/dsh-xingchen/client'
 import type { ManualCompactionChatData } from '../contract/chat-nodes.ts'
-import { chatNode } from './common.ts'
+import { chatNode, dispatchProgress } from './common.ts'
 
 declare module '../contract/chat-nodes.ts' {
   interface ChatNodeDataMap {
@@ -124,12 +123,6 @@ function compactSummary(match: ConversationMatch | undefined, checkpoint: Conver
   }
 }
 
-function progressOf(match: ConversationMatch): DispatchProgress {
-  if (match.event.type !== 'xingchen/dispatch-progress') throw new Error('progress update requires xingchen/dispatch-progress')
-  const data = match.event.data
-  return { ...data.state === undefined ? {} : { state: data.state }, text: data.text }
-}
-
 function fallbackState(context: ConversationNodeContext<CommandState>): CommandState | undefined {
   const done = context.matches.find(match => match.event.type === 'command/done')
   const checkpoint = context.matches.find(match => compactSource(match.event) !== undefined)
@@ -203,7 +196,7 @@ export const commandDefinition: ConversationNodeDefinition<CommandState> = {
       return { ...context.state, command: commandFromDone(match, context.state.command) }
     }
     if (match.event.type === 'xingchen/dispatch-progress') {
-      return { ...context.state, command: { ...context.state.command, liveProgress: progressOf(match) } }
+      return { ...context.state, command: { ...context.state.command, liveProgress: dispatchProgress(match) } }
     }
     return updateCompactionState(context.state, match)
   },

@@ -49,10 +49,14 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { GitCwdResolver } from './git-service.ts'
 import { normalizeSlashes } from './git-service.ts'
+import { awaitChildOutput } from './child-process.ts'
+import { readJsonObject, respondError, writeJson } from './panel-http.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { BlockAssembler, createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { listLlmModels, llmRouteCandidates, type LlmRoute } from '@deepseek-ai/dsh-llm/route'
 
+/** Per-stream output cap of one spawned TeX command. */
+const MAX_COMMAND_OUTPUT_BYTES = 8 * 1024 * 1024
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 const MAX_PDF_BYTES = 20 * 1024 * 1024
 const MAX_FONT_BYTES = 20 * 1024 * 1024
@@ -89,43 +93,13 @@ export function runCommand(
   timeoutMs: number,
 ): Promise<{ stdout: string; code: number }> {
   const shell = /\.(bat|cmd)$/i.test(command)
-  return new Promise((resolveRun, rejectRun) => {
-    const child = spawn(command, [...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'], ...(shell ? { shell: true } : {}) })
-    let stdout = ''
-    let stderr = ''
-    let settled = false
-    const fail = (error: Error): void => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      rejectRun(error)
-    }
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL')
-      fail(new Error(`${command} timed out after ${timeoutMs} ms`))
-    }, timeoutMs)
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8')
-      if (stdout.length > 8 * 1024 * 1024) {
-        child.kill('SIGKILL')
-        fail(new Error(`${command} output too large`))
-      }
-    })
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8')
-      if (stderr.length > 8 * 1024 * 1024) {
-        child.kill('SIGKILL')
-        fail(new Error(`${command} output too large`))
-      }
-    })
-    child.on('error', (error) => { fail(error) })
-    child.on('close', (code) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      resolveRun({ stdout: `${stdout}\n${stderr}`, code: code ?? -1 })
-    })
-  })
+  const child = spawn(command, [...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'], ...(shell ? { shell: true } : {}) })
+  return awaitChildOutput(child, {
+    timeoutMs,
+    maxBuffer: MAX_COMMAND_OUTPUT_BYTES,
+    timeoutMessage: ms => `${command} timed out after ${ms} ms`,
+    overflowMessage: () => `${command} output too large`,
+  }).then(({ stdout, stderr, code }) => ({ stdout: `${stdout}\n${stderr}`, code }))
 }
 
 /**
@@ -230,12 +204,6 @@ export async function bibtex(): Promise<string> {
 // request plumbing
 // ---------------------------------------------------------------------------
 
-function json(res: ServerResponse, status: number, body: unknown): void {
-  const payload = JSON.stringify(body)
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
-  res.end(payload)
-}
-
 /**
  * Read a request body as a JSON object.
  * @param req - the incoming request.
@@ -243,25 +211,7 @@ function json(res: ServerResponse, status: number, body: unknown): void {
  * @throws when the body is not a JSON object.
  */
 export function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
-  return new Promise((resolveBody, reject) => {
-    const chunks: Buffer[] = []
-    req.on('data', (chunk: Buffer) => { chunks.push(chunk) })
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks).toString('utf8')
-      if (raw.length === 0) { resolveBody({}); return }
-      try {
-        const value = JSON.parse(raw) as unknown
-        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-          reject(new Error('latex panel: JSON body must be an object'))
-          return
-        }
-        resolveBody(value as Record<string, unknown>)
-      } catch (error) {
-        reject(new Error(`latex panel: invalid JSON body: ${String(error)}`))
-      }
-    })
-    req.on('error', reject)
-  })
+  return readJsonObject(req, 'latex panel')
 }
 
 /**
@@ -1093,7 +1043,7 @@ export async function handleLatexRequest(
     if (method === 'POST' && path === '/latex/projects') {
       const body = await readJson(req)
       const workspace = resolveCwd(bodyString(body, 'cwd'))
-      json(res, 200, { projects: await findProjects(workspace) })
+      writeJson(res, 200, { projects: await findProjects(workspace) })
       return
     }
 
@@ -1101,7 +1051,7 @@ export async function handleLatexRequest(
       const body = await readJson(req)
       const workspace = resolveCwd(bodyString(body, 'cwd'))
       const projectDir = resolveProjectDir(workspace, bodyOptionalString(body, 'dir') ?? '.')
-      json(res, 200, { files: await listProjectFiles(projectDir) })
+      writeJson(res, 200, { files: await listProjectFiles(projectDir) })
       return
     }
 
@@ -1112,7 +1062,7 @@ export async function handleLatexRequest(
       const abs = resolveProjectPath(projectDir, bodyString(body, 'path'))
       const buffer = await readFile(abs)
       if (buffer.length > MAX_FILE_BYTES) throw new Error('latex panel: file too large to edit')
-      json(res, 200, { content: buffer.toString('utf8') })
+      writeJson(res, 200, { content: buffer.toString('utf8') })
       return
     }
 
@@ -1125,7 +1075,7 @@ export async function handleLatexRequest(
       if (content.length > MAX_FILE_BYTES) throw new Error('latex panel: file too large to save')
       await mkdir(dirname(abs), { recursive: true })
       await writeFile(abs, content, 'utf8')
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1135,7 +1085,7 @@ export async function handleLatexRequest(
       const projectDir = resolveProjectDir(workspace, bodyOptionalString(body, 'dir') ?? '.')
       const main = bodyString(body, 'main')
       if (!main.toLowerCase().endsWith('.tex')) throw new Error('latex panel: main must be a .tex file')
-      json(res, 200, await compileProject(projectDir, main, workspace))
+      writeJson(res, 200, await compileProject(projectDir, main, workspace))
       return
     }
 
@@ -1147,7 +1097,7 @@ export async function handleLatexRequest(
       const projectDir = resolveProjectDir(workspace, dir)
       const cached = pdfCache.get(cacheKey(projectDir, main))
       if (cached === undefined) {
-        json(res, 404, { error: 'latex panel: no compiled PDF yet' })
+        writeJson(res, 404, { error: 'latex panel: no compiled PDF yet' })
         return
       }
       res.writeHead(200, { 'content-type': 'application/pdf', 'cache-control': 'no-store' })
@@ -1183,7 +1133,7 @@ export async function handleLatexRequest(
           }
         }
       }
-      json(res, 200, { ok: true, removed })
+      writeJson(res, 200, { ok: true, removed })
       return
     }
 
@@ -1204,7 +1154,7 @@ export async function handleLatexRequest(
           projectFonts = []
         }
         const engine = await xelatexIfInstalled()
-        json(res, 200, {
+        writeJson(res, 200, {
           fonts: projectFonts,
           packages: {
             ctex: await probePackage(engine, 'ctex.sty'),
@@ -1231,7 +1181,7 @@ export async function handleLatexRequest(
         const fontsDir = join(projectDir, 'fonts')
         await mkdir(fontsDir, { recursive: true })
         await writeFile(join(fontsDir, name), buffer)
-        json(res, 200, { ok: true, path: `fonts/${name}` })
+        writeJson(res, 200, { ok: true, path: `fonts/${name}` })
         return
       }
       if (op === 'install-package') {
@@ -1242,7 +1192,7 @@ export async function handleLatexRequest(
         const tool = await tlmgr()
         const out = await runCommand(tool, ['install', name], dirname(tool), 300_000)
         if (out.code !== 0) throw new Error(`tlmgr install ${name} failed: ${out.stdout.slice(-1000)}`)
-        json(res, 200, { ok: true, log: out.stdout.slice(-1000) })
+        writeJson(res, 200, { ok: true, log: out.stdout.slice(-1000) })
         return
       }
       throw new Error('latex panel: fonts op must be list, install, or install-package')
@@ -1294,22 +1244,17 @@ export async function handleLatexRequest(
       const body = await readJson(req)
       const controller = activeWritings.get(bodyString(body, 'token'))
       if (controller !== undefined) controller.abort()
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
     if (method === 'GET' && path === '/latex/models') {
-      json(res, 200, { models: await listLlmModels(ctx) })
+      writeJson(res, 200, { models: await listLlmModels(ctx) })
       return
     }
 
-    json(res, 404, { error: `latex panel: unknown route ${method} ${path}` })
+    writeJson(res, 404, { error: `latex panel: unknown route ${method} ${path}` })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    if (!res.headersSent) {
-      json(res, 500, { error: message })
-    } else if (!res.writableEnded) {
-      res.end()
-    }
+    respondError(res, error)
   }
 }

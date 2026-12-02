@@ -21,15 +21,7 @@ import { dirname } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { listDrawings, normalizeDrawingId, sanitizeScene, sceneTarget } from '@reachforstar/dsh-tool-excalidraw'
 import { normalizeSlashes, type GitCwdResolver } from './git-service.ts'
-
-/**
- * Write a JSON response with the given status code.
- */
-function json(res: ServerResponse, status: number, body: unknown): void {
-  const payload = JSON.stringify(body)
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
-  res.end(payload)
-}
+import { writeJson } from './panel-http.ts'
 
 /** Read the JSON request body (small payloads only). */
 function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -110,17 +102,17 @@ export async function handleExcalidrawRequest(
       try {
         text = await readFile(scenePath, 'utf8')
       } catch {
-        json(res, 404, { error: 'excalidraw: no scene yet' })
+        writeJson(res, 404, { error: 'excalidraw: no scene yet' })
         return
       }
       let scene: unknown
       try {
         scene = JSON.parse(text)
       } catch {
-        json(res, 500, { error: 'excalidraw: corrupted scene file' })
+        writeJson(res, 500, { error: 'excalidraw: corrupted scene file' })
         return
       }
-      json(res, 200, sanitizeScene(scene))
+      writeJson(res, 200, sanitizeScene(scene))
       return
     }
 
@@ -129,7 +121,7 @@ export async function handleExcalidrawRequest(
       const body = await readJson(req)
       const resolved = workspaceOf(resolveCwd, body)
       const listed = await listDrawings(resolved)
-      json(res, 200, {
+      writeJson(res, 200, {
         default: listed.drawings.some(entry => entry.id === 'default'),
         drawings: listed.drawings.map(entry => ({ id: entry.id, elementCount: entry.elementCount })),
       })
@@ -142,7 +134,7 @@ export async function handleExcalidrawRequest(
       const resolved = workspaceOf(resolveCwd, body)
       const scene = body['scene']
       if (typeof scene !== 'string') {
-        json(res, 400, { error: 'excalidraw: scene must be a JSON string' })
+        writeJson(res, 400, { error: 'excalidraw: scene must be a JSON string' })
         return
       }
       // Validate it parses before persisting.
@@ -150,19 +142,19 @@ export async function handleExcalidrawRequest(
       try {
         normalized = JSON.stringify(sanitizeScene(JSON.parse(scene)))
       } catch {
-        json(res, 400, { error: 'excalidraw: scene is not valid JSON' })
+        writeJson(res, 400, { error: 'excalidraw: scene is not valid JSON' })
         return
       }
       const scenePath = sceneTarget(resolved, drawingOf(body)).scenePath
       await mkdir(dirname(scenePath), { recursive: true })
       await writeFile(scenePath, normalized, 'utf8')
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
-    json(res, 404, { error: `excalidraw: unknown route ${method} ${path}` })
+    writeJson(res, 404, { error: `excalidraw: unknown route ${method} ${path}` })
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    json(res, error instanceof BadRequestError ? 400 : 500, { error: message })
+    writeJson(res, error instanceof BadRequestError ? 400 : 500, { error: message })
   }
 }

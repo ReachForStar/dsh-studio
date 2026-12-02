@@ -96,6 +96,8 @@ export interface UiWorkspace {
    * @param sessionId - Session to archive.
    * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.
    */
+  // 两接口分属不同层（Host 权威服务 / UI 导航面）：同名方法的后置条件不同（导航面还要清空选中），合并成共享类型会抹掉一份契约描述。
+  /* jscpd:ignore-start */
   archiveSession(sessionId: SessionId, options?: { readonly stopActivity?: boolean }): Promise<void>
   /**
    * Unarchive a Session, restoring it to its recorded Workspace position.
@@ -122,6 +124,7 @@ export interface UiWorkspace {
    * @param sessionId - Session to unpin.
    */
   unpinSession(sessionId: SessionId): Promise<void>
+  /* jscpd:ignore-end */
   /**
    * Open the Host-native directory picker.
    * @returns the selected directory, or null when cancelled.

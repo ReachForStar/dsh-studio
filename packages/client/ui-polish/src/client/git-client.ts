@@ -2,6 +2,8 @@
 // Carries the current workspace path (or a discovered repository path) as the
 // `cwd` parameter, so switching workspaces switches the repository set.
 
+import { panelGet, panelPost, panelStreamBody, panelUrl, readTextStream } from './panel-fetch.ts'
+
 /** One working-tree file from `/git/status`. */
 export interface GitFile {
   status: string
@@ -94,9 +96,7 @@ export interface GitStashEntry {
  * @returns the URL with the query string attached.
  */
 export function gitUrl(path: string, cwd: string, params?: Record<string, string>): string {
-  const search = new URLSearchParams({ cwd })
-  for (const [key, value] of Object.entries(params ?? {})) search.set(key, value)
-  return `${path}?${search.toString()}`
+  return panelUrl(path, cwd, params)
 }
 
 /** GET with query params (cwd always present).
@@ -107,12 +107,7 @@ export function gitUrl(path: string, cwd: string, params?: Record<string, string
  * @throws {Error} when the response is not ok, with the body `error` message when present.
  */
 export async function gitGet<T>(path: string, cwd: string, params?: Record<string, string>): Promise<T> {
-  const response = await fetch(gitUrl(path, cwd, params))
-  const payload = await response.json().catch(() => ({})) as Record<string, unknown>
-  if (!response.ok) {
-    throw new Error(typeof payload.error === 'string' ? payload.error : `git panel: HTTP ${response.status}`)
-  }
-  return payload as unknown as T
+  return panelGet<T>(gitUrl(path, cwd, params), 'git panel')
 }
 
 /** POST a JSON body (cwd merged).
@@ -122,16 +117,11 @@ export async function gitGet<T>(path: string, cwd: string, params?: Record<strin
  * @returns the parsed JSON payload.
  */
 export async function gitPost<T>(path: string, cwd: string, body: Record<string, unknown> = {}): Promise<T> {
-  const response = await fetch(path, {
+  return panelPost<T>(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...body, cwd }),
-  })
-  const payload = await response.json().catch(() => ({})) as Record<string, unknown>
-  if (!response.ok) {
-    throw new Error(typeof payload.error === 'string' ? payload.error : `git panel: HTTP ${response.status}`)
-  }
-  return payload as unknown as T
+  }, 'git panel')
 }
 
 /**
@@ -156,37 +146,11 @@ export async function gitGenerate(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ cwd, token, ...(model !== undefined ? { model } : {}) }),
   })
-  if (!response.ok || response.body === null) {
-    const payload = await response.json().catch(() => ({})) as Record<string, unknown>
-    throw new Error(typeof payload.error === 'string' ? payload.error : `git panel: HTTP ${response.status}`)
-  }
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let collected = ''
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let newline: number
-    while ((newline = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, newline)
-      buffer = buffer.slice(newline + 1)
-      if (line.length === 0) continue
-      const event = JSON.parse(line) as { t: string; x?: string; m?: string; e?: string }
-      if (event.t === 'text' && typeof event.x === 'string') {
-        collected += event.x
-        onText(event.x)
-      } else if (event.t === 'done') {
-        return event.m ?? collected
-      } else if (event.t === 'stop') {
-        return collected
-      } else if (event.t === 'err') {
-        throw new Error(event.e ?? 'git panel: generation failed')
-      }
-    }
-  }
-  throw new Error('git panel: generation stream closed without a result')
+  const body = await panelStreamBody(response, 'git panel')
+  return readTextStream(body, {
+    err: 'git panel: generation failed',
+    closed: 'git panel: generation stream closed without a result',
+  }, onText)
 }
 
 /** The fetch surface used by the panel (kept as one object for test seams). */

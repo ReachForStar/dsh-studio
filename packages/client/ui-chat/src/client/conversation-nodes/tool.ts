@@ -1,6 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {
-  ConversationMatch, ConversationNodeContext, ConversationNodeDefinition, DispatchProgress, PreparingToolCall,
+  ConversationMatch, ConversationNodeContext, ConversationNodeDefinition, PreparingToolCall,
   StartedToolCall, ToolCallBlock, ToolResultNode,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/surface'
@@ -8,7 +8,7 @@ import type {} from '@deepseek-ai/dsh-tool-registry-ptc/client'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
 import type {} from '@reachforstar/dsh-xingchen/client'
 import type { ChatNode, ToolChatData } from '../contract/chat-nodes.ts'
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode, contextLocation } from './common.ts'
+import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode, contextLocation, dispatchProgress } from './common.ts'
 
 declare module '../contract/chat-nodes.ts' {
   interface ChatNodeDataMap {
@@ -54,12 +54,6 @@ interface ProjectedBlockCache {
 }
 
 const projectedBlocks = new WeakMap<ToolCallBlock, ProjectedBlockCache>()
-
-function progressOf(match: ConversationMatch): DispatchProgress {
-  if (match.event.type !== 'xingchen/dispatch-progress') throw new Error('progress update requires xingchen/dispatch-progress')
-  const data = match.event.data
-  return { ...data.state === undefined ? {} : { state: data.state }, text: data.text }
-}
 
 function jsonArguments(value: unknown): string {
   return JSON.stringify(value)
@@ -360,7 +354,7 @@ export const toolDefinition: ConversationNodeDefinition<ToolState> = {
     if (match.event.type === 'xingchen/dispatch-progress') {
       const running = context.state.root !== undefined && !('kind' in context.state.root) ? context.state.root : undefined
       if (running === undefined) return context.state
-      return { ...context.state, root: { ...running, liveProgress: progressOf(match) } }
+      return { ...context.state, root: { ...running, liveProgress: dispatchProgress(match) } }
     }
     return updateDispatch(context.state, match)
   },

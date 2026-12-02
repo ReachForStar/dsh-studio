@@ -1451,4 +1451,5 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - CI：`c100b335` 的 `Node Addon System` 运行失败，原因是 `darwin-arm64` 作业在 15 分钟内未分配到任何步骤（`steps=0`，15:08 创建、15:23 取消），其余四个矩阵作业全部成功；改动不涉及 `native/`，属 macOS runner 调度，不是代码问题。
 - 持久化历史：`verify-persistence-changes` 报三处分叉——`JsonlHeaderLine`（初始 → `2026-10-03-session-format-v5` / `2026-11-20-side-session-origin`）、`SessionHeader`（`2026-09-16-session-format-v4` → v5 / side）、`event:agent/inbox/spliced`（`2026-11-19-cua-input-notices` → `2026-10-28-im-message-source` / `2026-11-23-retain-removed-fork-events`）。修法需改写已提交确认记录的链序或新增相邻确认记录，须格式所有者定夺。
-- 本机 SOCKS5 出口中断，3 个本地提交（`05c270ca87`、`2aafd43a6c`、`1d30418c0e`）暂未推送，网络恢复后需推送并重跑 CI。
+- 网络恢复后经 `http://127.0.0.1:7890` 推送 `master` 至 `2d4cd76428`；新触发的 `Node Addon System` 运行（46776581298）五个矩阵作业全部成功，此前 `c100b335` 的失败确认为 macOS runner 调度，非代码问题。
+- 重复度回到合并前基线 87 处：工具包内重复由 `elementSkeleton`（元素骨架）、`cardOf`（工具卡片）、`drawingResultFields`（结果字段）消除，本次不再新增克隆。

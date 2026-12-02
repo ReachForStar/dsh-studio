@@ -27,6 +27,8 @@ export class PaperRequestError extends Error {
  * @returns the complete body.
  * @throws {PaperRequestError} when the body exceeds the cap.
  */
+// 这段与 ui-polish 的同名实现只差错误类型与文案，而两包互不依赖：收成一份要新增跨包依赖边，故留作债务。
+/* jscpd:ignore-start */
 export function readBody(req: IncomingMessage, cap: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = []
@@ -44,6 +46,7 @@ export function readBody(req: IncomingMessage, cap: number): Promise<Buffer> {
     req.on('error', reject)
   })
 }
+/* jscpd:ignore-end */
 
 /**
  * Answer with one JSON body and no caching.

@@ -231,41 +231,38 @@ export function textFace(
       if (mode === 'text-pages') loadPage(tabId, file, 1, signal, observedVersion)
       else loadAll(tabId, file, signal, observedVersion)
     }
-    const save = (
-      tabId: TabId, file: SessionFile, text: string, expectedVersion: string | undefined, signal: AbortSignal,
+    /**
+     * Report one complete write's outcome: the store's writing state, then the
+     * settled result unless the tab's read generation moved on or the record
+     * ended. The write defines the file's current version: later pages of the
+     * old one would restart the walk, so the held pages match the new content.
+     */
+    const writeThrough = (
+      tabId: TabId, signal: AbortSignal, commit: (signal: AbortSignal) => ReturnType<WriteWorkspaceFile>,
     ): void => {
       if (signal.aborted) return
       const reads = readsOf(tabId, signal)
       const { generation } = reads
       actions.writing(tabId)
-      void write(file, text, expectedVersion, signal).then((result) => {
+      void commit(signal).then((result) => {
         if (signal.aborted || reads.generation !== generation) return
         if (!result.ok) {
           actions.writeFailed(tabId, result.error)
           return
         }
-        // The write defines the file's current version: later pages of the old
-        // one would restart the walk, so the held pages match the new content.
         reads.version = result.value.version
         actions.written(tabId, result.value.version)
       })
     }
+    const save = (
+      tabId: TabId, file: SessionFile, text: string, expectedVersion: string | undefined, signal: AbortSignal,
+    ): void => {
+      writeThrough(tabId, signal, lifetime => write(file, text, expectedVersion, lifetime))
+    }
     const saveBytes = (
       tabId: TabId, file: SessionFile, data: Uint8Array, expectedVersion: string | undefined, signal: AbortSignal,
     ): void => {
-      if (signal.aborted) return
-      const reads = readsOf(tabId, signal)
-      const { generation } = reads
-      actions.writing(tabId)
-      void writeBytes(file, data, expectedVersion, signal).then((result) => {
-        if (signal.aborted || reads.generation !== generation) return
-        if (!result.ok) {
-          actions.writeFailed(tabId, result.error)
-          return
-        }
-        reads.version = result.value.version
-        actions.written(tabId, result.value.version)
-      })
+      writeThrough(tabId, signal, lifetime => writeBytes(file, data, expectedVersion, lifetime))
     }
     return {
       addResource: (tabId, address, signal) => {

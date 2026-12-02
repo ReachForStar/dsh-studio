@@ -15,6 +15,8 @@ const CSS_SCALE = 96 / 72
 /** Largest raster area one page may allocate, in device pixels. */
 const MAX_RASTER_AREA = 16_777_216
 
+// 渲染流程与 ui-sidebar-documentpreview 的同源实现必须各持一份：跨包源码共享被客户端 bundle 纯性门禁拒绝。
+/* jscpd:ignore-start */
 /**
  * Render one page into an exclusively owned canvas. Cancellation cannot write
  * dimensions after a delayed getPage; active render tasks are cancelled and
@@ -80,3 +82,4 @@ export async function renderPdfPage(
     page.cleanup()
   }
 }
+/* jscpd:ignore-end */

@@ -64,7 +64,9 @@ function start(options: {
   return {
     ...rendered, document, dispose, onCreate, onRemove, ask,
     failed: (error: unknown) => { state.failed?.(error) },
-    ready: async () => { await waitFor(() => { expect(screen.getAllByRole('img').length).toBeGreaterThan(0) }) },
+    // Each page commits its canvas in its own render pass, so "ready" waits for all of them.
+    // Waiting for the first one only would let a later page land after the caller asserted a count.
+    ready: async () => { await waitFor(() => { expect(screen.getAllByRole('img')).toHaveLength(document.numPages) }) },
   }
 }
 

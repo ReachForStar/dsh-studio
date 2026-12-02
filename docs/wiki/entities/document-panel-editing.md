@@ -3,7 +3,7 @@ title: 文档面板的编辑与保存（workspaceFiles.write）
 type: entity
 tags: [客户端, 文件面板, 写接口, 版本守卫]
 created: 2026-09-17
-updated: 2026-09-18
+updated: 2026-12-02
 sources: []
 status: active
 ---
@@ -55,6 +55,7 @@ office 文档是 zip，因此写入链路是独立的一条：
 - `office/docx.ts`：解析 `word/document.xml` 为段落文本，返回的 `rebuild` 闭包持有全部部件，因此写回不会丢掉读取器不认识的内容。
 - `office/pptx.ts`：按编号顺序解析 `ppt/slides/slideN.xml`，每张幻灯片一组文本叶子。
 - `src/client/{docx,pptx}/`：注册为 `bytes-complete` 内置渲染器；编辑为**文本级**，版式/表格/图片/新增形状不在范围。
+- 两种 office 正文共用 `office/OfficeDraftBody.tsx`：格式只提供解析结果、`blocks`/`draft` 适配与 `changed` 谓词，编辑态、dirty 与保存屏障共用一份；image 与 video 的预挂载状态共用 `media-preview.tsx`。取舍见[文档预览族的重复度收敛](../queries/doc-preview-duplication-convergence.md)。
 - 视频渲染器（`src/client/video/`）：`<video controls preload="metadata" playsinline>`，mp4/m4v/webm/ogv/mov。
 
 ### 构建期序言守卫（2026-09-18）

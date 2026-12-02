@@ -7,6 +7,7 @@ import type { PropsLocale, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/c
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { LoadingIndicator } from '../LoadingIndicator.tsx'
+import { mediaPreview } from '../media-preview.tsx'
 import { hostFileOf } from '../rpc.ts'
 import { ZoomViewport, zoomSurfaceClass } from '../zoom/ZoomViewport.tsx'
 import { DEFAULT_ZOOM, type ZoomInjected, type ZoomStore } from '../zoom/store.ts'
@@ -92,13 +93,9 @@ export function ImageBody(props: ImageBodyProps): ReactNode {
     }
   }, [data, mediaType, path])
 
-  if (data === undefined || mediaType === undefined) {
-    return <p className={css.status} role="alert">{t('unsupported')}</p>
-  }
-  if (source?.data !== data || source.mediaType !== mediaType) {
-    return <LoadingIndicator label={t('loading')} />
-  }
-  if (source.kind === 'failed') return <p className={css.status} role="alert">{t('failed')}</p>
+  const preview = mediaPreview({ data, mediaType, source, t, className: css.status })
+  if (preview.kind === 'notice') return preview.node
+  const { url, file, mediaType: shownType } = preview.source
   const { name } = pathPartsOf(path)
   const labels: ZoomLabels = {
     controls: t('zoomControls'), menu: t('zoomMenu'), out: t('zoomOut'), into: t('zoomIn'),
@@ -106,12 +103,12 @@ export function ImageBody(props: ImageBodyProps): ReactNode {
   }
   return <LoadedImage
     fileDrag={props.fileDrag}
-    contextMenuProps={getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url: source.url, mediaType } })}
+    contextMenuProps={getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url, mediaType: shownType } })}
     resourceAddress={resourceAddress}
-    key={source.url}
-    url={source.url}
+    key={url}
+    url={url}
     name={name}
-    file={source.file}
+    file={file}
     preference={preference}
     onPreference={setPreference}
     labels={labels}

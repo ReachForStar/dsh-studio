@@ -1,4 +1,6 @@
 /** Build-owned, same-version PDF.js resources; all binary assets are decoded locally. */
+// 客户端 bundle 纯性门禁（packages/client/tsdown.client.ts）禁止跨插件值导入，本包必须内联自己的一份 PDF.js 资源。
+/* jscpd:ignore-start */
 import workerSource from 'pdfjs-dist/build/pdf.worker.min.mjs?raw'
 
 export { workerSource }
@@ -37,3 +39,4 @@ export function createPdfBinaryDataFactory(assets: PdfAssetMap = __DSH_PDFJS_ASS
     }
   }
 }
+/* jscpd:ignore-end */

@@ -11,6 +11,9 @@
     "directory": "packages/api/gateway"
   },
   "type": "module",
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "exports": {

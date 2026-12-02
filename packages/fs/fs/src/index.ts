@@ -47,9 +47,11 @@ export {
   detectLineEndings,
   isBinarySample,
   normalizeLineEndings,
+  normalizeLiteralEdit,
   restoreLineEndings,
 } from './text.ts'
-export type { LineEndings } from './text.ts'
+export type { LineEndings, LiteralEditStrings } from './text.ts'
+export { fenceWritableTarget } from './sandbox-fence.ts'
 export type {
   FsDeleteOutcome,
   FsMoveOutcome,

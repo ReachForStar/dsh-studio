@@ -10,9 +10,12 @@ import { createReadStream, realpath as realpathCallback } from 'node:fs'
 import { chmod, link, lstat, mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
 import type { BigIntStats, Dirent, Stats } from 'node:fs'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
-import { TextDecoder, promisify } from 'node:util'
+import { promisify } from 'node:util'
 import { homedir } from 'node:os'
-import { FsError, type FsRemoveOutcome, type FsTargetKey, type FsVersion, fsErrorFromErrno } from '@deepseek-ai/dsh-fs'
+import {
+  FsError, createUtf8StreamDecoder, decodeUtf8, decodeUtf8Stream, normalizeLiteralEdit,
+  type FsRemoveOutcome, type FsTargetKey, type FsVersion, fsErrorFromErrno,
+} from '@deepseek-ai/dsh-fs'
 import { copyFileDaclWin32, replaceFileWin32 } from './win32.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -385,35 +388,6 @@ export async function listDirectory(target: LocalTarget, signal?: AbortSignal): 
 
 // --- Reading ---
 
-function notTextError(verb: 'read' | 'edit', displayPath: string): FsError {
-  return new FsError(`cannot ${verb} "${displayPath}": invalid UTF-8 text`, 'FS_NOT_TEXT')
-}
-
-function decodeUtf8(buffer: Uint8Array, verb: 'read' | 'edit', displayPath: string): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(buffer)
-  } catch (error: unknown) {
-    /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes; any other throw is an unreachable runtime fault. */
-    if (!(error instanceof TypeError)) throw error
-    throw notTextError(verb, displayPath)
-  }
-}
-
-function decodeUtf8Stream(
-  decoder: TextDecoder,
-  chunk: Uint8Array | undefined,
-  verb: 'read' | 'edit',
-  displayPath: string,
-): string {
-  try {
-    return chunk ? decoder.decode(chunk, { stream: true }) : decoder.decode()
-  } catch (error: unknown) {
-    /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes; any other throw is an unreachable runtime fault. */
-    if (!(error instanceof TypeError)) throw error
-    throw notTextError(verb, displayPath)
-  }
-}
-
 async function statRegularFile(target: LocalTarget, verb: 'read', signal?: AbortSignal): Promise<Stats> {
   throwIfAborted(signal, verb)
   let info: Stats
@@ -536,7 +510,7 @@ export async function readByteWindow(
 export async function* streamWholeText(target: LocalTarget, signal?: AbortSignal): AsyncIterable<string> {
   await statRegularFile(target, 'read', signal)
   const stream = createReadStream(target.targetKey, signal ? { signal } : {})
-  const decoder = new TextDecoder('utf-8', { fatal: true })
+  const decoder = createUtf8StreamDecoder()
   let sampledBytes = 0
 
   function scanBinarySample(chunk: Buffer): void {
@@ -861,7 +835,7 @@ export async function readTextForDiff(
     const basis = buffer.subarray(0, total)
     if (basis.includes(0)) return null
     try {
-      return normalizeLineEndings(new TextDecoder('utf-8', { fatal: true }).decode(basis))
+      return normalizeLineEndings(createUtf8StreamDecoder().decode(basis))
     } catch (error: unknown) {
       /* v8 ignore next 2 -- TextDecoder({fatal}) only throws TypeError on invalid bytes;
        * any other throw is an unreachable runtime fault. */
@@ -880,8 +854,10 @@ export async function readTextForDiff(
 }
 
 /**
- * Apply a literal replacement to LF-normalized content. Empty or missing search text throws
- * `FS_EDIT_NOT_FOUND`; multiple matches throw `FS_AMBIGUOUS_EDIT` unless `replaceAll` is true.
+ * Apply a literal replacement to LF-normalized content from the local provider's
+ * own match vocabulary — exact spans first, then the tolerant stages below.
+ * Empty or missing search text throws `FS_EDIT_NOT_FOUND`; multiple matches
+ * throw `FS_AMBIGUOUS_EDIT` unless `replaceAll` is true.
  * @param content - the current file content, already LF-normalized.
  * @param oldString - literal text to find; CRLF inside it is normalized to LF before
  *   matching.
@@ -897,17 +873,13 @@ export function applyLiteralEdit(
   replaceAll: boolean,
   displayPath: string,
 ): { content: string; replacements: number } {
-  const oldNorm = normalizeLineEndings(oldString)
-  if (oldNorm.length === 0) {
-    throw new FsError('old_string must be a non-empty string', 'FS_EDIT_NOT_FOUND')
-  }
-  const newNorm = normalizeLineEndings(newString)
-  const replacements = countOccurrences(content, oldNorm)
+  const { search, replacement } = normalizeLiteralEdit(oldString, newString)
+  const replacements = countOccurrences(content, search)
   if (replacements > 0) {
     if (!replaceAll && replacements > 1) throw ambiguousEdit(displayPath, replacements)
-    return { content: content.split(oldNorm).join(newNorm), replacements }
+    return { content: content.split(search).join(replacement), replacements }
   }
-  return tolerantLiteralEdit(content, oldNorm, newNorm, replaceAll, displayPath)
+  return tolerantLiteralEdit(content, search, replacement, replaceAll, displayPath)
 }
 
 /** Line-similarity floor for the block-anchor fallback. */
@@ -940,6 +912,13 @@ function interpretEscapes(value: string): string {
 
 interface SpanMatch { readonly start: number; readonly end: number }
 
+/** Half-open content span of the line window at `start`, the range both tolerant line matchers report. */
+function windowSpan(contentLines: readonly string[], start: number, lineCount: number): SpanMatch {
+  const startOffset = contentLines.slice(0, start).reduce((sum, line) => sum + line.length + 1, 0)
+  const span = contentLines.slice(start, start + lineCount).join('\n')
+  return { start: startOffset, end: startOffset + span.length }
+}
+
 /** Find one exact span, reporting ambiguity rather than choosing. */
 function spanOf(content: string, search: string, replaceAll: boolean): SpanMatch | { ambiguous: number } | undefined {
   const first = content.indexOf(search)
@@ -961,9 +940,7 @@ function indentationMatch(content: string, search: string): SpanMatch[] {
   const matches: SpanMatch[] = []
   for (let start = 0; start <= contentLines.length - searchLines.length; start += 1) {
     if (!searchLines.every((line, offset) => contentLines[start + offset]?.trim() === line)) continue
-    const startOffset = contentLines.slice(0, start).reduce((sum, line) => sum + line.length + 1, 0)
-    const span = contentLines.slice(start, start + searchLines.length).join('\n')
-    matches.push({ start: startOffset, end: startOffset + span.length })
+    matches.push(windowSpan(contentLines, start, searchLines.length))
   }
   return matches
 }
@@ -980,9 +957,7 @@ function anchorMatch(content: string, search: string): SpanMatch[] {
       if (contentLines[start + offset]?.trim() === searchLines[offset]?.trim()) similar += 1
     }
     if (similar / searchLines.length < BLOCK_ANCHOR_SIMILARITY) continue
-    const startOffset = contentLines.slice(0, start).reduce((sum, line) => sum + line.length + 1, 0)
-    const span = contentLines.slice(start, start + searchLines.length).join('\n')
-    matches.push({ start: startOffset, end: startOffset + span.length })
+    matches.push(windowSpan(contentLines, start, searchLines.length))
   }
   return matches
 }

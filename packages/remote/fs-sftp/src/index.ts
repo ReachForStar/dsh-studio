@@ -13,7 +13,7 @@ import type { Readable } from 'node:stream'
 import { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { FileSystem, FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
-import { applyLiteralEdit, applyPatchOrThrow, createUtf8StreamDecoder, decodeUtf8, decodeUtf8Stream, detectLineEndings, isBinarySample, normalizeLineEndings, restoreLineEndings } from '@deepseek-ai/dsh-fs'
+import { applyLiteralEdit, applyPatchOrThrow, createUtf8StreamDecoder, decodeUtf8, decodeUtf8Stream, detectLineEndings, fenceWritableTarget, isBinarySample, normalizeLineEndings, restoreLineEndings } from '@deepseek-ai/dsh-fs'
 import type { PatchHunk } from '@deepseek-ai/dsh-fs-patch'
 import type { LineEndings } from '@deepseek-ai/dsh-fs'
 import { writableRoots } from '@deepseek-ai/dsh-sandbox'
@@ -54,6 +54,9 @@ export interface Config {
 const DEFAULT_DIFF_BASIS_MAX_BYTES = 10 * 1024 * 1024
 /** Remote paths are joined lexically; the seam is POSIX-only by contract. */
 const SEP = '/'
+
+/** One opened SFTP read handle: the stream to drain plus its close. */
+type SftpReadHandle = Awaited<ReturnType<SshConnection['sftp']['openRead']>>
 
 /** One SFTP entry mapped into the seam's metadata shape. */
 interface SftpMeta {
@@ -343,25 +346,7 @@ export class SftpFileSystem extends FileSystem {
       throw this.translateError(error, 'read')
     })
     guardStream(file.stream)
-    try {
-      const chunks: Buffer[] = []
-      let bytes = 0
-      for await (const chunk of file.stream) {
-        signal?.throwIfAborted()
-        // Node Readable iterators are untyped; the SFTP stream emits Buffer chunks.
-        const buffer = chunk as Buffer
-        bytes += buffer.length
-        if (bytes > maxBytes) {
-          throw new FsError(`cannot read "${target.displayPath}": content exceeds the ${maxBytes}-byte limit`, 'FS_TOO_LARGE')
-        }
-        chunks.push(buffer)
-      }
-      return Buffer.concat(chunks, bytes)
-    } catch (error: unknown) {
-      throw fsErrorFromReadError(error, signal)
-    } finally {
-      await file.close().catch(() => undefined)
-    }
+    return this.readStreamBytes(file, target.displayPath, signal, maxBytes)
   }
 
   override async readByteRange(target: FsTarget, range: { offset: number; length: number }, signal?: AbortSignal): Promise<Uint8Array> {
@@ -375,6 +360,24 @@ export class SftpFileSystem extends FileSystem {
       throw this.translateError(error, 'read')
     })
     guardStream(file.stream)
+    return this.readStreamBytes(file, target.displayPath, signal)
+  }
+
+  /**
+   * Drain one opened read stream into bytes, mapping a read failure to the fs
+   * taxonomy and closing the handle.
+   * @param file - the opened SFTP read handle.
+   * @param displayPath - the caller-facing path named in a byte-limit failure.
+   * @param signal - aborts between chunks (`FS_ABORTED`).
+   * @param limit - exclusive byte cap; omit for a range read that carries none.
+   * @returns the concatenated bytes.
+   */
+  private async readStreamBytes(
+    file: SftpReadHandle,
+    displayPath: string,
+    signal: AbortSignal | undefined,
+    limit?: number,
+  ): Promise<Uint8Array> {
     try {
       const chunks: Buffer[] = []
       let bytes = 0
@@ -382,8 +385,11 @@ export class SftpFileSystem extends FileSystem {
         signal?.throwIfAborted()
         // Node Readable iterators are untyped; the SFTP stream emits Buffer chunks.
         const buffer = chunk as Buffer
-        chunks.push(buffer)
         bytes += buffer.length
+        if (limit !== undefined && bytes > limit) {
+          throw new FsError(`cannot read "${displayPath}": content exceeds the ${limit}-byte limit`, 'FS_TOO_LARGE')
+        }
+        chunks.push(buffer)
       }
       return Buffer.concat(chunks, bytes)
     } catch (error: unknown) {
@@ -426,24 +432,44 @@ export class SftpFileSystem extends FileSystem {
 
   /** Fence the mutation by the per-call policy over the remote path strings. */
   private async checkedTarget(target: FsTarget, sandboxPolicy?: SandboxExecutionPolicy): Promise<FsTarget> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
-    const { mode } = policy
-    if (mode === 'danger-full-access') return target
-    if (mode === 'read-only') {
-      throw new FsError(`cannot write "${target.displayPath}": file access denied under read-only mode`, 'FS_SANDBOX_DENIED')
+    return fenceWritableTarget(
+      sandboxPolicy ?? this.ctx.sandboxPolicy.resolve(),
+      target,
+      candidate => this.resolve(candidate.displayPath),
+      (fresh, root) => isRemotePathUnder(fresh.targetKey, root),
+    )
+  }
+
+  /**
+   * Fence, stat, and apply the write intent's precondition — the steps both write
+   * paths run before publishing.
+   * @param target - the caller's resolved target.
+   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param signal - aborts the stat.
+   * @param sandboxPolicy - the per-call mode and workspace root; omit to use the deployment fallback.
+   * @returns the checked target, its remote path, and its current metadata.
+   */
+  private async preflightWrite(
+    target: FsTarget,
+    expected: FsWriteIntent | undefined,
+    signal: AbortSignal | undefined,
+    sandboxPolicy: SandboxExecutionPolicy | undefined,
+  ): Promise<{ checked: FsTarget; path: string; existing: SftpMeta | undefined }> {
+    const checked = await this.checkedTarget(target, sandboxPolicy)
+    const path = this.processPath(checked)
+    const existing = await this.sftpStat(path, signal)
+    if (existing !== undefined && existing.type !== 'file') {
+      throw new FsError(`cannot write "${checked.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
     }
-    const fresh = await this.resolve(target.displayPath)
-    let contained = false
-    for (const root of writableRoots(policy)) {
-      if (isRemotePathUnder(fresh.targetKey, root)) {
-        contained = true
-        break
+    if (expected?.kind === 'replaceIfVersion') {
+      if (existing === undefined) throw new FsError(`cannot write "${checked.displayPath}": file no longer exists`, 'FS_STALE_VERSION')
+      if (existing.version !== expected.version) {
+        throw new FsError(`cannot write "${checked.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
       }
+    } else if (expected?.kind === 'createIfAbsent' && existing !== undefined) {
+      throw new FsError(`cannot overwrite existing "${checked.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
     }
-    if (!contained) {
-      throw new FsError(`cannot write "${target.displayPath}": file access denied under workspace-write mode`, 'FS_SANDBOX_DENIED')
-    }
-    return fresh
+    return { checked, path, existing }
   }
 
   override async writeText(
@@ -454,20 +480,7 @@ export class SftpFileSystem extends FileSystem {
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
     return this.withLock(String(target.targetKey), async () => {
-      const checked = await this.checkedTarget(target, sandboxPolicy)
-      const path = this.processPath(checked)
-      const existing = await this.sftpStat(path, signal)
-      if (existing !== undefined && existing.type !== 'file') {
-        throw new FsError(`cannot write "${checked.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-      }
-      if (expected?.kind === 'replaceIfVersion') {
-        if (existing === undefined) throw new FsError(`cannot write "${checked.displayPath}": file no longer exists`, 'FS_STALE_VERSION')
-        if (existing.version !== expected.version) {
-          throw new FsError(`cannot write "${checked.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
-        }
-      } else if (expected?.kind === 'createIfAbsent' && existing !== undefined) {
-        throw new FsError(`cannot overwrite existing "${checked.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
-      }
+      const { checked, path, existing } = await this.preflightWrite(target, expected, signal, sandboxPolicy)
       const before = existing !== undefined && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes
         ? await this.readDiffBasis(path, this.config.diffBasisMaxBytes)
         : null
@@ -500,20 +513,7 @@ export class SftpFileSystem extends FileSystem {
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteBytesOutcome> {
     return this.withLock(String(target.targetKey), async () => {
-      const checked = await this.checkedTarget(target, sandboxPolicy)
-      const path = this.processPath(checked)
-      const existing = await this.sftpStat(path, signal)
-      if (existing !== undefined && existing.type !== 'file') {
-        throw new FsError(`cannot write "${checked.displayPath}": not a regular file`, 'FS_NOT_REGULAR_FILE')
-      }
-      if (expected?.kind === 'replaceIfVersion') {
-        if (existing === undefined) throw new FsError(`cannot write "${checked.displayPath}": file no longer exists`, 'FS_STALE_VERSION')
-        if (existing.version !== expected.version) {
-          throw new FsError(`cannot write "${checked.displayPath}": file changed since it was read`, 'FS_STALE_VERSION')
-        }
-      } else if (expected?.kind === 'createIfAbsent' && existing !== undefined) {
-        throw new FsError(`cannot overwrite existing "${checked.displayPath}" without reading it first`, 'FS_NOT_OBSERVED')
-      }
+      const { checked, path, existing } = await this.preflightWrite(target, expected, signal, sandboxPolicy)
       await this.atomicWrite(path, content, existing?.type === 'file' ? existing.mode : undefined, expected?.kind === 'createIfAbsent', signal, checked)
       const after = await this.sftpStat(path, signal)
       return { operation: existing ? 'update' : 'create', version: after?.version ?? FsVersion(`missing:${path}`) }

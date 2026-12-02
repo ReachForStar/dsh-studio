@@ -1486,3 +1486,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 结果：`pnpm run duplication` 87 → **0 块**、退出码 0；`doc-sync` 42 通过 / 1 失败（仅剩需第 6 代会话格式的 `verify-persistence-changes`）；`hygiene` 失败集合与合并前基线完全一致。
 - 关键结论：跨包共享实现只能走包内子路径出口——插件根入口新增值导出会被 `verify-plugin-entry-exports` 拒绝，子路径别名要手写进 `tsconfig.base.json` 手写区，独立打包产物还要在 `packageFileExtras` 登记；两处真正的不变量（`spawnTerminal` 委托形状、`ctx.connection` fetch 注册面）用 `jscpd:ignore` 登记债务并写清消除条件。
 - 详见[五路并行清零重复度](queries/five-lane-duplication-clearance.md)、[文档预览族](queries/doc-preview-duplication-convergence.md)、[文件系统族](queries/fs-duplication-and-seam-sharing.md)、[后端与传输族](queries/jscpd-backend-duplication-clearance.md)。
+
+## [2026-12-02] refactor(subprocess) | 终端分配接缝收进基类并清掉登记债务
+
+- `SubprocessRuntime.spawnTerminal` 从抽象方法改成具体方法：只做接缝级机制（lifetime 与调用方 signal 的 pre-abort、`AbortSignal.any` 组合、在途分配的登记与清理），其余委托给新的 `protected abstract createTerminalSession(spec, signal)`；原 `allocateTerminal` 中间层随之删除。钩子命名取「会话」而非「终端」：一次调用创建一次 PTY 分配加一个 provider 拥有的进程会话，而 `spawn*` 已归基类中受理与跟踪的成员。
+- `subprocess-local`、`subprocess-ssh`、`subprocess-sftp` 只实现该钩子，ssh/sftp 逐字相同的 16 行委托与两处 `jscpd:ignore` 及其注释删除；13 个测试替身（`subprocess`、`terminal-bash`、`tool-fs-search`、`office-kit`、`pwsh-local`、`bash-local`、`bash-sandbox` fixture、5 个 connector harness）改名实现同等行为与抛错语义。行为等价（抛出时机、信号组合、在途登记与清理顺序不变）。
+- 文档与产物同步：`packages/subprocess/subprocess/README.md` 与 `.zh.md` 的生命周期段落后补具体方法＋钩子分工并重记配对；`gen-cordis-catalog` 重生成 `docs/subsystems/subprocess{.md,.zh.md}` 与 `api-catalog.ts`。
+- 验证：`duplication` 仍为 **0 块**；`build:artifacts`（8 门）、`typecheck`（5 门）、`lint` 全过；指定 14 组包测试重跑 1320 通过（首跑 `shell-activity` 一例在并行负载下超时，单跑与重跑通过）；另跑 `terminal-controller`、`ssh`、`tool-pwsh-persistent`、`tool-terminal`、`terminal-panel` 541 通过；`verify-plugin-entry-exports` 的 31 问题全在本次未触及的包，无 subprocess 相关新增。
+- 详见[后端与传输族排查页](queries/jscpd-backend-duplication-clearance.md)与[五路并行清零页](queries/five-lane-duplication-clearance.md)。

@@ -112,7 +112,7 @@ export class ScriptedSubprocess extends SubprocessRuntime {
     return process
   }
 
-  override spawnTerminal(): Promise<never> {
+  protected override createTerminalSession(): Promise<never> {
     throw new Error('dws commands never allocate a terminal')
   }
 }

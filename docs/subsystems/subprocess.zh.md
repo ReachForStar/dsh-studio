@@ -275,7 +275,7 @@ Implementations must honor these semantics:
 - Collect-mode readers are offset-based and non-consuming, so independent readers never consume one another's output; lossy reads report truncation and the spill file holding the complete stream when one exists. Piped streams are handed to the caller raw and never buffered here.
 - SubprocessHandle.terminate (and the spec's abort signal) starts the provider's documented procedure against its managed range. SubprocessHandle.waitForExit observes that same range so a consumer-owned teardown ladder can hold each tier on real quiescence; each provider documents its signalling and observability limits.
 - Disposal of the service terminates all still-running managed processes and awaits their exit.
-- spawnTerminal owns terminal allocation, text transport, foreground groups, signalling, and whole-session quiescence behind one awaited termination method; readiness and persistent-shell policy stay in the PTY consumer. Its output stream ends after queued terminal output when the top-level process exits.
+- spawnTerminal admits a terminal request against the service lifetime and the caller's own cancellation, tracks the in-flight allocation for disposal, and delegates the substrate work to createTerminalSession, which owns terminal allocation, text transport, foreground groups, signalling, and whole-session quiescence behind one awaited termination method; readiness and persistent-shell policy stay in the PTY consumer. Its output stream ends after queued terminal output when the top-level process exits.
 
 ```ts cordis-catalog
 /**
@@ -310,11 +310,15 @@ abstract spawn(spec: SubprocessSpawnSpec): SubprocessHandle
 /**
  * Allocate a real terminal and start one owned process session. This is the
  * only non-pipe process primitive: implementations own terminal byte I/O,
- * foreground groups, signals, and whole-session quiescence.
+ * foreground groups, signals, and whole-session quiescence. The seam refuses a
+ * request the service lifetime or the caller's own signal already cancelled,
+ * composes both into the signal the allocation runs on, and keeps the
+ * allocation in flight until it settles, so disposal awaits it.
  * @param spec - fully specified argv, cwd, environment, dimensions, grace, and allocation cancellation.
- * @returns the live terminal handle after allocation succeeds.
+ * @returns the live terminal handle after allocation settles.
+ * @throws an `AbortError` rejection when the lifetime or the caller's signal is already aborted.
  */
-abstract spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle>
+async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle>
 ```
 
 Source: [`packages/subprocess/subprocess/src/index.ts`](../../packages/subprocess/subprocess/src/index.ts)

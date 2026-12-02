@@ -278,16 +278,9 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
     return handle
   }
 
-  // 基类把 spawnTerminal 声明为抽象方法，取消组合与在途分配已由基类承担，剩下的只是对
-  // createTerminal(spec, signal) 钩子的委托。消除它需要基类改成具体方法，并让三个生产实现
-  // 与各测试替身改实现新钩子，属后续独立改动。
-  /* jscpd:ignore-start */
-  override spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
-    return this.allocateTerminal(spec, (request, signal) => this.createTerminal(request, signal))
-  }
-  /* jscpd:ignore-end */
-
-  private async createTerminal(spec: SubprocessTerminalSpawnSpec, signal: AbortSignal): Promise<SubprocessTerminalHandle> {
+  protected override async createTerminalSession(
+    spec: SubprocessTerminalSpawnSpec, signal: AbortSignal,
+  ): Promise<SubprocessTerminalHandle> {
     const ssh = this.ctx.ssh
     const prepared = await ssh.request('process.prepare', {
       argv: spec.argv, cwd: spec.cwd, env: environment(spec.env), graceMs: spec.graceMs,

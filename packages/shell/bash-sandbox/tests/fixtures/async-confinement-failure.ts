@@ -24,7 +24,7 @@ export async function apply(ctx: Context): Promise<void> {
       audit()
       throw new Error('unexpected subprocess allocation after confinement refusal')
     }
-    override async spawnTerminal(): Promise<never> {
+    protected override async createTerminalSession(): Promise<never> {
       spawnCalls++
       audit()
       throw new Error('unexpected terminal allocation after confinement refusal')

@@ -19,7 +19,7 @@ status: active
 | 位置 | 内容 |
 | --- | --- |
 | `packages/remote/fs-sftp/src/index.ts` | `SftpFileSystem extends FileSystem`：`resolve`/`stat`/`lstat`/`readText`/`streamText`/`readBytes`/`readByteRange`/`listDir`/`writeText`/`writeBytes`/`editText` |
-| `packages/remote/subprocess-sftp/src/index.ts` | `SftpSubprocessRuntime extends SubprocessRuntime`：`resolveExecutable`/`terminalEnvironment`/`spawn`/`spawnTerminal` |
+| `packages/remote/subprocess-sftp/src/index.ts` | `SftpSubprocessRuntime extends SubprocessRuntime`：`resolveExecutable`/`terminalEnvironment`/`spawn`/`createTerminalSession`（终端分配钩子，`spawnTerminal` 受理与跟踪由基类承担） |
 | `packages/fs/fs/src/text.ts` | 两个后端与 `fs-local` 共用的纯文本机制：二进制采样、严格 UTF-8 解码、行尾检测/还原、字面量编辑与错误分类 |
 | `packages/remote/ssh/src/types.ts` | 本批新增的接缝词汇：`SshExecSession`/`SshOpenExecRequest`、`SshPtyOptions.command`、`SshSftp.openRead(path, {start,end})` |
 | `packages/remote/ssh-local/src/index.ts` | 上述词汇的 `ssh2` 实现（`LocalExecSession`、PTY 带命令、SFTP 读取窗口） |

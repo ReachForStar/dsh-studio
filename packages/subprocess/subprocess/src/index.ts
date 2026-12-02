@@ -115,7 +115,10 @@ declare module '@deepseek-ai/cordis' {
  *   provider documents its signalling and observability limits.
  * - Disposal of the service terminates all still-running managed processes
  *   and awaits their exit.
- * - {@link spawnTerminal} owns terminal allocation, text transport,
+ * - {@link spawnTerminal} admits a terminal request against the service
+ *   lifetime and the caller's own cancellation, tracks the in-flight allocation
+ *   for disposal, and delegates the substrate work to
+ *   {@link createTerminalSession}, which owns terminal allocation, text transport,
  *   foreground groups, signalling, and whole-session quiescence behind one
  *   awaited termination method; readiness and persistent-shell policy stay
  *   in the PTY consumer. Its output stream ends after queued terminal output
@@ -170,11 +173,43 @@ export abstract class SubprocessRuntime extends Service {
   /**
    * Allocate a real terminal and start one owned process session. This is the
    * only non-pipe process primitive: implementations own terminal byte I/O,
-   * foreground groups, signals, and whole-session quiescence.
+   * foreground groups, signals, and whole-session quiescence. The seam refuses a
+   * request the service lifetime or the caller's own signal already cancelled,
+   * composes both into the signal the allocation runs on, and keeps the
+   * allocation in flight until it settles, so disposal awaits it.
    * @param spec - fully specified argv, cwd, environment, dimensions, grace, and allocation cancellation.
+   * @returns the live terminal handle after allocation settles.
+   * @throws an `AbortError` rejection when the lifetime or the caller's signal is already aborted.
+   */
+  async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
+    const lifetime = this.lifetime.signal
+    lifetime.throwIfAborted()
+    const signal = spec.signal === undefined ? lifetime : AbortSignal.any([spec.signal, lifetime])
+    signal.throwIfAborted()
+    const allocation = this.createTerminalSession(spec, signal)
+    this.pendingTerminals.add(allocation)
+    try {
+      return await allocation
+    } finally {
+      this.pendingTerminals.delete(allocation)
+    }
+  }
+
+  /**
+   * Do the provider-owned part of {@link spawnTerminal}: allocate the terminal and
+   * start the process session that owns it. Runs on `signal` — the caller's
+   * allocation signal composed with the service lifetime — and returns the
+   * published handle once the session can be addressed; a failure before that
+   * rejects and leaves no published handle. Implementations clean up whatever
+   * they allocated before rejecting.
+   * @param spec - fully specified argv, cwd, environment, dimensions, grace, and allocation cancellation.
+   * @param signal - allocation signal carrying the caller's cancellation and the service lifetime.
    * @returns the live terminal handle after allocation succeeds.
    */
-  abstract spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle>
+  protected abstract createTerminalSession(
+    spec: SubprocessTerminalSpawnSpec,
+    signal: AbortSignal,
+  ): Promise<SubprocessTerminalHandle>
 
   /**
    * Reject a spawn request that the service lifetime or the caller's own signal
@@ -185,32 +220,6 @@ export abstract class SubprocessRuntime extends Service {
   protected assertSpawnAllowed(spec: SubprocessSpawnSpec): void {
     this.lifetime.signal.throwIfAborted()
     spec.signal?.throwIfAborted()
-  }
-
-  /**
-   * Allocate one terminal under the provider lifetime and track the in-flight
-   * allocation, so disposal awaits a terminal that was still being allocated.
-   * The cancellation composition is the same for every provider; handle
-   * creation stays provider-owned.
-   * @param spec - caller's terminal spec; its own `signal` composes with the lifetime.
-   * @param create - provider-owned allocation of the terminal session.
-   * @returns the allocated terminal handle.
-   */
-  protected async allocateTerminal(
-    spec: SubprocessTerminalSpawnSpec,
-    create: (spec: SubprocessTerminalSpawnSpec, signal: AbortSignal) => Promise<SubprocessTerminalHandle>,
-  ): Promise<SubprocessTerminalHandle> {
-    const lifetime = this.lifetime.signal
-    lifetime.throwIfAborted()
-    const signal = spec.signal === undefined ? lifetime : AbortSignal.any([spec.signal, lifetime])
-    signal.throwIfAborted()
-    const allocation = create(spec, signal)
-    this.pendingTerminals.add(allocation)
-    try {
-      return await allocation
-    } finally {
-      this.pendingTerminals.delete(allocation)
-    }
   }
 
   /**

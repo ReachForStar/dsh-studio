@@ -34,14 +34,14 @@ status: active
 | `a2a/a2a/src/client.ts` 220-226 ↔ 365-371 | 抽出模块内异步生成器 `ssePayloads(body)`：SSE 分帧与 `dataOf` 取载荷共用；截断判定仍留在 `SendStreamingMessage` 调用点，`SubscribeToTask` 仍只做转发 |
 | `api/workspace-files/src/index.ts` 350-358 ↔ 390-398 | 抽出 `prepareWrite`（大小门、`locateWritable`、版本守卫） |
 | `api/workspace-files/src/index.ts` 685-693 ↔ 709-717 | 抽出 `statRegularFile`（stat 后的常规文件复检） |
-| `remote/subprocess-sftp` ↔ `ssh/subprocess-ssh` | 基类 `allocateTerminal` 承担取消组合与在途分配；剩余委托形状登记为债务 |
+| `remote/subprocess-sftp` ↔ `ssh/subprocess-ssh` | 基类 `spawnTerminal` 承担取消组合、在途分配与对 `createTerminalSession` 钩子的调用；两份逐字相同的委托随之删除（2026-12-02 已清偿） |
 | `computer-use-cua-driver-mcp` ↔ `host/ssh-remotes` | 登记债务：`ctx.connection` 的 fetch 注册面是各自包的鸭子类型声明 |
 | `release/families.spec.ts` 233-241 ↔ 253-261 | 抽出 `mixedVersionWorkspace` 夹具 |
 
-## 登记为债务的两块
+## 债务登记与清偿
 
 - `cua-driver-mcp` 与 `ssh-remotes` 的 `connectionOf` + fetch 注册面接口：两包都不依赖 Host 的 `dsh-client-connection` 桥（`ctx.inject(['connection'], …)` 只取 `fetch.register` 一个成员），声明必须各自独立，抽公共模块等于新增跨包依赖。
-- `subprocess-ssh` / `subprocess-sftp` 的 `override spawnTerminal`：基类把该成员声明为抽象方法，取消组合与在途分配已由基类承担，剩下的只是对 `createTerminal(spec, signal)` 钩子的委托。消除它要把基类改成具体方法，让三个生产实现（`subprocess-local` 与两个远端 provider）与各测试替身改实现新钩子，并同步服务定义与 JSDoc——属后续独立改动。
+- `subprocess-ssh` / `subprocess-sftp` 的 `override spawnTerminal`（2026-12-02 已清偿）：基类把 `spawnTerminal` 改成具体方法，承担 lifetime 与调用方 signal 的 pre-abort 检查、`AbortSignal.any` 组合、在途分配的登记与清理，再调用 `protected abstract createTerminalSession(spec, signal)`。命名选「会话」而非「终端」：钩子创建的是一次 PTY 分配加一个 provider 拥有的进程会话（句柄按会话停稳），而 `spawn*` 已归基类中受理与跟踪的成员。三个生产实现（`subprocess-local` 与两个远端 provider）与 13 个测试替身改实现该钩子，行为等价（抛出时机、信号组合、清理顺序不变）；两处 `jscpd:ignore` 与其注释删除，`duplication` 仍为 0 块。
 
 ## 环境限制
 

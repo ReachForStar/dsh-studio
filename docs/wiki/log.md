@@ -1453,3 +1453,8 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 持久化历史：`verify-persistence-changes` 报三处分叉——`JsonlHeaderLine`（初始 → `2026-10-03-session-format-v5` / `2026-11-20-side-session-origin`）、`SessionHeader`（`2026-09-16-session-format-v4` → v5 / side）、`event:agent/inbox/spliced`（`2026-11-19-cua-input-notices` → `2026-10-28-im-message-source` / `2026-11-23-retain-removed-fork-events`）。修法需改写已提交确认记录的链序或新增相邻确认记录，须格式所有者定夺。
 - 网络恢复后经 `http://127.0.0.1:7890` 推送 `master` 至 `2d4cd76428`；新触发的 `Node Addon System` 运行（46776581298）五个矩阵作业全部成功，此前 `c100b335` 的失败确认为 macOS runner 调度，非代码问题。
 - 重复度回到合并前基线 87 处：工具包内重复由 `elementSkeleton`（元素骨架）、`cardOf`（工具卡片）、`drawingResultFields`（结果字段）消除，本次不再新增克隆。
+
+## [2026-12-02] query | 持久化历史分叉与升代前置
+
+- 定位三处分叉：`JsonlHeaderLine`（初始 → v5 / side）、`SessionHeader`（v4 → v5 / side）、`event:agent/inbox/spliced`（11-19 → im-message-source / retain-removed-fork-events）。
+- 复核未确认更改：约 67 处，24 处 same-version、39 处 review-required；升代需真实发布第 6 代会话格式（版本常量、相邻迁移、夹具与文档四项前置），不是补一条记录可完成。详见[排查页](queries/persistence-history-fork-and-format-bump.md)。

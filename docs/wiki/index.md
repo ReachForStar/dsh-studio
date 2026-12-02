@@ -98,4 +98,5 @@ updated: 2026-12-02
 - [桌面未签名构建指向发布页的更新源（2026-10-27）](queries/desktop-github-release-update-feed.md) — `DSH_DESKTOP_UPDATE_RELEASES_URL` 让 unsigned 的 Windows/Linux 包带更新源、macOS 排除；含三种 GitHub 资产地址的实测状态（`releases/download` 404）、本地打包产出的 `nightly-linux.yml` 与应用内 `app-update.yml` 证据、以及「feed 依赖 Latest」的约束。
 - [发布 dsh 0.2.3-alpha.3（合并上游 alpha.3 后的首个 fork 版本）](queries/release-dsh-0.2.3-alpha.3.md)
 - [发布 dsh 0.2.3-alpha.4（桌面修复与出厂去遥测）](queries/release-dsh-0.2.3-alpha.4.md)
-- [Excalidraw 渲染器：本机 Chrome 与 @excalidraw/utils 的依赖别名](queries/excalidraw-renderer-chrome-and-utils-alias.md) — 官方导出包按别名安装以避开 0.18.1 声明转发造成的类型错配、桥接页与懒启动/串行渲染/关闭语义、真实 Chrome 集成测试与升级复发预防。
+- [Excalidraw 渲染器：本机 Chrome 与 @excalidraw/utils 的依赖别名](queries/excalidraw-renderer-chrome-and-utils-alias.md)
+- [持久化确认历史分叉与升代前置（2026-12-02）](queries/persistence-history-fork-and-format-bump.md) — 三处 `(前驱, 根)` 分叉的明细、67 处未确认更改中 24 处可 same-version、39 处需升代的证据，以及第 6 代格式所需的四项前置。 — 官方导出包按别名安装以避开 0.18.1 声明转发造成的类型错配、桥接页与懒启动/串行渲染/关闭语义、真实 Chrome 集成测试与升级复发预防。

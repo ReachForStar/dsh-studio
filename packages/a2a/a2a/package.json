@@ -25,7 +25,8 @@
   "files": [
     "locale/*.json",
     "lib/**/*.js",
-    "lib/**/*.d.ts"
+    "lib/**/*.d.ts",
+    "src"
   ],
   "license": "MIT",
   "peerDependencies": {

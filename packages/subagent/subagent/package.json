@@ -26,6 +26,10 @@
       "types": "./lib/typert.host.d.ts",
       "default": "./lib/typert.host.js"
     },
+    "./wire-support": {
+      "types": "./lib/types/wire-support.d.ts",
+      "default": "./lib/types/wire-support.js"
+    },
     "./remote": {
       "types": "./lib/typert.remote-client.d.ts",
       "default": "./lib/typert.remote-client.js"

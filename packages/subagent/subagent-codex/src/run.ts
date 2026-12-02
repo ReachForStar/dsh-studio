@@ -15,15 +15,14 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
-  assertTaskText,
   settleRunResult,
   subprocessRunHandle,
-  toError,
   type SubagentResult,
   type SubagentRun,
   type SubagentStartRequest,
   type SubagentStopReason,
 } from '@deepseek-ai/dsh-subagent'
+import { assertTaskText, toError } from '@deepseek-ai/dsh-subagent/wire-support'
 import type {
   SubprocessHandle,
   SubprocessOutcome,

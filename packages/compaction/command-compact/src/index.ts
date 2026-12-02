@@ -7,7 +7,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { CommandDefinitionId } from '@deepseek-ai/dsh-commands/types'
 import { ManualCompactionError } from '@deepseek-ai/dsh-compaction'
-import { registerDrainingCommand } from '@deepseek-ai/dsh-commands'
+import { registerDrainingCommand } from '@deepseek-ai/dsh-commands/draining'
 import type { CommandInvocation, CommandResult } from '@deepseek-ai/dsh-commands'
 
 export const name = 'command-compact'

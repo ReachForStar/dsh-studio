@@ -26,6 +26,10 @@
       "types": "./lib/types/message.d.ts",
       "default": "./lib/types/message.js"
     },
+    "./discovery-listing": {
+      "types": "./lib/types/discovery-listing.d.ts",
+      "default": "./lib/types/discovery-listing.js"
+    },
     "./assistant-stream": {
       "types": "./lib/types/assistant-stream.d.ts",
       "default": "./lib/types/assistant-stream.js"

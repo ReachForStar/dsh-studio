@@ -11,7 +11,7 @@ import type { Readable, Writable } from 'node:stream'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { SubagentResult } from '@deepseek-ai/dsh-subagent'
 import { JsonRpcLineTransport } from '@deepseek-ai/dsh-sdk-protocol'
-import { raceAbort, toError, watchFatalStreams, type FatalStreams } from '@deepseek-ai/dsh-subagent'
+import { raceAbort, toError, watchFatalStreams, type FatalStreams } from '@deepseek-ai/dsh-subagent/wire-support'
 import type { CodexPermissionMode } from './run.ts'
 
 type JsonObject = Record<string, unknown>

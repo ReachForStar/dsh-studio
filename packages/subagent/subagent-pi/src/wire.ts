@@ -13,7 +13,8 @@
 
 import type { Readable, Writable } from 'node:stream'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import { raceAbort, toError, watchFatalStreams, type FatalStreams, type SubagentResult } from '@deepseek-ai/dsh-subagent'
+import { raceAbort, toError, watchFatalStreams, type FatalStreams } from '@deepseek-ai/dsh-subagent/wire-support'
+import type { SubagentResult } from '@deepseek-ai/dsh-subagent'
 
 type JsonObject = Record<string, unknown>
 

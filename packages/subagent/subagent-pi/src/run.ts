@@ -10,15 +10,14 @@ import { randomUUID } from 'node:crypto'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import {
-  assertTaskText,
   settleRunResult,
   subprocessRunHandle,
-  toError,
   type SubagentResult,
   type SubagentRun,
   type SubagentStartRequest,
   type SubagentStopReason,
 } from '@deepseek-ai/dsh-subagent'
+import { assertTaskText, toError } from '@deepseek-ai/dsh-subagent/wire-support'
 import type { SubprocessHandle, SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import { PiRpcWire } from './wire.ts'
 

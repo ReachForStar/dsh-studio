@@ -23,6 +23,9 @@ coverage/
 oxlint-contract-*.ts
 .humanize/
 tmp/
+
+# Local task checklists stay out of the repository and its maintained-source gates.
+/task_todo/
 .dsh/
 .artifacts/
 .claude/commands/

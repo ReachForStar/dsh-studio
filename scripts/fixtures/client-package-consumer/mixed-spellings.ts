@@ -2,7 +2,7 @@
  * Type compatibility commitment to external TypeScript consumers, both spellings in one file: the package-root
  * augmentation comes first, then the `/client` augmentation, and both import specifiers read one merged interface.
  */
-import { resolveSlotLabel, type GlobalStandardProps as RootSeats, type SlotMap as RootSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { resolveSlotLabel, type GlobalStandardProps as RootSeats, type SlotMap as RootSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import {
   type GlobalStandardProps as ClientSeats,
   type OwnerOf,
@@ -11,7 +11,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Equal, Expect } from './assert.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
     'consumer.root': { kind: 'single'; scope: 'root'; owner: { readonly label: string } }
   }

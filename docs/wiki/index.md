@@ -47,6 +47,8 @@ updated: 2026-12-02
 
 ## 查询沉淀 queries
 
+- [客户端两门禁：依赖样式表的解析口径与消费者类型负控制夹具](queries/client-gates-stylesheet-and-consumer-types.md) — `verify-client-packages` 与 `verify-client-package-consumer-types` 的两处脱节：exports 只在 development/production 下声明画布 CSS 导致门禁读不到构建能编译的文件（构建与门禁改用同一份物理路径回退），以及合并上游时夹具的 package-root 拼写被整批改成 `/client` 使负控制失效；含反证方法与 `constraints` 两项既有债务。
+
 - [qwen-code 能力采纳与回退](queries/qwen-code-capability.md) — 2026-11-11/12 落地的 11 项（Agent Plugins、工具检索、记忆、摘要、建议、推测、Arena、通道投递）与 2026-11-23 的回退方式；含保留事件声明与来源、未采纳项。
 - [pi 能力采纳与回退](queries/pi-capability.md) — 2026-11-17/18 落地的 8 项（虚拟模型、分类器/图像、codemode、提示模板、输入三态、标签、检查点、handoff）与回退；pi 后端与 llm-pi-ai 不在本轮范围。
 - [opencode 能力采纳与回退](queries/opencode-capability.md) — 17 项落点与回退：缓存保活、卡带、OpenAPI、尾部修复、Mermaid、输出续跑、fork 提示、参数修复、资源订阅、按轮来源、PTC 预算、日志导入、审批规则、连接池、侧问面板。

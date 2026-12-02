@@ -1512,3 +1512,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 修法：前 7 个包在 `PRODUCT_PACKAGE_POLICY` 登记 `optional` 维护角色（不迁 `experimental/`，理由写组合里的实际 disabled 行）；`no-telemetry` 改仓库归属并补 8 语言 locale + `./locale/*.json` 导出；`session-persistence-sqlite` 的 `files` 与 `packageFileExtras` 推导对齐；两处 upgrade-guide 的裸 `cordis` 判定为 agent preset id，登记 `GENERIC_SKIPS` 而非改名。
 - 验证：四门 + `typecheck` 5 门 + `lint` + `duplication`（0 块）+ `no-telemetry`／`session-persistence-sqlite` 定向 321 项全过；sqlite 用例需先 `pnpm run build:native-system`。
 - 详见[门禁红项清单](queries/fork-gate-debt.md)、[三门禁清偿口径](queries/client-copy-and-locale-metadata.md)。
+## [2026-12-02] fix | 两个客户端门禁转绿（样式表口径与消费者类型夹具）
+
+- `verify-client-packages`：`@excalidraw/excalidraw` 的 `exports` 只在 `development`/`production` 条件下声明样式表、没有 `default`，Node 解析一律 `ERR_PACKAGE_PATH_NOT_EXPORTED`；构建侧早有物理路径回退、门禁只有 `createRequire`，于是同一 import 构建能编译、门禁读不到。
+- 修法：把回退抽成 `packages/client/css-asset-resolution.ts`，`tsdown.client.ts` 与门禁共用；门禁保留「先 exports、失败再物理路径」顺序，物理文件缺失时报包名、子路径与解析基准。未改客户端 import、依赖分区与锁文件（给第三方 exports 打补丁的方案因离线重装风险被否）。
+- `verify-client-package-consumer-types`：合并 0.2.3-alpha.3 时把 `scripts/fixtures/client-package-consumer/` 的 package-root 拼写整批改成 `/client`，四个夹具因此都编译同一份声明，负控制失效；按上游原文恢复 7 行，负控制重新失败。
+- 验证：两门禁、`build:artifacts`、`typecheck`、`lint`、`duplication`（0 块）、`packages/client/ui-polish/tests`（36 文件 / 792 用例）全绿；两例反证（不存在的子路径、不存在的包名）确认门禁仍会报错。`constraints` 仍红两项既有债务（`no-telemetry` 仓库 URL、`session-persistence-sqlite` 的 `files`），在未改动的 HEAD 上用 stash 复现。
+- 详见[客户端两门禁排查页](queries/client-gates-stylesheet-and-consumer-types.md)。

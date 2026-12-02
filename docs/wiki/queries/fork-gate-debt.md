@@ -431,3 +431,11 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 - **上游包已经过本门**：`@deepseek-ai/dsh-*` 的发布面由 `expectedDshPackageFiles` 推导，`src` 与声明映射都在 `files` 里，`./src/*` 有对应文件。早先记的「上游大量命中」在当时确实如此，遗产是 fork 包只抄了 `exports` 的 `./src/*` 而没让发布面覆盖它。
 - **只剩 fork 包与两条不改项**：13 个 fork 包补 `src`、`tool-excalidraw` 改 `lib/*.js` 发布共享 chunk、`claude-code-mods` 补 `examples`。剩下 3 条 `sideEffects` suggestion（三个包都发布顶层注册的浏览器 bundle）与 2 条 `NESTED_PACKAGE_JSON_FIELD_IGNORED` warning（`agent-preset` 的 `skills/` 模板）保持不改。
 - **本门的门槛不是报错条数而是消息分级**：`EXPORTS_GLOB_NO_MATCHED_FILES` 是 warning，`USE_ENGINES_NODE`／`USE_SIDE_EFFECTS` 是 suggestion，只有 `type === 'error'` 与相对 import 闭包（`publicationClosureViolations`）让退出码为 1。判定细节与踩坑见[发布面清偿](publint-publication-surface-clearance.md)。
+## 2026-12-02 客户端两门禁清偿
+
+| 门禁 | 根因 | 修法 |
+| --- | --- | --- |
+| `verify-client-packages` | 画布面板导入的 `@excalidraw/excalidraw/dist/prod/index.css` 在该包 `exports` 下无法解析（`./index.css` 只有 `development`/`production` 条件、无 `default`），构建侧有物理路径回退、门禁只有 `createRequire` | 抽出 `packages/client/css-asset-resolution.ts` 供构建预设与门禁共用，门禁保留「先 exports、失败再物理路径」并报出包名/子路径/解析基准 |
+| `verify-client-package-consumer-types` | 合并 0.2.3-alpha.3 时把消费者夹具的 package-root 拼写整批改成 `/client`，负控制因此编译同一份声明而通过 | 按上游原文恢复四个夹具的 7 行拼写，未删断言、未加豁免 |
+
+详见[客户端两门禁排查页](client-gates-stylesheet-and-consumer-types.md)。同轮 `pnpm run constraints` 仍红两项既有债务（`packages/privacy/no-telemetry` 的 repository 指向 fork 自家仓库、`packages/session/session-persistence-sqlite` 的 `files` 缺 `worker.cjs` 与 SQL 资源），在未改动的 HEAD 上复现，与本次改动无关。

@@ -33,6 +33,7 @@ import { basename, dirname, isAbsolute, join, posix, relative, resolve as resolv
 import { fileURLToPath } from 'node:url'
 import { Rolldown, type TsdownPlugin, type UserConfig } from 'tsdown'
 import { transform, type CSSModuleExports, type CustomAtRules, type Url, type Visitor } from 'lightningcss'
+import { resolveDependencyStylesheet } from './css-asset-resolution.ts'
 import {
   PACKAGE_ASSET_EXPORT,
   PACKAGE_ASSET_EXPORT_TARGET,
@@ -553,40 +554,6 @@ function isBareSpecifier(specifier: string): boolean {
 }
 
 /**
- * Resolve a bare stylesheet specifier (e.g. a dependency's shipped css that
- * its exports map does not expose under the import condition) to its physical
- * path. The package name is resolved through the importer's own node_modules
- * chain, then the remaining subpath is appended — bypassing the exports map
- * the same way the excalidraw build path does.
- * @param source - bare specifier ending in `.css`.
- * @param importer - absolute path of the importing module.
- * @returns the physical stylesheet path, or undefined when the package is unresolvable.
- */
-function bareCssPath(source: string, importer: string): string | undefined {
-  const scoped = source.startsWith('@')
-  const firstSlash = source.indexOf('/')
-  const secondSlash = scoped ? source.indexOf('/', firstSlash + 1) : -1
-  const end = scoped && secondSlash > 0 ? secondSlash : firstSlash
-  if (end < 0) return undefined
-  const pkgName = source.slice(0, end)
-  const rest = source.slice(end + 1)
-  try {
-    // Resolve through the package's main entry (its exports map exposes no
-    // ./package.json), then walk up to the package root holding package.json.
-    const entry = createRequire(importer).resolve(pkgName)
-    let dir = dirname(entry)
-    while (!existsSync(join(dir, 'package.json'))) {
-      const parent = dirname(dir)
-      if (parent === dir) return undefined
-      dir = parent
-    }
-    return resolvePath(dir, rest)
-  } catch {
-    return undefined
-  }
-}
-
-/**
  * Locate a stylesheet import against the package sources and name its emitted position.
  * @param source - relative import specifier as written in the source.
  * @param importer - absolute path of the importing module, emitted or source.
@@ -693,18 +660,6 @@ function clientExternals(manifest: PackageManifest): ReadonlySet<string> {
     ...PRELOADED_CLIENT_EXTERNALS,
     ...requestedExternals(manifest.name, manifest.dsh?.client ?? {}),
   ])
-}
-
-/** Resolve a bare stylesheet through its package exports, then through the package root when the exports map hides it. */
-function resolveDependencyStylesheet(source: string, importer: string | undefined): string {
-  const require = importer === undefined ? createRequire(import.meta.url) : createRequire(importer)
-  try {
-    return require.resolve(source)
-  } catch (error) {
-    const bypass = importer === undefined ? undefined : bareCssPath(source, importer)
-    if (bypass === undefined) throw error
-    return bypass
-  }
 }
 
 /**
@@ -1240,7 +1195,7 @@ function clientConfig(
   const assets = packageAssets(manifest, packageDir)
   const styles = new Map<string, CompiledClientStyle>()
   const resolveStylesheet = (source: string, importer: string | undefined): string => isBareSpecifier(source)
-    ? resolveDependencyStylesheet(source, importer)
+    ? resolveDependencyStylesheet(source, importer).file
     : importer === undefined ? source : sourceAssetPath(source, importer)
   const styleMarker = `/*__dshChunkStyles_${randomBytes(16).toString('hex')}__*/`
   /**

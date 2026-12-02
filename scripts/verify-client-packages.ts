@@ -4,8 +4,7 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { globSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { existsSync, globSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, posix, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { transform } from 'lightningcss'
@@ -17,6 +16,7 @@ import {
   packageAssetMediaType,
 } from '../packages/client/modules/src/assets.ts'
 import { stripClientSuffix } from '../packages/client/modules/src/client/manifest.ts'
+import { resolveDependencyStylesheet, type DependencyStylesheet } from '../packages/client/css-asset-resolution.ts'
 import { TypeScriptProject } from './ts-project.ts'
 
 export {
@@ -210,7 +210,7 @@ export function readStylesheetAssetReferences(
   const sourcePrefix = packageDirectory + '/src/'
   const imported = new Set<string>()
   const dependencies = new Set<string>()
-  const packageRequire = createRequire(resolve(root, packageDirectory, 'package.json'))
+  const resolutionBase = resolve(root, packageDirectory, 'package.json')
   for (const [file, specifiers] of importers) {
     for (const specifier of specifiers) {
       if (!STYLESHEET_REQUEST.test(specifier)) continue
@@ -220,9 +220,9 @@ export function readStylesheetAssetReferences(
         if (stylesheet.startsWith(sourcePrefix)) imported.add(stylesheet)
         continue
       }
-      let resolved: string
+      let stylesheet: DependencyStylesheet
       try {
-        resolved = realpathSync(packageRequire.resolve(request))
+        stylesheet = resolveDependencyStylesheet(request, resolutionBase)
       } catch (error) {
         throw new Error(
           GATE + ': ' + file + ' imports stylesheet ' + JSON.stringify(specifier) + ', which does not resolve from '
@@ -230,7 +230,14 @@ export function readStylesheetAssetReferences(
           { cause: error },
         )
       }
-      dependencies.add(normalizePath(relative(realpathSync(root), resolved)))
+      if (!existsSync(stylesheet.file)) {
+        throw new Error(
+          GATE + ': ' + file + ' imports stylesheet ' + JSON.stringify(specifier) + ': package '
+          + stylesheet.package + ' subpath ' + JSON.stringify(stylesheet.subpath) + ' resolves from '
+          + packageDirectory + ' to ' + normalizePath(relative(root, stylesheet.file)) + ', which does not exist',
+        )
+      }
+      dependencies.add(normalizePath(relative(realpathSync(root), realpathSync(stylesheet.file))))
     }
   }
   const stylesheets = [...imported].sort()

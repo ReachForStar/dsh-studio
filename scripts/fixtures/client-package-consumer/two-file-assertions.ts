@@ -3,7 +3,7 @@
  * [`root-augmentation.ts`](root-augmentation.ts) and [`client-augmentation.ts`](client-augmentation.ts) augment. The
  * check compiles the two augmentation files in both orders.
  */
-import type { GlobalStandardProps as RootSeats, SlotMap as RootSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { GlobalStandardProps as RootSeats, SlotMap as RootSlots } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
   GlobalStandardProps as ClientSeats,
   OwnerOf,

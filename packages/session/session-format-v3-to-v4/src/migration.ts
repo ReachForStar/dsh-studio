@@ -1,15 +1,16 @@
-/** Append historical child facts after converting V3 source events to V4. */
+/** Append historical child facts after converting released source events to the target generation. */
 
 import { defineSessionFormatMigration, SessionFormatError, SessionFormatUnsupportedMigrationError, isSessionFormatJsonObject, sessionFormatCount } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent, SessionFormatEventRun, SessionFormatJsonObject, SessionFormatJsonValue, SessionFormatMigration, SessionFormatMigrationContext, SessionFormatMigrationStage, SessionFormatMigrationStageInput } from '@deepseek-ai/dsh-session-format'
 import { assertReleasedV3Header } from '@deepseek-ai/dsh-session-format-v2-to-v3'
-import { mapEventMessages, rewriteV3MessageSource } from './sources.ts'
-import { liftToolResult } from './tool-role.ts'
-import { migrateV3EventContent } from './content.ts'
-import { namespaceV3OpaqueEvent, RELEASED_V3_EVENT_TYPES } from './extension-identities.ts'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
+import { mapReleasedEventMessages, rewriteReleasedMessageSource } from './sources.ts'
+import { liftReleasedToolResult } from './tool-role.ts'
+import { migrateReleasedEventContent } from './content.ts'
+import { remapReleasedReferences } from './references.ts'
 import { assertReleasedV4Header, validateDeliveryAccepted } from './validation.ts'
-import { catalogFact, childCatalogSource, childCatalogFact, childCatalogSubject } from './facts.ts'
-import { remapV3References } from './references.ts'
+import { childCatalogSource, childCatalogSubject, releasedCatalogFact, releasedChildCatalogFact } from './facts.ts'
 
 /** Header-only migration declaration; body restoration requires explicit child evidence. */
 export const sessionFormatV3ToV4 = defineSessionFormatMigration({
@@ -34,11 +35,16 @@ export const sessionFormatV3ToV4 = defineSessionFormatMigration({
 export function createSessionFormatV3ToV4(children: readonly SessionFormatJsonValue[]): SessionFormatMigration {
   return defineSessionFormatMigration({
     ...sessionFormatV3ToV4,
-    createStage: input => new ReleasedV3ToV4Stage(input, children),
+    createStage: input => new ReleasedAdjacentStage(input, children, releasedV4Generation),
   })
 }
 
-class ReleasedV3ToV4Stage implements SessionFormatMigrationStage {
+/**
+ * Streaming stage shared by both adjacent edges: it rewrites released sources,
+ * lifts historical wrappers, closes evidenced interrupted turns, and appends
+ * missing child facts under the surrounding generation's rules.
+ */
+export class ReleasedAdjacentStage implements SessionFormatMigrationStage {
   readonly headerInheritedEventCount?: number
   private readonly candidates: readonly SessionFormatJsonObject[]
   private readonly catalogs: SessionFormatJsonValue[] = []
@@ -52,7 +58,11 @@ class ReleasedV3ToV4Stage implements SessionFormatMigrationStage {
   private time: number
   private foreignDeliverySeq: number | undefined
 
-  constructor(private readonly input: SessionFormatMigrationStageInput, children: readonly SessionFormatJsonValue[]) {
+  constructor(
+    private readonly input: SessionFormatMigrationStageInput,
+    children: readonly SessionFormatJsonValue[],
+    private readonly generation: ReleasedGeneration,
+  ) {
     this.candidates = children.map(childCatalogSource).sort((left, right) =>
       (left['childCreatedAt'] as number) - (right['childCreatedAt'] as number)
       || (left['childId'] === right['childId'] ? 0 : (left['childId'] as string) < (right['childId'] as string) ? -1 : 1))
@@ -63,7 +73,9 @@ class ReleasedV3ToV4Stage implements SessionFormatMigrationStage {
   }
 
   transformEvent(event: SessionFormatEvent, context: SessionFormatMigrationContext): void {
-    if (event.seq !== this.mapping.length) throw new SessionFormatError('V3 source events must be dense')
+    const generation = this.generation
+    const label = `V${generation.sourceVersion}`
+    if (event.seq !== this.mapping.length) throw new SessionFormatError(`${label} source events must be dense`)
     const interrupted = this.observeRestart(event)
     if (interrupted !== undefined) {
       context.emitEvent({ type: 'turn/end', seq: this.nextSeq++, time: event.time,
@@ -72,42 +84,42 @@ class ReleasedV3ToV4Stage implements SessionFormatMigrationStage {
     const targetSeq = this.nextSeq++
     this.time = event.time
     if (event.type === 'session/end-seed' && isSessionFormatJsonObject(event.data) && event.data['inherited'] === true) {
-      if (!this.input.sourceHeader.isSeeded) throw new SessionFormatError('unseeded format v3 Session contains an inherited end-seed marker')
+      if (!this.input.sourceHeader.isSeeded) throw new SessionFormatError(`unseeded format v${generation.sourceVersion} Session contains an inherited end-seed marker`)
       this.sourceCut = event.seq
       this.cut = targetSeq
       this.catalogs.length = 0
     } else if (event.type === 'subagent/catalog') {
       this.catalogs.push(event.data)
     }
-    const deliveryId = validateDeliveryAccepted(event, 3)
+    const deliveryId = validateDeliveryAccepted(event, generation.sourceVersion)
     if (event.type === 'session-log-deepseek/delivery-accepted') {
-      if ((event.data as SessionFormatJsonObject)['sessionFormatVersion'] === 4) {
-        throw new SessionFormatUnsupportedMigrationError('format v3 delivery marker claims target format v4')
+      if ((event.data as SessionFormatJsonObject)['sessionFormatVersion'] === generation.targetVersion) {
+        throw new SessionFormatUnsupportedMigrationError(`format v${generation.sourceVersion} delivery marker claims target format v${generation.targetVersion}`)
       }
       if (deliveryId !== undefined && deliveryId !== this.input.sourceHeader.id) this.foreignDeliverySeq = event.seq
     }
-    const opaque = namespaceV3OpaqueEvent(event)
-    if (opaque !== event) {
-      // Unknown ignorable events keep their unvalidated envelope references: V3 admission never checked
-      // `sourceEventSeqs` or `surfaceOp` on them and native V4 does not interpret either, so only `seq` moves.
+    if (event['ignorable'] === true && !generation.vocabulary.has(event.type)) {
+      // Unknown ignorable events keep their unvalidated envelope references: released admission never checked
+      // `sourceEventSeqs` or `surfaceOp` on them and the target generation does not interpret either, so only `seq` moves.
+      const opaque = generation.namespaceOpaque(event)
       this.mapping.push(targetSeq)
       context.emitEvent(opaque.seq === targetSeq ? opaque : { ...opaque, seq: targetSeq })
       return
     }
-    if (!RELEASED_V3_EVENT_TYPES.has(event.type)) {
+    if (!generation.vocabulary.has(event.type)) {
       throw new SessionFormatUnsupportedMigrationError(
-        `format v3 contains unknown event type ${JSON.stringify(event.type)} at seq ${event.seq}`,
+        `format v${generation.sourceVersion} contains unknown event type ${JSON.stringify(event.type)} at seq ${event.seq}`,
       )
     }
-    const remapped = remapV3References(event, targetSeq, this.mapping)
+    const remapped = remapReleasedReferences(event, targetSeq, this.mapping, generation)
     this.mapping.push(targetSeq)
-    const rewritten = mapEventMessages(remapped, (message) => {
+    const rewritten = mapReleasedEventMessages(remapped, (message) => {
       const source = message['source']
       if (!isSessionFormatJsonObject(source)) return message
-      const converted = rewriteV3MessageSource(source, event.seq, message['role'])
+      const converted = rewriteReleasedMessageSource(source, event.seq, message['role'])
       return converted === source ? message : { ...message, source: converted }
-    })
-    context.emitEvent(migrateV3EventContent(liftToolResult(rewritten)))
+    }, generation)
+    context.emitEvent(migrateReleasedEventContent(liftReleasedToolResult(rewritten, generation), generation))
   }
 
   transformRun(run: SessionFormatEventRun, context: SessionFormatMigrationContext): void {
@@ -135,18 +147,20 @@ class ReleasedV3ToV4Stage implements SessionFormatMigrationStage {
   }
 
   finish(context: SessionFormatMigrationContext): number {
-    const cut = sessionFormatCount(this.cut, 'V3 inherited event count')
-    const sourceCut = sessionFormatCount(this.sourceCut, 'V3 source inherited event count')
+    const generation = this.generation
+    const label = `V${generation.sourceVersion}`
+    const cut = sessionFormatCount(this.cut, `${label} inherited event count`)
+    const sourceCut = sessionFormatCount(this.sourceCut, `${label} source inherited event count`)
     // Catalog payloads belong to this Session only after the final inherited cut.
     const existingCatalogs = new Map<string, SessionFormatJsonObject>()
     for (const data of this.catalogs) {
-      const fact = catalogFact(data)
+      const fact = releasedCatalogFact(data, 'subagent/catalog', generation)
       const id = fact['childId'] as string
       if (existingCatalogs.has(id)) throw new SessionFormatUnsupportedMigrationError(`duplicate catalog child ${id}`)
       existingCatalogs.set(id, fact)
     }
     if (this.input.sourceInheritedEventCount !== undefined && sourceCut !== this.input.sourceInheritedEventCount) {
-      throw new SessionFormatError('format v3 inherited cut disagrees with its source marker')
+      throw new SessionFormatError(`format v${generation.sourceVersion} inherited cut disagrees with its source marker`)
     }
     if (this.foreignDeliverySeq !== undefined
       && (this.input.sourceHeader.parentSession === undefined || this.foreignDeliverySeq >= sourceCut)) {
@@ -155,7 +169,7 @@ class ReleasedV3ToV4Stage implements SessionFormatMigrationStage {
     for (const source of this.candidates) {
       const id = source['childId'] as string
       const existing = existingCatalogs.get(id)
-      const fact = childCatalogFact(source)
+      const fact = releasedChildCatalogFact(source, generation)
       if (existing !== undefined) {
         if (existing['childCreatedAt'] !== source['childCreatedAt']) {
           throw new SessionFormatUnsupportedMigrationError(`${childCatalogSubject(source)} conflicts with its parent catalog`)

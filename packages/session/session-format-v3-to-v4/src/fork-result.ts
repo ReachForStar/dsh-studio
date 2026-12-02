@@ -1,13 +1,16 @@
-/** Native V4 fork-result identity and not-started error validation. */
+/** Native fork-result identity and not-started error validation. */
 
 import { SessionFormatError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
 
 /**
  * Validate fork-generated not-started results without changing their identity or text.
  * Append results carry their own sequence; replacement results retain an earlier identity.
  * @param row - logical event or physical event row.
+ * @param generation - generation whose diagnostics label applies.
  */
-export function assertV4ForkResult(row: unknown): void {
+export function assertReleasedForkResult(row: unknown, generation: ReleasedGeneration): void {
   if (!isSessionFormatJsonObject(row) || row['type'] !== 'tool/result') return
   const data = row['data']
   if (!isSessionFormatJsonObject(data)) return
@@ -35,6 +38,14 @@ export function assertV4ForkResult(row: unknown): void {
     || message['role'] !== 'tool' || message['isError'] !== true || message['toolCallId'] !== callId
     || !isSessionFormatJsonObject(source) || source['kind'] !== 'tool'
     || !isSessionFormatJsonObject(text) || text['type'] !== 'text' || typeof text['text'] !== 'string') {
-    throw new SessionFormatError('invalid V4 not-started fork result')
+    throw new SessionFormatError(`invalid V${generation.targetVersion} not-started fork result`)
   }
+}
+
+/**
+ * Validate native V4 fork-result identity and not-started errors.
+ * @param row - logical event or physical event row.
+ */
+export function assertV4ForkResult(row: unknown): void {
+  assertReleasedForkResult(row, releasedV4Generation)
 }

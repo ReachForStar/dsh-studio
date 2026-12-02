@@ -1,25 +1,15 @@
 /** Native source admission preserves unknown attribution and refuses retired plugin wrappers. */
 
-import { SessionFormatError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
-import { mapEventMessages } from './sources.ts'
-
-function source(message: Readonly<Record<string, unknown>>): void {
-  const value = message['source']
-  if (!isSessionFormatJsonObject(value) || typeof value['kind'] !== 'string' || value['kind'].length === 0 || value['kind'] === 'plugin') {
-    throw new SessionFormatError('format v5 message requires a producer-owned source kind')
-  }
-}
+import { assertReleasedMessageSources, assertReleasedSourceRowAdmission } from '@deepseek-ai/dsh-session-format-v3-to-v4/internal'
+import { releasedV5Generation } from './generation.ts'
 
 /**
  * Validate producer attribution in every declared durable message slot.
  * @param event - complete native V5 event before Session adoption.
  */
 export function assertV5MessageSources(event: SessionFormatEvent): void {
-  mapEventMessages(event, (message) => {
-    source(message)
-    return message
-  })
+  assertReleasedMessageSources(event, releasedV5Generation)
 }
 
 /**
@@ -27,16 +17,5 @@ export function assertV5MessageSources(event: SessionFormatEvent): void {
  * @param row - parsed row whose incomplete values have not been classified by the scanner.
  */
 export function assertV5SourceRowAdmission(row: unknown): void {
-  if (!isSessionFormatJsonObject(row) || !isSessionFormatJsonObject(row['data'])) return
-  const data = row['data']
-  const messages = row['type'] === 'user/message' ? [data]
-    : row['type'] === 'system/message' || row['type'] === 'assistant/message' || row['type'] === 'assistant/peer-message' || row['type'] === 'tool/result' ? [data['message']]
-      : row['type'] === 'agent/inbox/spliced' ? data['inserted']
-        : row['type'] === 'session/title-llm-request' ? data['messages'] : []
-  if (!Array.isArray(messages)) return
-  for (const message of messages) {
-    if (!isSessionFormatJsonObject(message)) continue
-    const value = message['source']
-    if (isSessionFormatJsonObject(value) && value['kind'] === 'plugin') source(message)
-  }
+  assertReleasedSourceRowAdmission(row, releasedV5Generation)
 }

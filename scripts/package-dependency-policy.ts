@@ -76,7 +76,7 @@ const SAFE_HOST_DEPENDENCY_EXPORTS = {
   // Both operate only on the caller's subprocess service and handle; the module memoizes only the binary path.
   '@deepseek-ai/dsh-util-ripgrep': ['readRipgrepLines', 'spawnRipgrep'],
   '@deepseek-ai/schemastery': ['default'],
-  '@reachforstar/dsh-tool-excalidraw': ['listDrawings', 'normalizeDrawingId', 'sanitizeScene', 'sceneTarget'],
+  '@reachforstar/dsh-tool-excalidraw/internal': ['listDrawings', 'normalizeDrawingId', 'sanitizeScene', 'sceneTarget'],
 } as const satisfies HostDependencyExports
 
 /** Runtime exports that require every consumer to resolve the provider's shared peer instance. */

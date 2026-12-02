@@ -1486,3 +1486,9 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 结果：`pnpm run duplication` 87 → **0 块**、退出码 0；`doc-sync` 42 通过 / 1 失败（仅剩需第 6 代会话格式的 `verify-persistence-changes`）；`hygiene` 失败集合与合并前基线完全一致。
 - 关键结论：跨包共享实现只能走包内子路径出口——插件根入口新增值导出会被 `verify-plugin-entry-exports` 拒绝，子路径别名要手写进 `tsconfig.base.json` 手写区，独立打包产物还要在 `packageFileExtras` 登记；两处真正的不变量（`spawnTerminal` 委托形状、`ctx.connection` fetch 注册面）用 `jscpd:ignore` 登记债务并写清消除条件。
 - 详见[五路并行清零重复度](queries/five-lane-duplication-clearance.md)、[文档预览族](queries/doc-preview-duplication-convergence.md)、[文件系统族](queries/fs-duplication-and-seam-sharing.md)、[后端与传输族](queries/jscpd-backend-duplication-clearance.md)。
+
+## [2026-12-02] refactor | 插件入口的非 Loader 导出改走包内子路径
+
+- `verify-plugin-entry-exports` 的 31 条红项清偿：`tool-excalidraw` 入口的 31 个值导出（25 个违规 + 6 个历史登记）全部搬进 `src/internal.ts`，根入口只留 Loader 四件套与 `ExcalidrawToolError`；另删 `session-log-export`/`tools`/`user-approval` 的 6 条陈旧登记（对应导出早已移走）。
+- 接入面三条：`package.json` 加 `./internal` 子路径指向 `lib/types/internal.js` 并给 `files` 补 `lib/types/**/*.js`（本包此前只发声明文件）、`tsconfig.base.json` 手写区加子路径别名、`scripts/package-dependency-policy.ts` 的键从裸包名改为 `/internal`（四个符号与分类不变）。
+- 结果：门禁 0 problem（577 条历史登记），`build:artifacts`/`typecheck`/`build:check`/`lint`/`verify-package-dependencies`/`duplication`（0 块）与四包 1129 用例通过；`constraints` 2 条与 `hygiene` 的失败集合均为既有债（`tool-excalidraw` 的 `lib/index.js` 未发布共享 chunk）。详见[清偿页](queries/plugin-entry-exports-internal-subpath.md)。

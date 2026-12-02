@@ -26,7 +26,8 @@ status: active
 | `src/render.ts` | 导出渲染器：探测本机 Chrome、无头启动、桥接页、SVG/PNG 渲染与关闭 |
 | `src/errors.ts` | 失败码与 `ExcalidrawToolError`（`EXCALIDRAW_INVALID_ARGUMENT` / `EXCALIDRAW_NO_WORKSPACE` / `EXCALIDRAW_RENDER_UNAVAILABLE`） |
 | `src/plugin/` | 按场景、图形、元素、布局、媒体拆分的工具注册；`shared.ts` 解析目标与卡片 |
-| `src/index.ts` | 插件入口：`name`、`inject`、`Config`（`chromePath`）、`apply` 汇总注册与卸载时释放浏览器 |
+| `src/index.ts` | 插件入口：`name`、`inject`、`Config`（`chromePath`）、`apply` 汇总注册与卸载时释放浏览器，外加错误类 `ExcalidrawToolError` |
+| `src/internal.ts` | 包内实现出口（`/internal` 子路径）：三个实现模块的值导出与随行类型，供 `ui-polish` 的画布路由与同包测试使用，不挂在插件根入口 |
 
 ## 接口
 
@@ -65,4 +66,4 @@ status: active
 - 单元测试 163 项（`tests/*.spec.ts`），逐文件 100% 覆盖率；`src/render.ts` 由 `tests/excalidraw-render.chrome.spec.ts` 覆盖，该文件需要本机 Chrome/Chromium——缺失时测试以可读错误说明失败，不静默跳过。
 - 工具目录、配置目录、客户端槽位目录由生成器重算；`packages/core/tools/tests/gen-tool-catalog.spec.ts` 硬编码了出厂工具名单，新增工具必须同步。
 
-相关：[Web 面板族](fork-web-panels.md)、[移植决策](../decisions/2026-12-02-excalidraw-tools-port.md)、[渲染器与依赖别名](../queries/excalidraw-renderer-chrome-and-utils-alias.md)。
+相关：[Web 面板族](fork-web-panels.md)、[移植决策](../decisions/2026-12-02-excalidraw-tools-port.md)、[渲染器与依赖别名](../queries/excalidraw-renderer-chrome-and-utils-alias.md)、[入口值导出清偿](../queries/plugin-entry-exports-internal-subpath.md)。

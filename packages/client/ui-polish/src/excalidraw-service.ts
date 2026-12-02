@@ -19,7 +19,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { listDrawings, normalizeDrawingId, sanitizeScene, sceneTarget } from '@reachforstar/dsh-tool-excalidraw'
+import { listDrawings, normalizeDrawingId, sanitizeScene, sceneTarget } from '@reachforstar/dsh-tool-excalidraw/internal'
 import { normalizeSlashes, type GitCwdResolver } from './git-service.ts'
 import { writeJson } from './panel-http.ts'
 

@@ -18,7 +18,7 @@ const modes = (['none', 'zstd'] as const).flatMap(compression =>
   (['read', 'write'] as const).map(access => ({ compression, access })))
 
 describe.each(modes)('retired content in JSONL ($compression, $access)', ({ compression, access }) => {
-  async function stored(version: 3 | 4 | 5 | 6, opaque: boolean, corruptPrefix: boolean) {
+  async function stored(version: 3 | 4 | 5 | typeof SESSION_FORMAT_VERSION, opaque: boolean, corruptPrefix: boolean) {
     const root = await mkdtemp(join(tmpdir(), 'dsh-retired-content-'))
     const ctx = new Context()
     onTestFinished(async () => {

@@ -1,6 +1,7 @@
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { describe, expect, it } from 'vitest'
 import { createSessionFormatCatalogWithChildren, sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
+import { restoreReleasedV6Artifact } from '@deepseek-ai/dsh-session-format-v5-to-v6'
 import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatArtifact, SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { releasedV5SessionFormatCodec, restoreReleasedV5Artifact } from '../src/index.ts'
@@ -52,7 +53,7 @@ describe('canonical V5 integration', () => {
     expect(users[1]).toMatchObject({ surfaceOp: { op: 'replace', startSeq: 5, endSeq: 5 }, sourceEventSeqs: [5], data: { source: { kind: 'ptc-mode' } } })
     expect(target.events.find(event => event.type === 'tool/ptc-dispatch')?.data).toMatchObject({ arguments: { kind: 'plugin', plugin: 'tools-ptc' } })
     const before = JSON.stringify(target)
-    expect(restoreReleasedV5Artifact(target, new Set(target.events.map(event => event.type)))).toBe(target)
+    expect(restoreReleasedV6Artifact(target, new Set(target.events.map(event => event.type)))).toBe(target)
     expect(reopen(target)).toEqual(target)
     expect(JSON.stringify(target)).toBe(before)
   })

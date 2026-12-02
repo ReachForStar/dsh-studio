@@ -212,6 +212,9 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
     'lib/owner-gateway/cli.js',
     'lib/retry-backoff-*.js',
   ],
+  // Claude Code's example mods are published plugin directories a reader also
+  // runs with `claude --plugin-dir`, and the `./examples/*` export names them.
+  '@deepseek-ai/dsh-experimental-claude-code-mods': ['examples'],
   // Owned Worker bundles import this public bootstrap before their business entry.
   '@deepseek-ai/dsh-app-boot': ['lib/worker/profile-resolution-bootstrap.js'],
   '@deepseek-ai/dsh-client-ui-primitives': ['lib/client.*.js'],

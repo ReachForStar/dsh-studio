@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "No telemetry",
+    "description": "Switch off every telemetry path and strip the identifying request material the official adapter adds."
+  }
+}

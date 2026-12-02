@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sans télémétrie",
+    "description": "Désactive toutes les voies de télémétrie et retire les éléments d'identification que l'adaptateur officiel ajoute aux requêtes."
+  }
+}

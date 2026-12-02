@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Ohne Telemetrie",
+    "description": "Schaltet alle Telemetriewege ab und entfernt die identifizierenden Angaben, die der offizielle Adapter den Anfragen hinzufügt."
+  }
+}

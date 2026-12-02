@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Sin telemetría",
+    "description": "Desactiva todas las vías de telemetría y elimina los datos identificativos que el adaptador oficial añade a las solicitudes."
+  }
+}

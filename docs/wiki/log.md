@@ -1494,3 +1494,8 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 文档与产物同步：`packages/subprocess/subprocess/README.md` 与 `.zh.md` 的生命周期段落后补具体方法＋钩子分工并重记配对；`gen-cordis-catalog` 重生成 `docs/subsystems/subprocess{.md,.zh.md}` 与 `api-catalog.ts`。
 - 验证：`duplication` 仍为 **0 块**；`build:artifacts`（8 门）、`typecheck`（5 门）、`lint` 全过；指定 14 组包测试重跑 1320 通过（首跑 `shell-activity` 一例在并行负载下超时，单跑与重跑通过）；另跑 `terminal-controller`、`ssh`、`tool-pwsh-persistent`、`tool-terminal`、`terminal-panel` 541 通过；`verify-plugin-entry-exports` 的 31 问题全在本次未触及的包，无 subprocess 相关新增。
 - 详见[后端与传输族排查页](queries/jscpd-backend-duplication-clearance.md)与[五路并行清零页](queries/five-lane-duplication-clearance.md)。
+## [2026-12-02] refactor | 插件入口的非 Loader 导出改走包内子路径
+
+- `verify-plugin-entry-exports` 的 31 条红项清偿：`tool-excalidraw` 入口的 31 个值导出（25 个违规 + 6 个历史登记）全部搬进 `src/internal.ts`，根入口只留 Loader 四件套与 `ExcalidrawToolError`；另删 `session-log-export`/`tools`/`user-approval` 的 6 条陈旧登记（对应导出早已移走）。
+- 接入面三条：`package.json` 加 `./internal` 子路径指向 `lib/types/internal.js` 并给 `files` 补 `lib/types/**/*.js`（本包此前只发声明文件）、`tsconfig.base.json` 手写区加子路径别名、`scripts/package-dependency-policy.ts` 的键从裸包名改为 `/internal`（四个符号与分类不变）。
+- 结果：门禁 0 problem（577 条历史登记），`build:artifacts`/`typecheck`/`build:check`/`lint`/`verify-package-dependencies`/`duplication`（0 块）与四包 1129 用例通过；`constraints` 2 条与 `hygiene` 的失败集合均为既有债（`tool-excalidraw` 的 `lib/index.js` 未发布共享 chunk）。详见[清偿页](queries/plugin-entry-exports-internal-subpath.md)。

@@ -48,30 +48,7 @@ export const Config: Schema<Config> = Schema.object({
   chromePath: Schema.string().description('Chrome/Chromium executable for SVG and PNG rendering; detected when omitted.'),
 })
 
-export { argumentError, EXCALIDRAW_ERROR_CODES, ExcalidrawToolError, workspaceError, type ExcalidrawErrorCode } from './errors.ts'
-export { addImage, createElements, deleteElements, getElement, LAYOUT_ACTIONS, layoutScene, updateElement, type LayoutAction } from './elements.ts'
-export { createDrawing, deleteDrawing, listDrawings, updateDrawing } from './drawings.ts'
-export {
-  DEFAULT_DRAWING_ID,
-  describeScene,
-  DRAWABLE_TYPES,
-  drawScene,
-  exportScene,
-  importScene,
-  normalizeDrawingId,
-  readScene,
-  saveSceneParts,
-  SCENE_DIRECTORY,
-  SCENE_RELATIVE,
-  sceneTarget,
-  sceneToSvg,
-  screenshotScene,
-  sanitizeScene,
-  summarizeScene,
-  writeScene,
-  type ExportFormat,
-  type SceneTarget,
-} from './scene.ts'
+export { ExcalidrawToolError } from './errors.ts'
 
 /**
  * Register the Excalidraw tools into the composed tool registry and release the

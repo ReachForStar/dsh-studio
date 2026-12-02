@@ -1486,3 +1486,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 结果：`pnpm run duplication` 87 → **0 块**、退出码 0；`doc-sync` 42 通过 / 1 失败（仅剩需第 6 代会话格式的 `verify-persistence-changes`）；`hygiene` 失败集合与合并前基线完全一致。
 - 关键结论：跨包共享实现只能走包内子路径出口——插件根入口新增值导出会被 `verify-plugin-entry-exports` 拒绝，子路径别名要手写进 `tsconfig.base.json` 手写区，独立打包产物还要在 `packageFileExtras` 登记；两处真正的不变量（`spawnTerminal` 委托形状、`ctx.connection` fetch 注册面）用 `jscpd:ignore` 登记债务并写清消除条件。
 - 详见[五路并行清零重复度](queries/five-lane-duplication-clearance.md)、[文档预览族](queries/doc-preview-duplication-convergence.md)、[文件系统族](queries/fs-duplication-and-seam-sharing.md)、[后端与传输族](queries/jscpd-backend-duplication-clearance.md)。
+
+## [2026-12-02] chore | 清偿遥测类包运行面登记、包元数据与 rescope 残留
+
+- 出厂去遥测（上一批 `chore/privacy` 把 base／sdk-minimal／web-app 三个组合的遥测行标 `disabled: true`）之后有四门转红：`verify-product-use`（7 个遥测／官方 API 扩展包无默认运行面挂载）、`constraints`（`no-telemetry` 的 `repository` 指向 fork 仓库、`session-persistence-sqlite` 的 `files`）、`verify-locale-metadata`（`no-telemetry` 无 `locale/`）、`rescope-vendor:check`（3 处 pre-rescope 名残留）。
+- 修法：前 7 个包在 `PRODUCT_PACKAGE_POLICY` 登记 `optional` 维护角色（不迁 `experimental/`，理由写组合里的实际 disabled 行）；`no-telemetry` 改仓库归属并补 8 语言 locale + `./locale/*.json` 导出；`session-persistence-sqlite` 的 `files` 与 `packageFileExtras` 推导对齐；两处 upgrade-guide 的裸 `cordis` 判定为 agent preset id，登记 `GENERIC_SKIPS` 而非改名。
+- 验证：四门 + `typecheck` 5 门 + `lint` + `duplication`（0 块）+ `no-telemetry`／`session-persistence-sqlite` 定向 321 项全过；sqlite 用例需先 `pnpm run build:native-system`。
+- 详见[门禁红项清单](queries/fork-gate-debt.md)、[三门禁清偿口径](queries/client-copy-and-locale-metadata.md)。

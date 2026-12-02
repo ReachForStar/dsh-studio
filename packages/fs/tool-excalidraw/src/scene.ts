@@ -537,34 +537,19 @@ export function elementFromShape(shape: DrawShape): Record<string, unknown> | nu
   // the shape nearly invisible.
   const opacity = Math.round(Math.max(0, Math.min(100, shapeNumber(shape.opacity, 'opacity', 100))))
   const fillStyle = shape.fillStyle ?? 'hachure'
-  const base: Record<string, unknown> = {
+  const base = elementSkeleton({
     id: elementId(),
     type,
     x: shapeNumber(shape.x, 'x', 0),
     y: shapeNumber(shape.y, 'y', 0),
     width: Math.max(0, shapeNumber(shape.width, 'width', 100)),
     height: Math.max(0, shapeNumber(shape.height, 'height', 100)),
-    angle: 0,
     strokeColor,
     backgroundColor,
     fillStyle,
     strokeWidth,
-    strokeStyle: 'solid',
-    roughness: 1,
     opacity,
-    seed: randomInt(),
-    version: 1,
-    versionNonce: randomInt(),
-    index: fractionalIndex(),
-    isDeleted: false,
-    groupIds: [],
-    frameId: null,
-    boundElements: null,
-    updated: Date.now(),
-    link: null,
-    locked: false,
-    roundness: { type: 3 },
-  }
+  })
   if (type === 'text') {
     const text = typeof shape.text === 'string' ? shape.text : ''
     base['text'] = text
@@ -591,6 +576,39 @@ export function elementFromShape(shape: DrawShape): Record<string, unknown> | nu
     if (type === 'arrow') base['elbowed'] = false
   }
   return base
+}
+
+/**
+ * Build the shared skeleton every new element carries for Excalidraw's
+ * reconciliation. Without seed/version/index the canvas drops or crashes on
+ * the element, so the model never writes these fields itself.
+ * @param overrides - element-specific fields merged over the defaults.
+ * @returns a complete element object.
+ */
+export function elementSkeleton(overrides: Record<string, unknown>): Record<string, unknown> {
+  return {
+    angle: 0,
+    strokeColor: '#1e1e1e',
+    backgroundColor: 'transparent',
+    fillStyle: 'hachure',
+    strokeWidth: 2,
+    strokeStyle: 'solid',
+    roughness: 1,
+    opacity: 100,
+    seed: randomInt(),
+    version: 1,
+    versionNonce: randomInt(),
+    index: fractionalIndex(),
+    isDeleted: false,
+    groupIds: [],
+    frameId: null,
+    boundElements: null,
+    updated: Date.now(),
+    link: null,
+    locked: false,
+    roundness: { type: 3 },
+    ...overrides,
+  }
 }
 
 /** Random non-negative integer seed (roughjs shape seed). */
@@ -626,32 +644,17 @@ export function elementsFromShape(shape: DrawShape): Record<string, unknown>[] {
   const textHeight = Math.ceil(lines.length * fontSize * lineHeight)
   const cx = (base['x'] as number) + (base['width'] as number) / 2
   const cy = (base['y'] as number) + (base['height'] as number) / 2
-  const textElement: Record<string, unknown> = {
+  const textElement = elementSkeleton({
     id: elementId(),
     type: 'text',
     x: cx - textWidth / 2,
     y: cy - textHeight / 2,
     width: textWidth,
     height: textHeight,
-    angle: 0,
     strokeColor: base['strokeColor'],
-    backgroundColor: 'transparent',
     fillStyle: 'solid',
     strokeWidth: 1,
-    strokeStyle: 'solid',
-    roughness: 1,
     opacity: base['opacity'],
-    seed: randomInt(),
-    version: 1,
-    versionNonce: randomInt(),
-    index: fractionalIndex(),
-    isDeleted: false,
-    groupIds: [],
-    frameId: null,
-    boundElements: null,
-    updated: Date.now(),
-    link: null,
-    locked: false,
     roundness: null,
     text: label,
     originalText: label,
@@ -662,7 +665,7 @@ export function elementsFromShape(shape: DrawShape): Record<string, unknown>[] {
     containerId,
     autoResize: true,
     lineHeight,
-  }
+  })
   base['boundElements'] = [{ type: 'text', id: textElement['id'] }]
   return [base, textElement]
 }

@@ -13,6 +13,7 @@ import { imageSize } from 'image-size'
 import { argumentError } from './errors.ts'
 import {
   DRAW_MAX_ELEMENTS,
+  elementSkeleton,
   loadSceneParts,
   previewSvgOf,
   resolveWorkspacePath,
@@ -856,38 +857,22 @@ export async function addImage(
   const elementId = newElementId()
   const fileId = `file-${randomBytes(10).toString('hex')}`
   const dataURL = `data:${mimeType};base64,${data.toString('base64')}`
-  const element: Record<string, unknown> = {
+  const element = elementSkeleton({
     id: elementId,
     type: 'image',
     x,
     y,
     width: sized.width,
     height: sized.height,
-    angle: 0,
     strokeColor: 'transparent',
-    backgroundColor: 'transparent',
     fillStyle: 'solid',
     strokeWidth: 1,
-    strokeStyle: 'solid',
-    roughness: 1,
-    opacity: 100,
-    seed: randomInt(),
-    version: 1,
-    versionNonce: randomInt(),
-    index: fractionalIndex(),
-    isDeleted: false,
-    groupIds: [],
-    frameId: null,
-    boundElements: null,
-    updated: Date.now(),
-    link: null,
-    locked: false,
     roundness: null,
     fileId,
     status: 'saved',
     scale: [1, 1],
     crop: null,
-  }
+  })
   return withSceneLock(target, async () => {
     const parts = await editableParts(target, 'excalidraw_add_image')
     const saved = await saveWithPreview(target, {

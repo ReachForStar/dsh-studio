@@ -44,8 +44,12 @@ describe('V5 developer relationship admission', () => {
       ...coordinates, message: { id: 'replacement', role: 'system', source: { kind: 'system-prompt' }, content: [{ type: 'text', text: 'Updated' }] },
     } }
     const input = restore([...begin, system, emptyDeveloper, replacement])
+    const adopted: SessionHeader = {
+      version: SESSION_FORMAT_VERSION, id: SessionId(input.header.id), createdAt: input.header.createdAt,
+      isSeeded: input.header.isSeeded, delegationDepth: input.header.delegationDepth,
+    }
     const session = Session.fromRestore(SessionId(input.header.id), input.events as SessionEvent[],
-      { ...input.header, version: SESSION_FORMAT_VERSION } as unknown as SessionHeader, SessionLogOffset(0), 'detached')
+      adopted, SessionLogOffset(0), 'detached')
     expect(session.surface.nodes).toEqual([4, 3])
     expect(session.deriveMessages().map(message => message.id)).toEqual(['replacement'])
     expect(input.events[3]?.data).toEqual(emptyDeveloper.data)

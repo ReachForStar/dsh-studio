@@ -1596,9 +1596,6 @@
   "packages/session/session-format-v4-to-v5/tests/attribution.spec.ts": {
     "d82d99070d6ae15ea516e345e03b429f33f13c51ac0f1d96cd1668139df87f08": 1
   },
-  "packages/session/session-format-v4-to-v5/tests/developer-relationships.spec.ts": {
-    "b7b0048f08f63c22d5c0a9cc512a95f7ae9bd5188181f703058deff58b0edc68": 1
-  },
   "packages/session/session-format-v4-to-v5/tests/fork.spec.ts": {
     "0311422ffc9c766724a844aede6e2bcb77cb52cee8d1bee59bc18634193d354f": 1
   },

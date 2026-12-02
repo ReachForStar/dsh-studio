@@ -1,4 +1,4 @@
----
+vbc gcc---
 title: 第 6 代会话格式发布与 hygiene 全清偿（2026-12-02）
 type: query
 tags: [session, 格式代际, 迁移, sqlite, hygiene, 门禁, 发布]
@@ -55,7 +55,7 @@ status: active
 | `verify-client-package-consumer-types` | 合并上游时把负控制夹具的 package-root 拼写整批改成 `/client`，负控制失去区分力 | 按上游原文恢复夹具，断言不动 |
 | `verify-product-use` | 出厂去遥测后 7 个包没有默认挂载点 | 在 `scripts/product-package-policy.ts` 登记 `optional` 并写实际挂载状态 |
 | `constraints` / `verify-locale-metadata` | `no-telemetry` 的 repository 与 locale 目录缺失；`session-persistence-sqlite` 的 `files` 少了 worker 与 SQL 资源 | 补齐元数据与产物声明 |
-| `rescope-vendor` | 文档残留 rescope 前包名 | 指代依赖包的改名；两份升级指南里的 `cordis` 是 **agent preset id**，按同族既有做法登记 `GENERIC_SKIPS` 而非改名 |
+| `rescope-vendor` | 文档残留 rescope 前包名 | 指代依赖包的改名；两份升级指南里的 cordis 是 **agent preset id**，按同族既有做法登记 `GENERIC_SKIPS` 而非改名 |
 
 ## 复发预防
 

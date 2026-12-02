@@ -1,5 +1,7 @@
 // LaTeX panel HTTP client: typed fetch helpers for the /latex/* routes.
 
+import { panelGet, panelPost, panelStreamBody, panelUrl, readTextStream } from './panel-fetch.ts'
+
 /** One discovered LaTeX project. */
 export interface LatexProject {
   /** Workspace-relative project directory ('.' for the root itself). */
@@ -52,9 +54,7 @@ export interface LatexAiTurn {
  * @returns the URL with the query string attached.
  */
 export function latexUrl(path: string, cwd: string, params?: Record<string, string>): string {
-  const search = new URLSearchParams({ cwd })
-  for (const [key, value] of Object.entries(params ?? {})) search.set(key, value)
-  return `${path}?${search.toString()}`
+  return panelUrl(path, cwd, params)
 }
 
 /**
@@ -66,16 +66,11 @@ export function latexUrl(path: string, cwd: string, params?: Record<string, stri
  * @throws {Error} with the body `error` message when the response is not ok.
  */
 export async function latexCall<T>(path: string, cwd: string, body?: Record<string, unknown>): Promise<T> {
-  const response = await fetch(path, {
+  return panelPost<T>(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ cwd, ...(body ?? {}) }),
-  })
-  const payload = await response.json().catch(() => ({})) as Record<string, unknown>
-  if (!response.ok) {
-    throw new Error(typeof payload.error === 'string' ? payload.error : `latex panel: HTTP ${response.status}`)
-  }
-  return payload as unknown as T
+  }, 'latex panel')
 }
 
 /**
@@ -119,37 +114,11 @@ export async function aiStream(
       ...(model !== undefined ? { model } : {}),
     }),
   })
-  if (!response.ok || response.body === null) {
-    const payload = await response.json().catch(() => ({})) as Record<string, unknown>
-    throw new Error(typeof payload.error === 'string' ? payload.error : `latex panel: HTTP ${response.status}`)
-  }
-  const reader = response.body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let collected = ''
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let newline: number
-    while ((newline = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, newline)
-      buffer = buffer.slice(newline + 1)
-      if (line.length === 0) continue
-      const event = JSON.parse(line) as { t: string; x?: string; m?: string; e?: string }
-      if (event.t === 'text' && typeof event.x === 'string') {
-        collected += event.x
-        onText(event.x)
-      } else if (event.t === 'done') {
-        return event.m ?? collected
-      } else if (event.t === 'stop') {
-        return collected
-      } else if (event.t === 'err') {
-        throw new Error(event.e ?? 'latex panel: writing failed')
-      }
-    }
-  }
-  throw new Error('latex panel: the writing stream closed without a result')
+  const body = await panelStreamBody(response, 'latex panel')
+  return readTextStream(body, {
+    err: 'latex panel: writing failed',
+    closed: 'latex panel: the writing stream closed without a result',
+  }, onText)
 }
 /**
  * Call a GET `/latex` route that carries no workspace (the model catalog).
@@ -158,12 +127,7 @@ export async function aiStream(
  * @throws {Error} with the body `error` message when the response is not ok.
  */
 async function latexGet<T>(path: string): Promise<T> {
-  const response = await fetch(path)
-  const payload = await response.json().catch(() => ({})) as Record<string, unknown>
-  if (!response.ok) {
-    throw new Error(typeof payload.error === 'string' ? payload.error : `latex panel: HTTP ${response.status}`)
-  }
-  return payload as unknown as T
+  return panelGet<T>(path, 'latex panel')
 }
 
 /** The fetch surface used by the panel. */

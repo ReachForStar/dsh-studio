@@ -138,6 +138,8 @@ export interface MessageCostInput {
  */
 export function messageCosts(nodes: readonly ConversationNode[]): MessageCostInput[] {
   const messages: MessageCostInput[] = []
+  // 折叠读的是各包自己的节点类型与字段集，跨包共享需要 ui-chat 的运行时导出与 ui-polish 的运行时依赖边。
+  /* jscpd:ignore-start */
   for (const node of nodes) {
     if (node.kind !== 'assistant') continue
     const model = modelOfNode(node)
@@ -289,6 +291,7 @@ function windowStats(nodes: readonly ConversationNode[]): WindowStats {
       }
     }
   }
+  /* jscpd:ignore-end */
   return { turns: turns.size, steps, llmMs, toolMs, ttftMs, ttftSteps }
 }
 

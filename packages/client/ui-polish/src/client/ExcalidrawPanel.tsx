@@ -314,9 +314,10 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
     )
   }, [cwd, handleApi, handleChange, theme])
 
-  // Export the canvas as a PNG download (viewBackgroundColor as the backdrop).
   const [exporting, setExporting] = useState(false)
-  const exportPng = useCallback(async (): Promise<void> => {
+  // Export the canvas as a download: PNG raster (viewBackgroundColor as the
+  // backdrop) or SVG vector source (no background option).
+  const exportCanvas = useCallback(async (format: 'png' | 'svg'): Promise<void> => {
     const api = apiRef.current
     if (api === null) {
       setError(t('excalidraw.canvasNotReady'))
@@ -329,64 +330,32 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
     try {
       const elements = api.getSceneElements()
       const appState = api.getAppState() as Record<string, unknown>
-      /* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-argument --
-       * excalidraw's appState is a loose record by design */
-      const viewBackgroundColor = appState['viewBackgroundColor']
-      const background = typeof viewBackgroundColor === 'string' ? viewBackgroundColor : '#ffffff'
-      const { exportToBlob } = await import('@excalidraw/excalidraw')
-      const blob = await exportToBlob({
-        elements,
-        appState: appState as never,
-        files: api.getFiles() as never,
-        mimeType: 'image/png',
-        background,
-      })
+      const excalidraw = await import('@excalidraw/excalidraw')
+      let blob: Blob
+      if (format === 'png') {
+        const viewBackgroundColor = appState['viewBackgroundColor']
+        const background = typeof viewBackgroundColor === 'string' ? viewBackgroundColor : '#ffffff'
+        blob = await excalidraw.exportToBlob({
+          elements,
+          appState: appState as never,
+          files: api.getFiles() as never,
+          mimeType: 'image/png',
+          background,
+        })
+      } else {
+        const svg = await excalidraw.exportToSvg({
+          elements,
+          appState: appState as never,
+          files: api.getFiles() as never,
+          exportPadding: 10,
+        })
+        blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' })
+      }
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       const name = typeof api.getName() === 'string' && api.getName().length > 0 ? api.getName() : 'canvas'
       anchor.href = url
-      anchor.download = `${name}.png`
-      document.body.appendChild(anchor)
-      anchor.click()
-      anchor.remove()
-      window.setTimeout(() => { URL.revokeObjectURL(url) }, 2000)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setExporting(false)
-    }
-  }, [exporting])
-
-  // Export the canvas as an SVG download (vector source, no background option).
-  const exportSvg = useCallback(async (): Promise<void> => {
-    const api = apiRef.current
-    if (api === null) {
-      setError(t('excalidraw.canvasNotReady'))
-      return
-    }
-    /* v8 ignore next -- the button is disabled whenever an export is already running */
-    if (exporting) return
-    setExporting(true)
-    setError(null)
-    try {
-      const elements = api.getSceneElements()
-      const appState = api.getAppState() as Record<string, unknown>
-      /* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-argument --
-       * excalidraw's appState is a loose record by design */
-      const { exportToSvg } = await import('@excalidraw/excalidraw')
-      const svg = await exportToSvg({
-        elements,
-        appState: appState as never,
-        files: api.getFiles() as never,
-        exportPadding: 10,
-      })
-      const source = new XMLSerializer().serializeToString(svg)
-      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      const name = typeof api.getName() === 'string' && api.getName().length > 0 ? api.getName() : 'canvas'
-      anchor.href = url
-      anchor.download = `${name}.svg`
+      anchor.download = `${name}.${format}`
       document.body.appendChild(anchor)
       anchor.click()
       anchor.remove()
@@ -420,14 +389,14 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
           <button
             type="button" className={css.export}
             disabled={exporting || !apiReady || cwd === undefined}
-            onClick={() => { void exportPng() }}
+            onClick={() => { void exportCanvas('png') }}
           >
             {exporting ? t('excalidraw.exporting') : t('excalidraw.export')}
           </button>
           <button
             type="button" className={css.export}
             disabled={exporting || !apiReady || cwd === undefined}
-            onClick={() => { void exportSvg() }}
+            onClick={() => { void exportCanvas('svg') }}
           >
             {exporting ? t('excalidraw.exporting') : t('excalidraw.exportSvg')}
           </button>

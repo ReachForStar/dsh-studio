@@ -60,6 +60,8 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import yaml from 'js-yaml'
 import { dshHomePath } from '@deepseek-ai/dsh-home-paths'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { awaitChildOutput } from './child-process.ts'
+import { readJsonObject, respondError, writeJson } from './panel-http.ts'
 
 const MAX_DIFF_BYTES = 4 * 1024 * 1024
 /** Staged-diff cap injected into the generation prompt (120 KB). */
@@ -104,56 +106,28 @@ function gitRun(options: GitRunOptions): Promise<string> {
  */
 export function gitRunTolerant(options: GitRunOptions): Promise<{ stdout: string; stderr: string; code: number }> {
   const { cwd, args, stdin, timeoutMs = 30_000, maxBuffer = MAX_DIFF_BYTES } = options
-  return new Promise((resolveRun, rejectRun) => {
-    const child = spawn('git', [...args], {
-      cwd,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-      stdio: ['pipe', 'pipe', 'pipe'],
-    })
-    let stdout = ''
-    let stderr = ''
-    let settled = false
-    const fail = (error: Error): void => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      rejectRun(error)
-    }
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL')
-      fail(new Error(`git ${args[0]} ${args[1] ?? ''} timed out after ${timeoutMs} ms`))
-    }, timeoutMs)
-    child.stdout.on('data', (chunk: Buffer) => {
-      stdout += chunk.toString('utf8')
-      if (stdout.length > maxBuffer) {
-        child.kill('SIGKILL')
-        fail(new Error(`git ${args[0]} ${args[1] ?? ''} output exceeds ${maxBuffer} bytes`))
-      }
-    })
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderr += chunk.toString('utf8')
-      if (stderr.length > maxBuffer) {
-        child.kill('SIGKILL')
-        fail(new Error(`git ${args[0]} ${args[1] ?? ''} output exceeds ${maxBuffer} bytes`))
-      }
-    })
-    child.on('error', (error) => { fail(error) })
-    child.on('close', (code) => {
-      if (settled) return
-      settled = true
-      clearTimeout(timer)
-      resolveRun({ stdout, stderr, code: code ?? -1 })
-    })
-    if (stdin !== undefined) {
-      child.stdin.on('error', (error) => {
-        // EPIPE when git closes stdin early (e.g. nothing to commit): the
-        // close handler owns the real result.
-        void error
-      })
-      child.stdin.write(stdin)
-      child.stdin.end()
-    }
+  const invocation = `git ${args[0]} ${args[1] ?? ''}`
+  const child = spawn('git', [...args], {
+    cwd,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    stdio: ['pipe', 'pipe', 'pipe'],
   })
+  const collected = awaitChildOutput(child, {
+    timeoutMs,
+    maxBuffer,
+    timeoutMessage: ms => `${invocation} timed out after ${ms} ms`,
+    overflowMessage: bytes => `${invocation} output exceeds ${bytes} bytes`,
+  })
+  if (stdin !== undefined) {
+    child.stdin.on('error', (error) => {
+      // EPIPE when git closes stdin early (e.g. nothing to commit): the
+      // close handler owns the real result.
+      void error
+    })
+    child.stdin.write(stdin)
+    child.stdin.end()
+  }
+  return collected
 }
 
 /** Run git, rejecting on a non-zero exit (see {@link gitRun}).
@@ -614,34 +588,9 @@ export function normalizeSlashes(path: string): string {
   return path.replace(/\\/g, '/').replace(/\/+$/, '')
 }
 
-/** Write a JSON response with the given status code. */
-function json(res: ServerResponse, status: number, body: unknown): void {
-  const payload = JSON.stringify(body)
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
-  res.end(payload)
-}
-
 /** Read the request body as JSON; rejects on parse failure. */
 function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
-  return new Promise((resolveBody, reject) => {
-    const chunks: Buffer[] = []
-    req.on('data', (chunk: Buffer) => { chunks.push(chunk) })
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks).toString('utf8')
-      if (raw.length === 0) { resolveBody({}); return }
-      try {
-        const value = JSON.parse(raw) as unknown
-        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-          reject(new Error('git panel: JSON body must be an object'))
-          return
-        }
-        resolveBody(value as Record<string, unknown>)
-      } catch (error) {
-        reject(new Error(`git panel: invalid JSON body: ${String(error)}`))
-      }
-    })
-    req.on('error', reject)
-  })
+  return readJsonObject(req, 'git panel')
 }
 
 /** A required string body field. */
@@ -1007,20 +956,20 @@ export async function handleGitRequest(
     if (method === 'GET' && path === '/git/repos') {
       const cwd = resolveCwd(queryCwd)
       const refresh = url.searchParams.get('refresh') === '1'
-      json(res, 200, { repos: findReposCached(cwd, refresh) })
+      writeJson(res, 200, { repos: findReposCached(cwd, refresh) })
       return
     }
 
     if (method === 'GET' && path === '/git/status') {
       const cwd = resolveCwd(queryCwd)
       if ((await branchName(cwd)) === '') {
-        json(res, 200, { isRepo: false, branch: '', ahead: 0, behind: 0, mergeState: null, head: '', staged: [], unstaged: [], untracked: [], conflicted: [] })
+        writeJson(res, 200, { isRepo: false, branch: '', ahead: 0, behind: 0, mergeState: null, head: '', staged: [], unstaged: [], untracked: [], conflicted: [] })
         return
       }
       const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim()
       const raw = await git(cwd, ['status', '--porcelain=v2', '-b'])
       const parsed = parseStatusV2(raw, await stagedRenameSources(cwd))
-      json(res, 200, {
+      writeJson(res, 200, {
         isRepo: true,
         branch: parsed.branch,
         upstream: parsed.upstream,
@@ -1069,7 +1018,7 @@ export async function handleGitRequest(
           ...(stat !== undefined ? { stat } : {}),
         })
       }
-      json(res, 200, { commits, hasMore: commits.length === limit })
+      writeJson(res, 200, { commits, hasMore: commits.length === limit })
       return
     }
 
@@ -1082,7 +1031,7 @@ export async function handleGitRequest(
         .map((l) => { const [name, head] = l.split('\x00'); return { name, current: head === '*' } })
       const remoteOut = await git(cwd, ['branch', '-r', '--list', '--format=%(refname:short)'])
       const remote = remoteOut.split('\n').filter(l => l.length > 0 && !l.includes('->'))
-      json(res, 200, { current, upstream: upstream || undefined, local, remote })
+      writeJson(res, 200, { current, upstream: upstream || undefined, local, remote })
       return
     }
 
@@ -1104,7 +1053,7 @@ export async function handleGitRequest(
           binary,
         }
       })
-      json(res, 200, { message, files })
+      writeJson(res, 200, { message, files })
       return
     }
 
@@ -1128,7 +1077,7 @@ export async function handleGitRequest(
         buffer = await gitShowBuffer(cwd, source === 'head' ? `HEAD:${filePath}` : `:${filePath}`)
       }
       const mime = imageMimeOf(filePath) ?? 'application/octet-stream'
-      json(res, 200, {
+      writeJson(res, 200, {
         mime,
         size: buffer.length,
         dataUrl: `data:${mime};base64,${buffer.toString('base64')}`,
@@ -1138,7 +1087,7 @@ export async function handleGitRequest(
 
     if (method === 'GET' && path === '/git/models') {
       if (bridge === undefined) throw new Error('git panel: no LLM service is available')
-      json(res, 200, { models: await bridge.listModels() })
+      writeJson(res, 200, { models: await bridge.listModels() })
       return
     }
 
@@ -1148,7 +1097,7 @@ export async function handleGitRequest(
       if (repo.length === 0) throw new Error('git panel: /git/rules needs a repo name')
       if (repo.includes('/') || repo.includes('\\')) throw new Error('git panel: invalid repository name')
       const rule = await effectiveRule(repo, cwd)
-      json(res, 200, rule)
+      writeJson(res, 200, rule)
       return
     }
 
@@ -1158,7 +1107,7 @@ export async function handleGitRequest(
       const paths = bodyPaths(body, 'paths')
       await addPaths(cwd, paths)
       audit('stage', `ok=1 repo=${basename(cwd)} files=${paths.length}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1168,7 +1117,7 @@ export async function handleGitRequest(
       const paths = bodyPaths(body, 'paths')
       await resetPaths(cwd, paths)
       audit('unstage', `ok=1 repo=${basename(cwd)} files=${paths.length}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1182,7 +1131,7 @@ export async function handleGitRequest(
       }
       await gitRun({ cwd, args: ['restore', '--worktree', '--', ...paths] })
       audit('discard', `ok=1 repo=${basename(cwd)} files=${paths.length} staged=${staged ? 1 : 0}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1195,7 +1144,7 @@ export async function handleGitRequest(
         await gitRun({ cwd, args: ['clean', '-f', '--', ...paths.slice(i, i + 200)] })
       }
       audit('clean', `ok=1 repo=${basename(cwd)} files=${paths.length}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1212,7 +1161,7 @@ export async function handleGitRequest(
       } else {
         diff = await git(cwd, ['diff', '--', filePath])
       }
-      json(res, 200, { diff })
+      writeJson(res, 200, { diff })
       return
     }
 
@@ -1231,7 +1180,7 @@ export async function handleGitRequest(
       await gitRun({ cwd, args: ['commit', '-F', '-'], stdin: `${message}\n` })
       const hash = (await git(cwd, ['rev-parse', 'HEAD'])).trim()
       audit('commit', `ok=1 repo=${basename(cwd)} hash=${hash.slice(0, 7)}`)
-      json(res, 200, { ok: true, hash })
+      writeJson(res, 200, { ok: true, hash })
       return
     }
 
@@ -1247,7 +1196,7 @@ export async function handleGitRequest(
       if (count <= 1) throw new Error('git panel: the repository only has its first commit; nothing to undo')
       await gitRun({ cwd, args: ['reset', '--soft', 'HEAD~1'] })
       audit('undo-commit', `ok=1 repo=${basename(cwd)} hash=${hash.slice(0, 7)}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1257,7 +1206,7 @@ export async function handleGitRequest(
       try {
         await gitRun({ cwd, args: ['push'], timeoutMs: 120_000 })
         audit('push', `ok=1 repo=${basename(cwd)}`)
-        json(res, 200, { ok: true })
+        writeJson(res, 200, { ok: true })
       } catch (error) {
         /* v8 ignore next -- gitRun rejects only with Error values */
         const message = error instanceof Error ? error.message : String(error)
@@ -1266,7 +1215,7 @@ export async function handleGitRequest(
         const upstream = (await gitLenient(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])).trim()
         const noUpstream = upstream.length === 0
         audit('push', `ok=0 repo=${basename(cwd)} error=${message.slice(0, 200)}`)
-        json(res, 500, { error: message, ...(noUpstream ? { noUpstream: true } : {}) })
+        writeJson(res, 500, { error: message, ...(noUpstream ? { noUpstream: true } : {}) })
         return
       }
       return
@@ -1284,7 +1233,7 @@ export async function handleGitRequest(
         await gitRun({ cwd, args: ['merge', '--no-edit', '@{u}'], timeoutMs: 120_000 })
       }
       audit('pull', `ok=1 repo=${basename(cwd)} upstream=${upstream.length > 0 ? 1 : 0}`)
-      json(res, 200, { ok: true, ...(upstream.length === 0 ? { fetchedOnly: true } : {}) })
+      writeJson(res, 200, { ok: true, ...(upstream.length === 0 ? { fetchedOnly: true } : {}) })
       return
     }
 
@@ -1301,7 +1250,7 @@ export async function handleGitRequest(
         await gitRun({ cwd, args: ['switch', branch] })
       }
       audit('switch', `ok=1 repo=${basename(cwd)} branch=${branch} create=${body['create'] === true ? 1 : 0}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1314,16 +1263,16 @@ export async function handleGitRequest(
         /* v8 ignore next 3 -- the stash format always emits the tab before the subject */
         const entries = out.split('\n').filter(l => l.length > 0)
           .map((l) => { const [name, message] = l.split('\t'); return { name, message: message ?? '' } })
-        json(res, 200, { entries })
+        writeJson(res, 200, { entries })
       } else if (op === 'push') {
         const message = bodyOptionalString(body, 'message')
         await gitRun({ cwd, args: ['stash', 'push', ...(message ? ['-m', message] : [])] })
         audit('stash', `ok=1 repo=${basename(cwd)} op=push`)
-        json(res, 200, { ok: true })
+        writeJson(res, 200, { ok: true })
       } else if (op === 'pop') {
         await gitRun({ cwd, args: ['stash', 'pop'] })
         audit('stash', `ok=1 repo=${basename(cwd)} op=pop`)
-        json(res, 200, { ok: true })
+        writeJson(res, 200, { ok: true })
       } else {
         throw new Error('git panel: stash op must be list, push, or pop')
       }
@@ -1335,7 +1284,7 @@ export async function handleGitRequest(
       const cwd = resolveCwd(bodyString(body, 'cwd'))
       await gitRun({ cwd, args: ['merge', '--abort'] })
       audit('merge-abort', `ok=1 repo=${basename(cwd)}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1345,7 +1294,7 @@ export async function handleGitRequest(
       await gitRun({ cwd, args: ['commit', '--no-edit'] })
       const hash = (await git(cwd, ['rev-parse', 'HEAD'])).trim()
       audit('merge-complete', `ok=1 repo=${basename(cwd)} hash=${hash.slice(0, 7)}`)
-      json(res, 200, { ok: true, hash })
+      writeJson(res, 200, { ok: true, hash })
       return
     }
 
@@ -1358,7 +1307,7 @@ export async function handleGitRequest(
       }
       await gitRun({ cwd, args: ['reset', `--${mode}`, 'HEAD'] })
       audit('reset', `ok=1 repo=${basename(cwd)} mode=${mode}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1379,7 +1328,7 @@ export async function handleGitRequest(
       await writeFile(file, yaml.dump({ system_prompt: systemPrompt, user_context: userContext }), 'utf8')
       await writeRegistryEntry(ruleKey(repo, cwd), { path: normalizeSlashes(resolve(cwd)), ruleScope: scope })
       audit('rules-save', `ok=1 repo=${repo} scope=${scope}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1403,7 +1352,7 @@ export async function handleGitRequest(
       }
       if (scope === 'repo') await deleteRegistryEntry(key)
       audit('rules-reset', `ok=1 repo=${repo} scope=${scope}`)
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
@@ -1474,17 +1423,12 @@ export async function handleGitRequest(
       const token = bodyString(body, 'token')
       const controller = activeGenerations.get(token)
       if (controller !== undefined) controller.abort()
-      json(res, 200, { ok: true })
+      writeJson(res, 200, { ok: true })
       return
     }
 
-    json(res, 404, { error: `git panel: unknown route ${method} ${path}` })
+    writeJson(res, 404, { error: `git panel: unknown route ${method} ${path}` })
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    if (!res.headersSent) {
-      json(res, 500, { error: message })
-    } else if (!res.writableEnded) {
-      res.end()
-    }
+    respondError(res, error)
   }
 }

@@ -2,6 +2,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
 import {
@@ -170,17 +171,8 @@ export class WorkspaceCommands {
         request.stopActivity === true ? { stopActivity: true } : {},
       )
     } catch (error) {
-      if (error instanceof WorkspaceUnknownSessionError) {
-        throw new RemoteError('session/not-found', error.message, { sessionId: request.sessionId }, { cause: error })
-      }
-      if (error instanceof WorkspaceActiveSessionError) {
-        throw new RemoteError(
-          'workspace/session-active',
-          error.message,
-          { sessionId: request.sessionId, activity: error.activity },
-          { cause: error },
-        )
-      }
+      if (error instanceof WorkspaceUnknownSessionError) throw unknownSessionRefusal(error, request.sessionId)
+      if (error instanceof WorkspaceActiveSessionError) throw activeSessionRefusal(error, request.sessionId)
       throw error
     }
     return { archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds] }
@@ -213,14 +205,7 @@ export class WorkspaceCommands {
       if (error instanceof WorkspaceLiveSessionError) {
         throw new RemoteError('workspace/session-open', error.message, { sessionId: request.sessionId }, { cause: error })
       }
-      if (error instanceof WorkspaceActiveSessionError) {
-        throw new RemoteError(
-          'workspace/session-active',
-          error.message,
-          { sessionId: request.sessionId, activity: error.activity },
-          { cause: error },
-        )
-      }
+      if (error instanceof WorkspaceActiveSessionError) throw activeSessionRefusal(error, request.sessionId)
       throw error
     }
   }
@@ -234,9 +219,7 @@ export class WorkspaceCommands {
     try {
       await this.ctx.workspaceRegistry.pinSession(request.sessionId)
     } catch (error) {
-      if (error instanceof WorkspaceUnknownSessionError) {
-        throw new RemoteError('session/not-found', error.message, { sessionId: request.sessionId }, { cause: error })
-      }
+      if (error instanceof WorkspaceUnknownSessionError) throw unknownSessionRefusal(error, request.sessionId)
       if (error instanceof WorkspaceArchivedSessionPinError) {
         throw new RemoteError('gateway/bad-request', error.message, {}, { cause: error })
       }
@@ -280,4 +263,24 @@ function workspaceNotFound(workspaceId: WorkspaceId): RemoteError<'workspace/not
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/**
+ * Translate a registry refusal for an unknown Session into the Remote face's coded error.
+ * @param error - the registry error.
+ * @param sessionId - the Session the request named.
+ * @returns the coded error to throw.
+ */
+function unknownSessionRefusal(error: WorkspaceUnknownSessionError, sessionId: SessionId): RemoteError<'session/not-found'> {
+  return new RemoteError('session/not-found', error.message, { sessionId }, { cause: error })
+}
+
+/**
+ * Translate a registry refusal for a Session with running work into the Remote face's coded error.
+ * @param error - the registry error naming the activity that must stop.
+ * @param sessionId - the Session the request named.
+ * @returns the coded error to throw.
+ */
+function activeSessionRefusal(error: WorkspaceActiveSessionError, sessionId: SessionId): RemoteError<'workspace/session-active'> {
+  return new RemoteError('workspace/session-active', error.message, { sessionId, activity: error.activity }, { cause: error })
 }

@@ -8,6 +8,7 @@
   "include": [
     "src/background-service.ts",
     "src/background-settings.ts",
+    "src/child-process.ts",
     "src/compaction-control.ts",
     "src/excalidraw-service.ts",
     "src/git-llm.ts",
@@ -15,6 +16,7 @@
     "src/index.ts",
     "src/latex-service.ts",
     "src/llm-route.ts",
+    "src/panel-http.ts",
     "src/process-stats.ts",
     "src/types.ts"
   ],

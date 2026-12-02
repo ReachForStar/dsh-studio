@@ -99,6 +99,8 @@ export interface IWorkspaces {
    * @throws {WorkspaceArchiveError} when the Host refuses; without `stopActivity` a Session with
    *   running work fails as `workspace/session-active`, its details naming what runs.
    */
+  // 两接口分属不同层（Host 权威服务 / UI 导航面）：同名方法的后置条件不同（导航面还要清空选中），合并成共享类型会抹掉一份契约描述。
+  /* jscpd:ignore-start */
   archiveSession(sessionId: SessionId, options?: { readonly stopActivity?: boolean }): Promise<void>
   /**
    * Unarchive a Session from the archived Session list.
@@ -124,6 +126,7 @@ export interface IWorkspaces {
    * @param sessionId - Session to unpin.
    */
   unpinSession(sessionId: SessionId): Promise<void>
+  /* jscpd:ignore-end */
   /**
    * Move a Session within one Workspace account.
    * @param workspaceId - owning Workspace.

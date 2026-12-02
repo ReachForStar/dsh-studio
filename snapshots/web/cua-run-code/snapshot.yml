@@ -6,4 +6,4 @@ recording: authored
 header:
   class: cua-run-code
 session:
-  source: ../../session/cua-run-code/session.v5.jsonl
+  source: ../../session/cua-run-code/session.v6.jsonl

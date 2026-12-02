@@ -64,6 +64,14 @@ function pkg(
   }
 }
 
+/** Write a temporary fixture tree, creating every parent directory; non-string values are stored as JSON. */
+function writeFiles(root: string, files: Record<string, unknown>): void {
+  for (const [path, value] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), typeof value === 'string' ? value : JSON.stringify(value))
+  }
+}
+
 function facts(
   packages: readonly ClientPackage[],
   options: Partial<Omit<ClientPackageFacts, 'packages'>> = {},
@@ -403,10 +411,7 @@ describe('package assets', () => {
       'packages/client/ui/src/styles/static.css': '@font-face { src: url(./static.woff2); }',
       'packages/client/ui/styles/outside.css': '.outside { background: url(./outside.png); }',
     }
-    for (const [path, value] of Object.entries(files)) {
-      mkdirSync(dirname(join(root, path)), { recursive: true })
-      writeFileSync(join(root, path), value)
-    }
+    writeFiles(root, files)
 
     expect(readStylesheetAssetReferences(root, 'packages/client/ui', new Map([
       ['packages/client/ui/src/client/View.tsx', ['./View.module.css', './global.css', './assets/art.webp']],
@@ -433,6 +438,53 @@ describe('package assets', () => {
     ])
   })
 
+  it('reads a dependency stylesheet its exports map hides behind build conditions', () => {
+    const root = mkdtempSync(join(tmpdir(), 'client-package-conditioned-css-'))
+    roots.push(root)
+    const files: Record<string, string> = {
+      'packages/client/ui/src/index.ts': "import '@f/canvas/dist/prod/index.css'\n",
+      'packages/client/ui/node_modules/@f/canvas/package.json': JSON.stringify({
+        name: '@f/canvas',
+        exports: {
+          '.': { default: './dist/prod/index.js' },
+          './index.css': { development: './dist/dev/index.css', production: './dist/prod/index.css' },
+        },
+      }),
+      'packages/client/ui/node_modules/@f/canvas/dist/prod/index.js': 'export const canvas = 1\n',
+      'packages/client/ui/node_modules/@f/canvas/dist/prod/index.css':
+        '.canvas { font-family: Sketch } @font-face { font-family: Sketch; src: url(./fonts/Sketch.woff2); }',
+    }
+    writeFiles(root, files)
+
+    // `require.resolve` rejects both that subpath and the compiled file: the exports map declares no default condition.
+    expect(readStylesheetAssetReferences(root, 'packages/client/ui', new Map([
+      ['packages/client/ui/src/index.ts', ['@f/canvas/dist/prod/index.css']],
+    ])).references).toEqual([{
+      file: 'packages/client/ui/node_modules/@f/canvas/dist/prod/index.css',
+      reference: 'url("./fonts/Sketch.woff2")',
+    }])
+  })
+
+  it('rejects a dependency stylesheet subpath with no physical file', () => {
+    const root = mkdtempSync(join(tmpdir(), 'client-package-missing-css-'))
+    roots.push(root)
+    const files: Record<string, string> = {
+      'packages/client/ui/node_modules/@f/canvas/package.json': JSON.stringify({
+        name: '@f/canvas',
+        exports: { '.': { default: './dist/prod/index.js' } },
+      }),
+      'packages/client/ui/node_modules/@f/canvas/dist/prod/index.js': 'export const canvas = 1\n',
+    }
+    writeFiles(root, files)
+
+    expect(() => readStylesheetAssetReferences(root, 'packages/client/ui', new Map([
+      ['packages/client/ui/src/index.ts', ['@f/canvas/dist/prod/absent.css']],
+    ]))).toThrow(
+      'verify-client-packages: packages/client/ui/src/index.ts imports stylesheet "@f/canvas/dist/prod/absent.css":'
+      + ' package @f/canvas subpath "dist/prod/absent.css" resolves from packages/client/ui to',
+    )
+  })
+
   it('reads the Web platform and the raw asset export from manifests', () => {
     const root = mkdtempSync(join(tmpdir(), 'client-package-asset-manifests-'))
     roots.push(root)
@@ -445,10 +497,7 @@ describe('package assets', () => {
       },
       'packages/g/none/package.json': { name: '@f/none', dsh: { client: { platform: 1 } }, exports: './lib/index.js' },
     }
-    for (const [path, value] of Object.entries(files)) {
-      mkdirSync(dirname(join(root, path)), { recursive: true })
-      writeFileSync(join(root, path), JSON.stringify(value))
-    }
+    writeFiles(root, files)
 
     expect(readClientDeclarations(root).declarations.map(entry => [entry.name, entry.platform, entry.assetExport]))
       .toEqual([
@@ -519,10 +568,7 @@ describe('manifest declarations', () => {
       },
       'packages/g/b/package.json': { name: '@f/b', dsh: { client: {} } },
     }
-    for (const [path, value] of Object.entries(files)) {
-      mkdirSync(dirname(join(root, path)), { recursive: true })
-      writeFileSync(join(root, path), JSON.stringify(value))
-    }
+    writeFiles(root, files)
 
     const result = readClientDeclarations(root)
     expect(result.declarations).toHaveLength(2)

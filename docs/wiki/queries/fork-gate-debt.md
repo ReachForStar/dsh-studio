@@ -405,3 +405,12 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 
 - **逐包 `tsc -b packages/<组>/<包>/tsconfig.json` 不等于聚合 typecheck**：`packages/client/ui-a2a-status/tests/browser-apply.client.spec.ts` 在逐包检查下通过，但在 `tsc -b tsconfig.client.json`（pre-push 钩子与 `pnpm run typecheck` 实际执行的命令）下报 `TS2375`/`TS2412`——`exactOptionalPropertyTypes` 下可选字段不能显式赋 `undefined`。客户端测试里给可选字段赋值时用条件展开（`...value === undefined ? {} : { value }`），不要写 `field: value ?? undefined`。改完客户端代码先跑聚合面：`pnpm exec tsc -b tsconfig.client.json`。
 - **推送必须真的看到结果**：`git push` 经过 lefthook 钩子时输出很长，只看尾部几行会误判成功。用 `git push ... > tmp/push.log 2>&1; echo exit=$?` 再核对 `git ls-remote` 与 `git rev-list --count me/develop..HEAD`，三条一致才算推上去了。
+
+## 2026-12-02 客户端两门禁清偿
+
+| 门禁 | 根因 | 修法 |
+| --- | --- | --- |
+| `verify-client-packages` | 画布面板导入的 `@excalidraw/excalidraw/dist/prod/index.css` 在该包 `exports` 下无法解析（`./index.css` 只有 `development`/`production` 条件、无 `default`），构建侧有物理路径回退、门禁只有 `createRequire` | 抽出 `packages/client/css-asset-resolution.ts` 供构建预设与门禁共用，门禁保留「先 exports、失败再物理路径」并报出包名/子路径/解析基准 |
+| `verify-client-package-consumer-types` | 合并 0.2.3-alpha.3 时把消费者夹具的 package-root 拼写整批改成 `/client`，负控制因此编译同一份声明而通过 | 按上游原文恢复四个夹具的 7 行拼写，未删断言、未加豁免 |
+
+详见[客户端两门禁排查页](client-gates-stylesheet-and-consumer-types.md)。同轮 `pnpm run constraints` 仍红两项既有债务（`packages/privacy/no-telemetry` 的 repository 指向 fork 自家仓库、`packages/session/session-persistence-sqlite` 的 `files` 缺 `worker.cjs` 与 SQL 资源），在未改动的 HEAD 上复现，与本次改动无关。

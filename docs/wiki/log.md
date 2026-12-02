@@ -1519,3 +1519,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `verify-client-package-consumer-types`：合并 0.2.3-alpha.3 时把 `scripts/fixtures/client-package-consumer/` 的 package-root 拼写整批改成 `/client`，四个夹具因此都编译同一份声明，负控制失效；按上游原文恢复 7 行，负控制重新失败。
 - 验证：两门禁、`build:artifacts`、`typecheck`、`lint`、`duplication`（0 块）、`packages/client/ui-polish/tests`（36 文件 / 792 用例）全绿；两例反证（不存在的子路径、不存在的包名）确认门禁仍会报错。`constraints` 仍红两项既有债务（`no-telemetry` 仓库 URL、`session-persistence-sqlite` 的 `files`），在未改动的 HEAD 上用 stash 复现。
 - 详见[客户端两门禁排查页](queries/client-gates-stylesheet-and-consumer-types.md)。
+
+## [2026-12-02] feat(session) | 发布第 6 代会话格式并清偿 hygiene 红项
+
+- 持久化历史的三处分叉按记录自身快照重排前驱（`side-session-origin` 的快照仍是版本 4，必须排在 v5 升代之前），未确认更改由 `2026-12-02-session-format-v6` 的 version-bump 记录覆盖，`verify-persistence-changes` 转绿。
+- 新增相邻边 `packages/session/session-format-v5-to-v6`：这一代只放宽声明，转换逐字复制事件与坐标、只改写头部字面量；V5 完整 schema 与双语格式页归档为 `historical-formats/v5.*`，来源标签 `dsh-v0.2.3-alpha.4`。
+- SQLite 存储接受 5/6 两种字面量，并在首次写入打开时把 trace 头改写为 6；分段与帧不变，旧库因此不被判为不支持。
+- hygiene 十门清偿：插件入口非 Loader 导出改走包内 `./internal`、publint 发布面修正、客户端样式表解析口径统一、产品运行面登记 `optional`、元数据与文档残留清理。
+- `doc-sync` 43/43 全绿，`duplication` 保持 0 块。详见[排查页](queries/session-format-v6-and-hygiene-clearance.md)。

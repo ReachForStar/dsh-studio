@@ -45,6 +45,10 @@ updated: 2026-12-02
 - [A2A 对接改用 a2a-bridge 方案（2026-09-20）](decisions/2026-09-20-a2a-bridge-scheme.md) — 双通道（直连 + Kafka 总线）、skill 契约、配置单一来源，以及不依赖跨仓本地包的理由。
 - [启动器改用构建产物面（2026-09-24）](decisions/2026-09-24-launcher-artifact-plane.md) — 三个方案取舍；插件行永远由加载器解析到 `lib/`，故默认 `dsh` 改走产物面（新增 `dsh:source` 保留 tsx 向量），以及门禁与文档的连带更新。
 
+## 规格 specs
+
+- [会话快照基线债务清偿（test:snapshot 18 红 → 4 红）](specs/snapshot-baseline-debt-repair.md) — 问题陈述、验收边界、设计决策与验证方式；覆盖出厂禁用 apply_patch、Office 改名、连接器可执行位与侧车共享失效。
+
 ## 查询沉淀 queries
 
 - [客户端两门禁：依赖样式表的解析口径与消费者类型负控制夹具](queries/client-gates-stylesheet-and-consumer-types.md) — `verify-client-packages` 与 `verify-client-package-consumer-types` 的两处脱节：exports 只在 development/production 下声明画布 CSS 导致门禁读不到构建能编译的文件（构建与门禁改用同一份物理路径回退），以及合并上游时夹具的 package-root 拼写被整批改成 `/client` 使负控制失效；含反证方法与 `constraints` 两项既有债务。
@@ -110,3 +114,4 @@ updated: 2026-12-02
 - [第 6 代会话格式发布与 hygiene 全清偿（2026-12-02）](queries/session-format-v6-and-hygiene-clearance.md) — 三处分叉按记录快照而非提交日期重排、V5→V6 为何是同一性转换、SQLite 存储代际的首次写入升级，以及 10 门 hygiene 红项各自的根因与修法。
 - [插件入口值导出清偿：改走包内子路径（2026-12-02）](queries/plugin-entry-exports-internal-subpath.md) — 31 条门禁红项（`tool-excalidraw` 的 25 个值导出与 6 条陈旧登记）的修法：`src/internal.ts` + `/internal` 子路径 + `files` 补 `lib/types/**/*.js` + `tsconfig` 手写别名 + `safeHostDependencyExports` 键改为子路径；含既存 `constraints`/`publint` 红项的归因与复发预防。
 - [publint 发布面清偿：exports 子路径与 files 对齐（2026-12-02）](queries/publint-publication-surface-clearance.md) — 门禁的发布面组装规则与消息分级（只有 `error` 与相对 import 闭包让退出码为 1）、13 个 fork 包补 `src`、tool-excalidraw 的哈希 chunk 漏发布、claude-code-mods 的 `examples` 与 `packageFileExtras` 登记、三个包的 `engines.node`，以及 `sideEffects` 与 `agent-preset` 嵌套模板 `exports` 两条不改的理由。
+- [会话快照基线债务清偿（test:snapshot 18 红 → 4 红，2026-12-02）](queries/snapshot-baseline-debt-repair.md) — 14 个夹具陈旧的四处变化根因（出厂禁用 apply_patch、Office 改名、连接器可执行位、A2A/SFTP 入列）与对应修法；含「最高代际即脚本来源」的第三个实例与剩余 4 个需密钥场景。

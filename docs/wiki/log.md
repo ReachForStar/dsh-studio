@@ -1534,3 +1534,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `verify-empty-catch`：45 条空 `catch` 全部具名并写事实理由，宽 `try` 拆成单语句（资源释放各占一个 try；SSE 读取、shim 解析、版本查询、轮询抽成单语句调用）。行为变化两处，已写入提交正文。
 - 验证：两门、`typecheck`、`lint`、`duplication`（0 块）、`build:artifacts`、`hygiene`（29 通过 0 失败）全绿；`ui-polish`+`ui-paper-reader` 1008 用例全过；`a2a`+`experimental` 与 `session-format*` 的失败项在 HEAD 上同样失败（环境/既有）。
 - 详见[unknown 断言与空 catch 两门禁清偿](queries/fork-unknown-casts-and-empty-catch-clearance.md)。
+
+## [2026-12-02] fix | 会话快照基线清偿（test:snapshot 18 红 → 4 红）
+
+- 14 个夹具陈旧逐项修复：四个连接器假 CLI 用 `git update-index --chmod=+x` 落可执行位（仓库 `core.filemode=false`，只改工作区不上提交）；`apply-patch` 组合显式 `applyPatch: true`；`subagent-no-message-tool`、`subagent-tool-filter`、`persistent-pwsh-padded-completion`、`fs-glob-sampling` 删除过期 `systemPromptSource`/`toolSchemasSource` 改自持侧车；`office-progressive-native` 的 `office_render` 与 `ptc-cancel` 的 `working_directory` 按改名映射最小替换，统一 `DSH_SNAPSHOT=refresh` 生成当前代与侧车。
+- 语料库门禁 `retainedRoles` 39 → 33（6 个场景从保留代际转为当前代），`scripts/session-snapshot-corpus.corpus.ts` 同步。
+- 验证：全量 `test:snapshot` 317 通过 / 4 失败 / 2 跳过，失败集合恰为需密钥的 `image-compaction`、`compaction-output-reserve`、`compaction-summary-headroom`、`model-switch-compaction`；`typecheck` 5 门、`lint`、`test:docs` 21 门、`doc-sync` 42/43（`verify-cli-help` 仅在本机 SOCKS 代理环境下红，去掉代理后通过）、`duplication` 0 块。
+- 详见[会话快照基线债务清偿](queries/snapshot-baseline-debt-repair.md)与[规格页](specs/snapshot-baseline-debt-repair.md)。

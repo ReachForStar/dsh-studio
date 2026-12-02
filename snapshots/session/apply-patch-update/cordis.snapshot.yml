@@ -78,6 +78,9 @@
   disabled: true
 
 - id: tool-fs
+  # 出厂组合禁用 apply_patch；本场景专门测试该工具，需要显式开启。
+  config:
+    applyPatch: true
 
 - id: spill-local
   name: '@deepseek-ai/dsh-spill-local'

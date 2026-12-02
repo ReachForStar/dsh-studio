@@ -439,3 +439,7 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 | `verify-client-package-consumer-types` | 合并 0.2.3-alpha.3 时把消费者夹具的 package-root 拼写整批改成 `/client`，负控制因此编译同一份声明而通过 | 按上游原文恢复四个夹具的 7 行拼写，未删断言、未加豁免 |
 
 详见[客户端两门禁排查页](client-gates-stylesheet-and-consumer-types.md)。同轮 `pnpm run constraints` 仍红两项既有债务（`packages/privacy/no-telemetry` 的 repository 指向 fork 自家仓库、`packages/session/session-persistence-sqlite` 的 `files` 缺 `worker.cjs` 与 SQL 资源），在未改动的 HEAD 上复现，与本次改动无关。
+
+## 2026-12-02 会话快照基线清偿（18 红 → 4 红）
+
+`pnpm run test:snapshot` 从 18 红降到 4 红。14 个夹具陈旧的修法：四个连接器假 CLI 用 `git update-index --chmod=+x` 落可执行位；`apply-patch` 组合显式 `applyPatch: true`；`subagent-*`、`persistent-pwsh-padded-completion`、`fs-glob-sampling` 改自持侧车；`office-progressive-native` 与 `ptc-cancel` 的模型脚本按改名映射最小替换后 refresh。语料库门禁 `retainedRoles` 39 → 33。剩余 4 个压缩场景需密钥补录。详见[会话快照基线债务清偿](snapshot-baseline-debt-repair.md)。

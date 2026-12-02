@@ -1499,3 +1499,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `verify-plugin-entry-exports` 的 31 条红项清偿：`tool-excalidraw` 入口的 31 个值导出（25 个违规 + 6 个历史登记）全部搬进 `src/internal.ts`，根入口只留 Loader 四件套与 `ExcalidrawToolError`；另删 `session-log-export`/`tools`/`user-approval` 的 6 条陈旧登记（对应导出早已移走）。
 - 接入面三条：`package.json` 加 `./internal` 子路径指向 `lib/types/internal.js` 并给 `files` 补 `lib/types/**/*.js`（本包此前只发声明文件）、`tsconfig.base.json` 手写区加子路径别名、`scripts/package-dependency-policy.ts` 的键从裸包名改为 `/internal`（四个符号与分类不变）。
 - 结果：门禁 0 problem（577 条历史登记），`build:artifacts`/`typecheck`/`build:check`/`lint`/`verify-package-dependencies`/`duplication`（0 块）与四包 1129 用例通过；`constraints` 2 条与 `hygiene` 的失败集合均为既有债（`tool-excalidraw` 的 `lib/index.js` 未发布共享 chunk）。详见[清偿页](queries/plugin-entry-exports-internal-subpath.md)。
+## [2026-12-02] fix | publint 转绿：发布面与 exports 子路径对齐
+
+- 唯一让退出码为 1 的是 `fs/tool-excalidraw`：入口 import 了 tsdown 共享 chunk（`errors-*.js`、`render-*.js`），`files` 只写了 `lib/index.js`。改为 `lib/*.js` 后闭包检查通过；同一包与 13 个 fork 包补 `src`，`./src/*` 导出不再悬空。
+- `experimental/claude-code-mods` 的 `./examples/*` 悬空：`files` 补 `examples`，并在 `check-workspace-constraints.ts` 的 `packageFileExtras` 登记同一条目（发布面由 `expectedDshPackageFiles` 推导）。
+- `api/gateway`、`client/connection`、`typert/registry` 补 `engines.node`（与根及 `apps/cli` 同范围）；`sideEffects` 不改：三者都发布顶层 `__ModuleLoader__.load(...)` 的浏览器 bundle，声明无副作用会被摇掉。
+- 门禁：`publint` exit 0（余 3 条 `sideEffects` suggestion 与 2 条 `agent-preset` 的嵌套模板 `exports` warning）；`constraints` 仅剩 2 条既有红项（HEAD 复跑同集合，无新增）；`verify-package-dependencies`、`build:artifacts`、`typecheck`、`lint` 全过，`duplication` 0 块。
+- 详见[发布面清偿](queries/publint-publication-surface-clearance.md)与[门禁红项清单](queries/fork-gate-debt.md)。

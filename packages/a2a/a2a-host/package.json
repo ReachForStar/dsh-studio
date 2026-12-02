@@ -30,7 +30,8 @@
     "locale/*.json",
     "lib/**/*.js",
     "lib/**/*.d.ts",
-    "infra/kafka/docker-compose.yml"
+    "infra/kafka/docker-compose.yml",
+    "src"
   ],
   "license": "MIT",
   "dependencies": {

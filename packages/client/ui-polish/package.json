@@ -103,6 +103,7 @@
     "lib/client.*.js",
     "lib/client2.dist.js",
     "lib/types/**/*.d.ts",
-    "lib/assets"
+    "lib/assets",
+    "src"
   ]
 }

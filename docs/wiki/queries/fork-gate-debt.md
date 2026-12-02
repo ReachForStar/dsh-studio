@@ -405,3 +405,11 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 
 - **逐包 `tsc -b packages/<组>/<包>/tsconfig.json` 不等于聚合 typecheck**：`packages/client/ui-a2a-status/tests/browser-apply.client.spec.ts` 在逐包检查下通过，但在 `tsc -b tsconfig.client.json`（pre-push 钩子与 `pnpm run typecheck` 实际执行的命令）下报 `TS2375`/`TS2412`——`exactOptionalPropertyTypes` 下可选字段不能显式赋 `undefined`。客户端测试里给可选字段赋值时用条件展开（`...value === undefined ? {} : { value }`），不要写 `field: value ?? undefined`。改完客户端代码先跑聚合面：`pnpm exec tsc -b tsconfig.client.json`。
 - **推送必须真的看到结果**：`git push` 经过 lefthook 钩子时输出很长，只看尾部几行会误判成功。用 `git push ... > tmp/push.log 2>&1; echo exit=$?` 再核对 `git ls-remote` 与 `git rev-list --count me/develop..HEAD`，三条一致才算推上去了。
+
+## 2026-12-02 `publint` 清单归零
+
+本页前面几节把 `publint` 记为「`exports["./src/*"]` 与 `files` 不匹配属上游现状／只修 `xingchen`」。2026-12-02 实测后，本页的表述收敛为下面这一版：
+
+- **上游包已经过本门**：`@deepseek-ai/dsh-*` 的发布面由 `expectedDshPackageFiles` 推导，`src` 与声明映射都在 `files` 里，`./src/*` 有对应文件。早先记的「上游大量命中」在当时确实如此，遗产是 fork 包只抄了 `exports` 的 `./src/*` 而没让发布面覆盖它。
+- **只剩 fork 包与两条不改项**：13 个 fork 包补 `src`、`tool-excalidraw` 改 `lib/*.js` 发布共享 chunk、`claude-code-mods` 补 `examples`。剩下 3 条 `sideEffects` suggestion（三个包都发布顶层注册的浏览器 bundle）与 2 条 `NESTED_PACKAGE_JSON_FIELD_IGNORED` warning（`agent-preset` 的 `skills/` 模板）保持不改。
+- **本门的门槛不是报错条数而是消息分级**：`EXPORTS_GLOB_NO_MATCHED_FILES` 是 warning，`USE_ENGINES_NODE`／`USE_SIDE_EFFECTS` 是 suggestion，只有 `type === 'error'` 与相对 import 闭包（`publicationClosureViolations`）让退出码为 1。判定细节与踩坑见[发布面清偿](publint-publication-surface-clearance.md)。

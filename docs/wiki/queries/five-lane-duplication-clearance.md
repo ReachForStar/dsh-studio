@@ -36,11 +36,11 @@ status: active
 2. **`tsconfig.base.json` 的子路径别名要手写**。`gen-tsconfig-paths` 只生成裸包名别名，子路径别名写在其 `// BEGIN generated package aliases` 之前的手写区；生成器假定自己收尾 `paths`，手写条目必须放在 `BEGIN` 之前，否则产出非法 JSON。
 3. **包间源码子路径引用会撞 composite 的 `rootDir`（TS6059/TS6305）**。跨包共享只有两种合法形态：包根新增导出（会触发第 1 条），或新增子路径出口——后者若指向 `lib/types/<file>.js`（tsc 产物面，`files` 里已有 `lib/types/**/*.js`）就无需额外 tsdown entry；若指向独立的 `lib/<name>.js` 打包产物，则要同时补 `package.json` 的 `files`、tsdown entry，并在 `scripts/check-workspace-constraints.ts` 的 `packageFileExtras` 登记，否则 `constraints` 报 `package.json files must be [...]`（L1 的 `lib/internal.js` 正是这样被报，补 `packageFileExtras` 后转绿）。
 
-## 两种情况保留并登记债务
+## 债务登记与清偿
 
 `/* jscpd:ignore-start */`…`/* jscpd:ignore-end */` 只留给真正的不变量，且必须写一行技术事实注释：
 
-- **SSH/SFTP 两个 provider 的 `spawnTerminal` 委托形状**：基类把 `spawnTerminal` 声明为抽象方法，取消组合与在途终端分配已在 `SubprocessRuntime` 里；消除剩余的 16 行需要把基类成员改成具体方法、让 3 个生产实现与约 14 个测试替身改实现新钩子。这是独立改动，不作本轮内联。
+- **SSH/SFTP 两个 provider 的 `spawnTerminal` 委托形状**（2026-12-02 已清偿）：基类当时只把 `spawnTerminal` 声明为抽象方法，取消组合与在途终端分配已在 `SubprocessRuntime` 里，剩余 16 行是两份完全相同的委托。清偿方式与判据见[后端与传输族排查页](jscpd-backend-duplication-clearance.md)：`spawnTerminal` 改成基类的具体方法、生产与测试替身只实现 `createTerminalSession` 钩子，两处 `jscpd:ignore` 随之删除。
 - **`cua-driver-mcp` ↔ `ssh-remotes` 的 `ctx.connection` fetch 注册面**：两包都只是鸭子类型 `ctx.connection.fetch.register`，都不依赖 Host 的连接桥，形状相似属巧合。
 
 ## 子智能体超时的恢复手法

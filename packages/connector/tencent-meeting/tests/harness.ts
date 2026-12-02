@@ -104,7 +104,7 @@ export class ScriptedSubprocess extends SubprocessRuntime {
     return process
   }
 
-  override spawnTerminal(): Promise<never> {
+  protected override createTerminalSession(): Promise<never> {
     throw new Error('tmeet commands never allocate a terminal')
   }
 }

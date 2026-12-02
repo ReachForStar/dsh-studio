@@ -111,7 +111,7 @@ A spawn returns a live handle immediately without exposing target identity. `don
 
 ### Lifecycle and invariants
 
-One implementation registers per context; loading a second throws (Cordis standard). Disposal of the service terminates every still-running managed process and awaits its exit, so process lifetime survives consumer reloads. `argv` is never shell-interpreted; a consumer that wants a shell passes `['bash', '-c', command]` itself. Terminal allocation cancellation (the spec signal) is separate from the published handle's lifetime.
+One implementation registers per context; loading a second throws (Cordis standard). Disposal of the service terminates every still-running managed process and awaits its exit, so process lifetime survives consumer reloads. `argv` is never shell-interpreted; a consumer that wants a shell passes `['bash', '-c', command]` itself. `spawnTerminal` is concrete on the seam: it rejects a request the service lifetime or the caller's signal already cancelled, composes both into the allocation signal, and keeps that allocation in flight until it settles so disposal awaits it; each provider implements only `createTerminalSession`, which starts the terminal session on that composed signal. Terminal allocation cancellation (the spec signal) is separate from the published handle's lifetime.
 
 </details>
 

@@ -38,7 +38,7 @@ class StubSubprocessRuntime extends SubprocessRuntime {
     }
   }
 
-  async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
+  protected override async createTerminalSession(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
     return {
       pid: spec.argv.length,
       output: new PassThrough(),

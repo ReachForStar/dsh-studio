@@ -1,6 +1,8 @@
 /** Retired native syntax remains a hard refusal even after a recoverable physical-row failure. */
 
 import { SessionFormatError, SessionFormatUnsupportedMigrationError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
 
 function assertBlock(block: unknown, subject: string): void {
   if (isSessionFormatJsonObject(block) && block['type'] === 'tool-result') {
@@ -20,24 +22,26 @@ function assertMessageContent(message: unknown, subject: string): void {
  * Refuse retired headers, PTC tags, and tool-result blocks in interpreted content slots.
  * Tool arguments, replay state, schema parameters, and nested extension values remain opaque.
  * @param row - parsed physical row or complete native logical event.
+ * @param generation - generation whose interpreted message slots and diagnostics label apply.
  */
-export function assertV4RetiredSyntax(row: unknown): void {
+export function assertReleasedRetiredSyntax(row: unknown, generation: ReleasedGeneration): void {
   if (!isSessionFormatJsonObject(row)) return
+  const format = `format v${generation.targetVersion}`
   if ((row['type'] === 'tool/code-dispatch-start' || row['type'] === 'tool/code-dispatch') && row['ignorable'] !== true) {
-    throw new SessionFormatUnsupportedMigrationError(`format v4 rejects retired event type ${row['type']}`)
+    throw new SessionFormatUnsupportedMigrationError(`${format} rejects retired event type ${row['type']}`)
   }
   const data = row['data']
   if (row['type'] === 'request/header') {
     if (!isSessionFormatJsonObject(data) || !isSessionFormatJsonObject(data['header'])) {
-      throw new SessionFormatError('format v4 request/header requires data and header objects')
+      throw new SessionFormatError(`${format} request/header requires data and header objects`)
     }
     if (Object.hasOwn(data['header'], 'system')) {
-      throw new SessionFormatError('format v4 request/header rejects retired header.system')
+      throw new SessionFormatError(`${format} request/header rejects retired header.system`)
     }
     return
   }
   if (!isSessionFormatJsonObject(data)) return
-  const subject = `format v4 ${String(row['type'])} at seq ${String(row['seq'])} content`
+  const subject = `${format} ${String(row['type'])} at seq ${String(row['seq'])} content`
   switch (row['type']) {
     case 'user/message':
       assertContent(data['content'], subject)
@@ -46,6 +50,10 @@ export function assertV4RetiredSyntax(row: unknown): void {
     case 'assistant/message':
     case 'team/message/queued':
       assertMessageContent(data['message'], subject)
+      break
+    case 'assistant/peer-message':
+      // Only an edge whose vocabulary introduced peer messages interprets their content.
+      if (generation.peerMessages) assertMessageContent(data['message'], subject)
       break
     case 'agent/inbox/spliced':
     case 'session/title-llm-request': {
@@ -72,4 +80,12 @@ export function assertV4RetiredSyntax(row: unknown): void {
       }
     }
   }
+}
+
+/**
+ * Refuse retired headers, PTC tags, and tool-result blocks in interpreted V4 content slots.
+ * @param row - parsed physical row or complete native logical event.
+ */
+export function assertV4RetiredSyntax(row: unknown): void {
+  assertReleasedRetiredSyntax(row, releasedV4Generation)
 }

@@ -1,17 +1,28 @@
-/** Mandatory native V4 relationships; incomplete tails retain their open transactions. */
+/** Mandatory native generation relationships; incomplete tails retain their open transactions. */
 
 import { isDeepStrictEqual } from 'node:util'
 import { SessionFormatError, isSessionFormatJsonObject, sessionFormatCount } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatArtifact, SessionFormatEvent, SessionFormatJsonObject, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
 
-const SURFACE_TYPES = new Set(['system/message', 'user/message', 'developer/message', 'assistant/message', 'tool/result'])
+const BASE_SURFACE_TYPES = ['system/message', 'user/message', 'developer/message', 'assistant/message', 'tool/result']
 const STEP_EVENT_TYPES = new Set(['system/message', 'developer/message', 'assistant/attempt'])
-const RELATIONSHIP_TYPES = new Set([
-  ...SURFACE_TYPES, ...STEP_EVENT_TYPES, 'turn/start', 'turn/end', 'step/start', 'step/end',
+const OTHER_RELATIONSHIP_TYPES = [
+  'turn/start', 'turn/end', 'step/start', 'step/end',
   'tool/call', 'request/header', 'request/context', 'tool/ptc-dispatch-start', 'tool/ptc-dispatch',
   'llm/retry', 'llm/retry-started', 'session/title', 'session/title-llm-request', 'command/run',
   'command/done', 'compaction/start', 'compaction/summary', 'compaction/end', 'compaction/prune', 'session/end-seed',
-])
+]
+
+/**
+ * Surface event types this generation interprets.
+ * @param generation - generation whose vocabulary decides whether peer messages form surfaces.
+ * @returns the surface event types, unchanged for generations without peer messages.
+ */
+function surfaceTypes(generation: ReleasedGeneration): ReadonlySet<string> {
+  return new Set(generation.peerMessages ? [...BASE_SURFACE_TYPES, 'assistant/peer-message'] : BASE_SURFACE_TYPES)
+}
 
 function record(value: SessionFormatJsonValue | undefined, subject: string): SessionFormatJsonObject {
   if (!isSessionFormatJsonObject(value)) throw new SessionFormatError(`${subject} requires an object`)
@@ -64,8 +75,16 @@ class Relationships {
   readonly startedRetries = new Set<string>()
   readonly commands = new Set<string>()
   readonly orphanCompactions = new Set<number>()
+  readonly surfaces: ReadonlySet<string>
+  readonly relationshipTypes: ReadonlySet<string>
 
-  constructor(readonly artifact: SessionFormatArtifact, readonly knownEventTypes: ReadonlySet<string>) {
+  constructor(
+    readonly artifact: SessionFormatArtifact,
+    readonly knownEventTypes: ReadonlySet<string>,
+    generation: ReleasedGeneration,
+  ) {
+    this.surfaces = surfaceTypes(generation)
+    this.relationshipTypes = new Set([...this.surfaces, ...STEP_EVENT_TYPES, ...OTHER_RELATIONSHIP_TYPES])
     let start: number | undefined
     for (const event of artifact.events) {
       if (!knownEventTypes.has(event.type)) continue
@@ -122,7 +141,7 @@ class Relationships {
   }
 
   foldSurface(event: SessionFormatEvent): void {
-    if (!SURFACE_TYPES.has(event.type)) return
+    if (!this.surfaces.has(event.type)) return
     if (event.type === 'system/message' && this.surface.length > 0 && this.protectedHead === undefined) {
       throw new SessionFormatError('system/message requires a protected first surface head')
     }
@@ -264,7 +283,7 @@ class Relationships {
   }
 
   accept(event: SessionFormatEvent): void {
-    if (!this.knownEventTypes.has(event.type) || !RELATIONSHIP_TYPES.has(event.type)) return
+    if (!this.knownEventTypes.has(event.type) || !this.relationshipTypes.has(event.type)) return
     const data = record(event.data, event.type)
     if (STEP_EVENT_TYPES.has(event.type)) this.requireStep(event, data)
     if (event.type.startsWith('turn/') && this.compaction !== undefined && !this.orphanCompactions.has(this.compaction.seq)) {
@@ -335,7 +354,7 @@ function notStartedRepair(
   const error = record(data['error'], 'not-started error')
   if (error['name'] !== 'ToolNotStartedError' || error['code'] !== 'TOOL_NOT_STARTED' || message['isError'] !== true || event['sourceEventSeqs'] !== undefined) return false
   const id = text(message['id'], 'not-started message id')
-  // Fork-specific fields and identity are checked by assertV4ForkResult before relationships.
+  // Fork-specific fields and identity are checked by the native fork-result validator before relationships.
   if (id.startsWith(`forked-tool-result-${callId}-`)) return true
   const prefix = `interrupted-tool-result-${callId}-`
   const suffix = id.slice(prefix.length)
@@ -375,11 +394,23 @@ function titleSources(
 }
 
 /**
+ * Validate native lifecycle and ownership facts without rewriting any event.
+ * @param artifact - artifact whose envelopes and messages have been admitted.
+ * @param knownEventTypes - installed event types whose payloads this reader interprets.
+ * @param generation - generation whose surface vocabulary decides the relationships.
+ */
+export function assertReleasedLifecycleRelationships(
+  artifact: SessionFormatArtifact, knownEventTypes: ReadonlySet<string>, generation: ReleasedGeneration,
+): void {
+  const state = new Relationships(artifact, knownEventTypes, generation)
+  for (const event of artifact.events) state.accept(event)
+}
+
+/**
  * Validate native V4 lifecycle and ownership facts without rewriting any event.
  * @param artifact - artifact whose V4 envelopes and messages have been admitted.
  * @param knownEventTypes - installed event types whose payloads this reader interprets.
  */
 export function assertV4LifecycleRelationships(artifact: SessionFormatArtifact, knownEventTypes: ReadonlySet<string>): void {
-  const state = new Relationships(artifact, knownEventTypes)
-  for (const event of artifact.events) state.accept(event)
+  assertReleasedLifecycleRelationships(artifact, knownEventTypes, releasedV4Generation)
 }

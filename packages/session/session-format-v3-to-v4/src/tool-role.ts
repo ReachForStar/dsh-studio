@@ -1,7 +1,9 @@
-/** First-class tool-role messages in the V4 representation. */
+/** First-class tool-role messages in the released representation. */
 
 import { SessionFormatError, SessionFormatUnsupportedMigrationError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
 
 const WRAPPER_FIELDS = new Set(['type', 'toolCallId', 'content', 'isError'])
 const MESSAGE_FIELDS = new Set(['id', 'role', 'source', 'content'])
@@ -25,16 +27,18 @@ function resultContent(value: SessionFormatJsonValue | undefined, subject: strin
 }
 
 /**
- * Lift one released-V3 wrapper tool/result row into the first-class V4 message.
+ * Lift one released wrapper tool/result row into the first-class target message.
  * Validate the wrapper before dropping it so malformed historical content is
  * rejected instead of being silently truncated.
  * @param event - released wrapper tool/result event.
+ * @param generation - generation whose source label appears in diagnostics.
  * @returns the same event with a first-class tool-role message.
  * @throws {SessionFormatError} when the wrapper, tool source, content, or error flag is malformed.
  * @throws {SessionFormatUnsupportedMigrationError} when the result contains another result.
  */
-export function liftToolResult(event: SessionFormatEvent): SessionFormatEvent {
+export function liftReleasedToolResult(event: SessionFormatEvent, generation: ReleasedGeneration): SessionFormatEvent {
   if (event.type !== 'tool/result' || !isSessionFormatJsonObject(event.data)) return event
+  const subject = `format v${generation.sourceVersion} ${event.type} at seq ${event.seq}`
   const data = event.data
   const message = data['message']
   if (!isSessionFormatJsonObject(message) || message['role'] !== 'user') return event
@@ -51,17 +55,17 @@ export function liftToolResult(event: SessionFormatEvent): SessionFormatEvent {
     || typeof callId !== 'string' || callId.length === 0
     || wrapper === undefined || wrapper['type'] !== 'tool-result'
     || wrapper['toolCallId'] !== callId) {
-    throw new SessionFormatError(`format v3 ${event.type} at seq ${event.seq} requires exactly one tool-result wrapper matching its tool source`)
+    throw new SessionFormatError(`${subject} requires exactly one tool-result wrapper matching its tool source`)
   }
   const isError = wrapper['isError']
   if (isError !== undefined && typeof isError !== 'boolean') {
-    throw new SessionFormatError(`format v3 ${event.type} at seq ${event.seq} tool-result isError must be boolean`)
+    throw new SessionFormatError(`${subject} tool-result isError must be boolean`)
   }
   const targetMessage: Record<string, SessionFormatJsonValue> = {
     role: 'tool',
     source,
     toolCallId: callId,
-    content: resultContent(wrapper['content'], `format v3 ${event.type} at seq ${event.seq}`),
+    content: resultContent(wrapper['content'], subject),
     ...(isError === undefined ? {} : { isError }),
     id,
     ...extensionFields(message, MESSAGE_FIELDS, 'message'),
@@ -71,13 +75,25 @@ export function liftToolResult(event: SessionFormatEvent): SessionFormatEvent {
 }
 
 /**
- * Validate the native V4 first-class tool-role message of one tool/result row.
- * @param event - canonical V4 event.
+ * Lift one released-V3 wrapper tool/result row into the first-class V4 message.
+ * @param event - released wrapper tool/result event.
+ * @returns the same event with a first-class tool-role message.
+ * @throws {SessionFormatError} when the wrapper, tool source, content, or error flag is malformed.
+ * @throws {SessionFormatUnsupportedMigrationError} when the result contains another result.
+ */
+export function liftToolResult(event: SessionFormatEvent): SessionFormatEvent {
+  return liftReleasedToolResult(event, releasedV4Generation)
+}
+
+/**
+ * Validate the native target first-class tool-role message of one tool/result row.
+ * @param event - canonical target-generation event.
+ * @param generation - generation whose target label appears in diagnostics.
  * @throws {SessionFormatError} when the row is not an exact first-class tool result.
  */
-export function assertV4ToolResultMessage(event: SessionFormatEvent): void {
+export function assertReleasedToolResultMessage(event: SessionFormatEvent, generation: ReleasedGeneration): void {
   if (event.type !== 'tool/result') return
-  const subject = `format v4 ${event.type} at seq ${event.seq}`
+  const subject = `format v${generation.targetVersion} ${event.type} at seq ${event.seq}`
   const data = event.data
   if (!isSessionFormatJsonObject(data)) throw new SessionFormatError(`${subject} data must be an object`)
   const message = data['message']
@@ -109,4 +125,13 @@ export function assertV4ToolResultMessage(event: SessionFormatEvent): void {
   if (data['error'] !== undefined && isError !== true) {
     throw new SessionFormatError(`${subject} carries error metadata for a non-error tool result`)
   }
+}
+
+/**
+ * Validate the native V4 first-class tool-role message of one tool/result row.
+ * @param event - canonical V4 event.
+ * @throws {SessionFormatError} when the row is not an exact first-class tool result.
+ */
+export function assertV4ToolResultMessage(event: SessionFormatEvent): void {
+  assertReleasedToolResultMessage(event, releasedV4Generation)
 }

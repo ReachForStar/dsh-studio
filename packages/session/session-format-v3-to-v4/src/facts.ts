@@ -2,14 +2,19 @@
 
 import { SessionFormatError, SessionFormatUnsupportedMigrationError, isSessionFormatJsonObject, sessionFormatCount } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatArtifact, SessionFormatJsonObject, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
 
 /**
  * Collect a child's own descriptor without requiring one before its parent catalog is read.
  * @param artifact - validated historical child artifact with its exact inherited cut.
+ * @param generation - generation whose catalog payload rules apply.
  * @returns compact child identity and descriptor evidence with validated discovery fields for catalog completion.
  * @throws SessionFormatError when a supported own descriptor has invalid discovery fields.
  */
-export function historicalChildCatalogSource(artifact: SessionFormatArtifact): SessionFormatJsonObject {
+export function releasedHistoricalChildCatalogSource(
+  artifact: SessionFormatArtifact, generation: ReleasedGeneration,
+): SessionFormatJsonObject {
   const header = artifact.header
   if (header.origin !== 'subagent' || header.parentSession === undefined) {
     throw new SessionFormatUnsupportedMigrationError('catalog migration requires a subagent child with a direct parent')
@@ -19,8 +24,18 @@ export function historicalChildCatalogSource(artifact: SessionFormatArtifact): S
     childId: header.id, childCreatedAt: header.createdAt,
     descriptorCount: descriptors.length, descriptor: descriptors[0]?.data ?? null,
   }
-  childCatalogFact(source)
+  releasedChildCatalogFact(source, generation)
   return source
+}
+
+/**
+ * Collect a child's own descriptor without requiring one before its parent V4 catalog is read.
+ * @param artifact - validated historical child artifact with its exact inherited cut.
+ * @returns compact child identity and descriptor evidence with validated discovery fields for catalog completion.
+ * @throws SessionFormatError when a supported own descriptor has invalid discovery fields.
+ */
+export function historicalChildCatalogSource(artifact: SessionFormatArtifact): SessionFormatJsonObject {
+  return releasedHistoricalChildCatalogSource(artifact, releasedV4Generation)
 }
 
 /**
@@ -41,9 +56,12 @@ export function childCatalogSource(value: SessionFormatJsonValue): SessionFormat
 /**
  * Interpret only the discovery fields of known historical descriptors.
  * @param source - validated child evidence.
+ * @param generation - generation whose catalog payload rules apply.
  * @returns a catalog fact, or undefined without exactly one supported own descriptor.
  */
-export function childCatalogFact(source: SessionFormatJsonObject): SessionFormatJsonObject | undefined {
+export function releasedChildCatalogFact(
+  source: SessionFormatJsonObject, generation: ReleasedGeneration,
+): SessionFormatJsonObject | undefined {
   const id = source['childId'] as string
   const descriptor = source['descriptor']
   const count = source['descriptorCount'] as number
@@ -55,12 +73,65 @@ export function childCatalogFact(source: SessionFormatJsonObject): SessionFormat
   if (descriptor['version'] !== 1 && descriptor['mode'] !== 'continuable' && descriptor['mode'] !== 'one-shot') {
     throw new SessionFormatUnsupportedMigrationError(`${childCatalogSubject(source)} has an invalid subagent descriptor mode`)
   }
-  return catalogFact({
+  return releasedCatalogFact({
     version: 0, childId: id, childCreatedAt: source['childCreatedAt'] as number,
     // V1 described only continuable children and carried no mode field.
     mode: descriptor['version'] === 1 ? 'continuable' : descriptor['mode'] as SessionFormatJsonValue,
     ...(descriptor['label'] === undefined ? {} : { label: descriptor['label'] }),
-  }, childCatalogSubject(source))
+  }, childCatalogSubject(source), generation)
+}
+
+/**
+ * Interpret only the discovery fields of known historical descriptors.
+ * @param source - validated child evidence.
+ * @returns a catalog fact, or undefined without exactly one supported own descriptor.
+ */
+export function childCatalogFact(source: SessionFormatJsonObject): SessionFormatJsonObject | undefined {
+  return releasedChildCatalogFact(source, releasedV4Generation)
+}
+
+/**
+ * Validate the historical fields used for catalog membership without interpreting extensions.
+ * @param value - catalog payload or prepared historical discovery fact.
+ * @param subject - event type or child identity used in rejection diagnostics.
+ * @param generation - generation whose released payload versions are accepted.
+ * @returns validated catalog payload.
+ */
+export function releasedCatalogFact(
+  value: SessionFormatJsonValue, subject: string, generation: ReleasedGeneration,
+): SessionFormatJsonObject {
+  if (!isSessionFormatJsonObject(value) || !isReleasedCatalogPayload(value, generation)) {
+    throw new SessionFormatError(`${subject} requires a supported versioned catalog fact`)
+  }
+  sessionFormatCount(value['childCreatedAt'], 'catalog child creation time')
+  return value
+}
+
+/**
+ * Whether a catalog payload is a version and mode pairing a released writer emitted.
+ * V0 records local modes, V1 adds unknown children, V2 records external executions,
+ * and V3 adds each child's name.
+ * @param value - catalog payload already known to be a JSON object.
+ * @param generation - generation whose released payload versions are accepted.
+ * @returns true when the version and mode pairing belongs to that generation.
+ */
+function isReleasedCatalogPayload(value: SessionFormatJsonObject, generation: ReleasedGeneration): boolean {
+  if (typeof value['childId'] !== 'string') return false
+  if (value['label'] !== undefined && typeof value['label'] !== 'string') return false
+  const mode = value['mode']
+  switch (value['version']) {
+    case 0:
+      return mode === 'one-shot' || (mode === 'continuable' && typeof value['label'] === 'string')
+    case 1:
+      return mode === 'one-shot' || mode === 'unknown' || (mode === 'continuable' && typeof value['label'] === 'string')
+    case 2:
+      return mode === 'external'
+    case 3:
+      return generation.catalogChildNames && typeof value['name'] === 'string'
+        && (mode === 'external' || (mode === 'continuable' && typeof value['label'] === 'string'))
+    default:
+      return false
+  }
 }
 
 /**
@@ -70,17 +141,7 @@ export function childCatalogFact(source: SessionFormatJsonObject): SessionFormat
  * @returns validated catalog payload.
  */
 export function catalogFact(value: SessionFormatJsonValue, subject = 'subagent/catalog'): SessionFormatJsonObject {
-  if (!isSessionFormatJsonObject(value) || (value['version'] !== 0 && value['version'] !== 1 && value['version'] !== 2)
-    || typeof value['childId'] !== 'string'
-    || (value['mode'] !== 'continuable' && value['mode'] !== 'one-shot' && value['mode'] !== 'external' && value['mode'] !== 'unknown')
-    || ((value['version'] === 2) !== (value['mode'] === 'external'))
-    || (value['version'] === 0 && value['mode'] === 'unknown')
-    || (value['mode'] === 'continuable' && typeof value['label'] !== 'string')
-    || (value['label'] !== undefined && typeof value['label'] !== 'string')) {
-    throw new SessionFormatError(`${subject} requires a supported versioned catalog fact`)
-  }
-  sessionFormatCount(value['childCreatedAt'], 'catalog child creation time')
-  return value
+  return releasedCatalogFact(value, subject, releasedV4Generation)
 }
 
 /**

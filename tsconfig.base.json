@@ -564,6 +564,9 @@
       "react/jsx-dev-runtime": ["./node_modules/.pnpm/@types+react@18.3.31/node_modules/@types/react/jsx-dev-runtime.d.ts"],
       "@deepseek-ai/dsh-message-feedback/types": ["./packages/feedback/message-feedback/src/types.ts"],
       "@deepseek-ai/dsh-webhook/types": ["./packages/api/webhook/src/types.ts"],
+      // The following edge imports the shared migration implementation through this internal seam rather
+      // than that package's public entry; the generated region below maps only bare package names.
+      "@deepseek-ai/dsh-session-format-v3-to-v4/internal": ["./packages/session/session-format-v3-to-v4/src/internal.ts"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],

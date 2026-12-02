@@ -1,17 +1,21 @@
-/** Released V3 plugin-source conversion and declared message traversal. */
+/** Released plugin-source conversion and declared message traversal. */
 
 import { SessionFormatError, isSessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent, SessionFormatJsonObject, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
+import { releasedV4Generation } from './generation.ts'
+import type { ReleasedGeneration } from './generation.ts'
 
 /**
  * Visit only messages carried by first-party event payloads.
  * @param event - source or target logical event.
  * @param transform - message transform preserving unchanged identity.
+ * @param generation - generation whose interpreted message slots decide the visit.
  * @returns the event sharing all untouched payloads.
  */
-export function mapEventMessages(
+export function mapReleasedEventMessages(
   event: SessionFormatEvent,
   transform: (message: SessionFormatJsonObject) => SessionFormatJsonObject,
+  generation: ReleasedGeneration,
 ): SessionFormatEvent {
   const data = event.data
   if (!isSessionFormatJsonObject(data)) return event
@@ -19,7 +23,11 @@ export function mapEventMessages(
     const message = transform(data)
     return message === data ? event : { ...event, data: message }
   }
-  if (event.type === 'developer/message' || event.type === 'system/message' || event.type === 'assistant/message' || event.type === 'tool/result') {
+  // The V4 dialect introduced `assistant/peer-message`; edges whose vocabulary predates it never visit it.
+  const direct = event.type === 'developer/message' || event.type === 'system/message'
+    || event.type === 'assistant/message' || event.type === 'tool/result'
+    || (generation.peerMessages && event.type === 'assistant/peer-message')
+  if (direct) {
     if (!isSessionFormatJsonObject(data['message'])) throw new SessionFormatError(event.type + ' requires a message')
     const message = transform(data['message'])
     return message === data['message'] ? event : { ...event, data: { ...data, message } }
@@ -35,7 +43,20 @@ export function mapEventMessages(
   return mapped.every((message, index) => message === messages[index]) ? event : { ...event, data: { ...data, [key]: mapped } }
 }
 
-/** Released V3 plugin names whose current producer kind is not the plugin string. */
+/**
+ * Visit only messages carried by first-party V3 event payloads.
+ * @param event - source or target logical event.
+ * @param transform - message transform preserving unchanged identity.
+ * @returns the event sharing all untouched payloads.
+ */
+export function mapEventMessages(
+  event: SessionFormatEvent,
+  transform: (message: SessionFormatJsonObject) => SessionFormatJsonObject,
+): SessionFormatEvent {
+  return mapReleasedEventMessages(event, transform, releasedV4Generation)
+}
+
+/** Released plugin names whose current producer kind is not the plugin string. */
 const RENAMED_PRODUCERS: Readonly<Record<string, string>> = Object.freeze({
   'compact': 'compact-checkpoint',
   'tools-code-mode': 'ptc-mode',
@@ -44,7 +65,7 @@ const RENAMED_PRODUCERS: Readonly<Record<string, string>> = Object.freeze({
   '@deepseek-ai/dsh-system-prompt': 'runtime-context',
 })
 
-/** First-party V3 plugin identities that intentionally keep their current kind. */
+/** First-party plugin identities that intentionally keep their current kind. */
 const RELEASED_SAME_NAME_PRODUCERS: ReadonlySet<string> = new Set([
   'agent-instructions', 'session-reference', 'team-message', 'goal',
   'skill-invocation', 'skill-catalog', 'coordinator', 'subagent-report',
@@ -55,7 +76,7 @@ const RELEASED_SAME_NAME_PRODUCERS: ReadonlySet<string> = new Set([
   'dsh-session-title-llm',
 ])
 
-/** Resolve the current producer kind for one released V3 plugin string. */
+/** Resolve the current producer kind for one released plugin string. */
 function producerKind(plugin: string, role: SessionFormatJsonValue | undefined): string {
   if (plugin === '@deepseek-ai/dsh-system-prompt' && role === 'system') return 'system-prompt'
   const renamed = Object.hasOwn(RENAMED_PRODUCERS, plugin) ? RENAMED_PRODUCERS[plugin] : undefined
@@ -65,7 +86,7 @@ function producerKind(plugin: string, role: SessionFormatJsonValue | undefined):
 }
 
 /**
- * Lift one released V3 plugin source into the current producer-owned shape.
+ * Lift one released plugin source into the current producer-owned shape.
  * @param source - source record whose `kind` is `'plugin'`.
  * @param seq - event seq for diagnostics.
  * @param role - carried message role for role-sensitive renames.
@@ -91,12 +112,12 @@ export function rewritePluginSource(
 
 /**
  * Convert released plugin wrappers while retaining every direct source kind and its metadata.
- * @param source - decoded V3 message source.
+ * @param source - decoded released message source.
  * @param seq - event sequence for diagnostics.
  * @param role - enclosing message role for role-sensitive producer mappings.
  * @returns the converted source with every non-identity field preserved.
  */
-export function rewriteV3MessageSource(
+export function rewriteReleasedMessageSource(
   source: SessionFormatJsonObject, seq: number, role: SessionFormatJsonValue | undefined,
 ): SessionFormatJsonObject {
   const kind = source['kind']
@@ -104,3 +125,6 @@ export function rewriteV3MessageSource(
   if (kind === 'plugin') return rewritePluginSource(source, seq, role)
   return source
 }
+
+/** Convert released V3 plugin wrappers while retaining every direct source kind and its metadata. */
+export { rewriteReleasedMessageSource as rewriteV3MessageSource }

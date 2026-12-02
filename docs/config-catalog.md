@@ -3613,7 +3613,8 @@ export interface PiAgentSessionLike {
   subscribe(listener: (event: unknown) => void): () => void
   /** Pi's extension runner, when present, for late-registering custom tools. */
   extensionRunner?: {
-    registerTool(tool: unknown): void
+    /** Custom-tool registration; the pinned Pi SDK exposes none, so it is optional. */
+    registerTool?: (tool: unknown) => void
     getAllRegisteredTools(): Array<{ definition: unknown }>
     createContext(): unknown
   }

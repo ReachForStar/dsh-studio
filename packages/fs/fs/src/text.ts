@@ -217,6 +217,29 @@ function ambiguousEditMessage(displayPath: string, content: string, matches: rea
   return `old_string matched ${String(matches.length)} times in "${displayPath}" near lines ${lines}${more}; provide a more specific old_string or set replace_all to true`
 }
 
+/** LF-normalized search and replacement text of one literal edit. */
+export interface LiteralEditStrings {
+  /** The search text, normalized to LF; never empty. */
+  readonly search: string
+  /** The replacement text, normalized to LF. */
+  readonly replacement: string
+}
+
+/**
+ * Normalize one literal edit's search and replacement to LF — the form every
+ * backend matches against — and reject an empty search. Finding the matches and
+ * splicing the replacement stay backend-specific.
+ * @param oldString - the search text as the caller wrote it.
+ * @param newString - the replacement text, normalized the same way.
+ * @returns the normalized search and replacement.
+ * @throws {FsError} `FS_EDIT_NOT_FOUND` when the normalized search is empty.
+ */
+export function normalizeLiteralEdit(oldString: string, newString: string): LiteralEditStrings {
+  const search = normalizeLineEndings(oldString)
+  if (search.length === 0) throw new FsError('old_string must be a non-empty string', 'FS_EDIT_NOT_FOUND')
+  return { search, replacement: normalizeLineEndings(newString) }
+}
+
 /**
  * Apply a literal replacement to LF-normalized content. Empty or missing search text throws
  * `FS_EDIT_NOT_FOUND`; multiple matches throw `FS_AMBIGUOUS_EDIT` unless `replaceAll` is true.
@@ -238,12 +261,8 @@ export function applyLiteralEdit(
   replaceAll: boolean,
   displayPath: string,
 ): { content: string; replacements: number } {
-  const oldNorm = normalizeLineEndings(oldString)
-  if (oldNorm.length === 0) {
-    throw new FsError('old_string must be a non-empty string', 'FS_EDIT_NOT_FOUND')
-  }
-  const newNorm = normalizeLineEndings(newString)
-  const matches = findLiteralMatches(content, oldNorm)
+  const { search, replacement } = normalizeLiteralEdit(oldString, newString)
+  const matches = findLiteralMatches(content, search)
   if (matches.length === 0) {
     throw new FsError(`old_string was not found in "${displayPath}"`, 'FS_EDIT_NOT_FOUND')
   }
@@ -253,7 +272,7 @@ export function applyLiteralEdit(
   const selected = replaceAll ? matches : matches.slice(0, 1)
   let edited = content
   for (const match of [...selected].reverse()) {
-    edited = `${edited.slice(0, match.start)}${newNorm}${edited.slice(match.end)}`
+    edited = `${edited.slice(0, match.start)}${replacement}${edited.slice(match.end)}`
   }
   return { content: edited, replacements: selected.length }
 }

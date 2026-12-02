@@ -4,8 +4,9 @@
  * text-storage mechanics — resolve, stat, read/stream, list, removal, the
  * atomic write and the read-match-write edit critical section — are the local
  * implementation's, verbatim; this package adds only the per-call POLICY fence
- * on all six mutations. Reads pass through untouched: every mode permits
- * reading.
+ * on all six mutations — the mode gate and writable-root loop are the seam's
+ * `fenceWritableTarget`, the canonical-path comparison is `./containment.ts`.
+ * Reads pass through untouched: every mode permits reading.
  *
  * The fence is a policy check in TRUSTED code over a MODEL-CONTROLLED path,
  * NOT a kernel boundary — the operations are the seam's own (open, rename),
@@ -30,7 +31,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { LocalFileSystem } from '@deepseek-ai/dsh-fs-local'
 import type { Config as LocalConfig } from '@deepseek-ai/dsh-fs-local'
-import { FsError } from '@deepseek-ai/dsh-fs'
+import { FsError, fenceWritableTarget } from '@deepseek-ai/dsh-fs'
 import type { FsDeleteOutcome, FsMoveOutcome, FsEditOutcome, FsEditRequest, FsRemoveOptions, FsRemoveOutcome, FsTarget, FsVersion, FsWriteBytesOutcome, FsWriteIntent, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import { writableRoots } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@deepseek-ai/dsh-sandbox'
@@ -226,36 +227,19 @@ export class SandboxedFileSystem extends LocalFileSystem {
   /**
    * Enforce the per-call policy against `target` and return the EXACT target the
    * mutation must use, so the checked identity is the mutated one (no
-   * check-here-write-there TOCTOU). `read-only` denies; `workspace-write`
-   * re-canonicalizes NOW (`resolve` realpaths the deepest existing ancestor,
-   * reflecting a concurrently swapped symlink), requires containment under a
-   * writable root, and returns THAT fresh target; `danger-full-access` returns
-   * the caller's target unfenced. Throws the structured `FS_SANDBOX_DENIED` on
+   * check-here-write-there TOCTOU). The mode gate and containment loop are the
+   * seam's {@link fenceWritableTarget}; this backend supplies the canonical-path
+   * containment comparison. Throws the structured `FS_SANDBOX_DENIED` on
    * refusal — the tool layer maps it to the model-facing `[sandbox: …]` marker
    * and the escalation hint.
    */
   private async checkedTarget(target: FsTarget, sandboxPolicy?: SandboxExecutionPolicy): Promise<FsTarget> {
-    const policy = sandboxPolicy ?? this.ctx.sandboxPolicy.resolve()
-    const { mode } = policy
-    if (mode === 'danger-full-access') return target
-    if (mode === 'read-only') {
-      throw new FsError(`cannot write "${target.displayPath}": file access denied under read-only mode`, 'FS_SANDBOX_DENIED')
-    }
-    // workspace-write: containment on the FRESH canonical path (catches a
-    // symlink ancestor swapped since the tool resolved this target), and the
-    // mutation delegates with THIS fresh target — never the stale one.
-    const fresh = await this.resolve(target.displayPath)
-    let contained = false
-    for (const root of writableRoots(policy)) {
-      if (await isPathUnder(fresh.targetKey, root)) {
-        contained = true
-        break
-      }
-    }
-    if (!contained) {
-      throw new FsError(`cannot write "${target.displayPath}": file access denied under workspace-write mode`, 'FS_SANDBOX_DENIED')
-    }
-    return fresh
+    return fenceWritableTarget(
+      sandboxPolicy ?? this.ctx.sandboxPolicy.resolve(),
+      target,
+      candidate => this.resolve(candidate.displayPath),
+      (fresh, root) => isPathUnder(fresh.targetKey, root),
+    )
   }
 }
 

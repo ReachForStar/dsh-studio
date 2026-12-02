@@ -1458,3 +1458,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 - 定位三处分叉：`JsonlHeaderLine`（初始 → v5 / side）、`SessionHeader`（v4 → v5 / side）、`event:agent/inbox/spliced`（11-19 → im-message-source / retain-removed-fork-events）。
 - 复核未确认更改：约 67 处，24 处 same-version、39 处 review-required；升代需真实发布第 6 代会话格式（版本常量、相邻迁移、夹具与文档四项前置），不是补一条记录可完成。详见[排查页](queries/persistence-history-fork-and-format-bump.md)。
+
+## [2026-12-02] query | 文件系统族克隆块清零与接缝共享
+
+- jscpd 87 → 80 块，本路 7 块（fs-local ↔ `fs/text.ts` 三块、fsio 内行窗口 span、fs-sandbox ↔ fs-sftp 的 `checkedTarget`、fs-sftp 内读流与写前检查各一块）全部消失且无新增。
+- 文本/字节侧：fs-local 弃用私有 `decodeUtf8`/`decodeUtf8Stream`，改从 `@deepseek-ai/dsh-fs` 导入并统一用 `createUtf8StreamDecoder()`；`applyLiteralEdit` 只抽出逐字相同的 LF 归一 + 空搜索前置 `normalizeLiteralEdit`，匹配器保持两份（容错词表、`replaceAll` 语义与歧义文案均不同）。
+- 沙箱侧：新增 `packages/fs/fs/src/sandbox-fence.ts` 的 `fenceWritableTarget`，模式闸门与可写根循环归接缝、包含性比较仍由 `isPathUnder`（本地）/`isRemotePathUnder`（SFTP）各自提供；`fs-sftp` 的读流消费与写前检查收为 `readStreamBytes`/`preflightWrite`。
+- 门禁：`duplication` 80 块、四个包 12 文件 360 过 4 跳过、`build:artifacts`/`typecheck`/`lint` 全过。详见[排查页](queries/fs-duplication-and-seam-sharing.md)。

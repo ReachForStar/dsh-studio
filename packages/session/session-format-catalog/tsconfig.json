@@ -40,6 +40,9 @@
     },
     {
       "path": "../../compaction/compaction-image-offload"
+    },
+    {
+      "path": "../session-format-v5-to-v6"
     }
   ]
 }

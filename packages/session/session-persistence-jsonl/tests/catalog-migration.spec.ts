@@ -1,3 +1,4 @@
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { Context } from '@deepseek-ai/cordis'
 import type { SessionId, SessionHeader } from '@deepseek-ai/dsh-session'
 import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
@@ -80,7 +81,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
       expect(await f.read()).toMatchObject(expected)
       const writer = await f.ctx.sessionPersistence.open(f.parent, 'write')
       try { expect((await writer.read()).events).toMatchObject(expected) } finally { await writer.close() }
-      expect(await readFile(generationLogPath(f.root, undefined, f.parent, 5, compression))).not.toHaveLength(0)
+      expect(await readFile(generationLogPath(f.root, undefined, f.parent, SESSION_FORMAT_VERSION, compression))).not.toHaveLength(0)
       for (const access of ['read', 'write'] as const) {
         await expect(f.ctx.sessionPersistence.open(brandString<SessionId>('unrelated'), access)).rejects.toThrow()
       }
@@ -403,7 +404,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     const reader = await ctx.sessionPersistence.open(parent, 'read')
     let expected
     try {
-      expect(reader.header.version).toBe(5)
+      expect(reader.header.version).toBe(SESSION_FORMAT_VERSION)
       expected = (await reader.read()).events
       expect(expected).toEqual([{ type: 'subagent/catalog', seq: 0, time: 1, data: {
         version: 0, childId: child, childCreatedAt: 2, mode: 'one-shot', label: 'old child',
@@ -432,7 +433,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     await f.write('child', [{ type: 'future/required', seq: 0, time: 2, data: {} }], true)
     const writer = await f.ctx.sessionPersistence.open(f.parent, 'write')
     await writer.close()
-    const current = generationLogPath(f.root, undefined, f.parent, 5, compression)
+    const current = generationLogPath(f.root, undefined, f.parent, SESSION_FORMAT_VERSION, compression)
     const published = await readFile(current)
     await f.write('child', [f.descriptor], true)
     const child = await f.ctx.sessionPersistence.open(brandString<SessionId>('child'), 'read')

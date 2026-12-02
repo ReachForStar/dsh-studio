@@ -1,3 +1,4 @@
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { describe, expect, it } from 'vitest'
 import { createSessionFormatCatalogWithChildren, sessionFormatCatalog } from '../src/index.ts'
 
@@ -11,7 +12,7 @@ describe('parent-specific catalog assembly', () => {
     expect(sessionFormatCatalog.readHeader(header).status).toBe('migration-required')
     expect(() => sessionFormatCatalog.createRestore(header, policy)).toThrow('explicit historical child facts')
     expect(createSessionFormatCatalogWithChildren([]).createRestore(header, policy).finish().events).toEqual([])
-    expect(sessionFormatCatalog.createRestore({ ...header, version: 5 }, policy).finish().events).toEqual([])
+    expect(sessionFormatCatalog.createRestore({ ...header, version: SESSION_FORMAT_VERSION }, policy).finish().events).toEqual([])
   })
 
   it('isolates interleaved restores and child evidence across parent catalogs', () => {

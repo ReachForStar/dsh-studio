@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/session/session-format-v5-to-v6/README.md
+/:
+  en: 8e50924db2910a9b
+  zh: 02a67b5dcd097794
+/deepseek-ai-dsh-session-format-v5-to-v6:
+  en: 143bb733621a8a2c
+  zh: 96d95acaac5a3167
+/deepseek-ai-dsh-session-format-v5-to-v6/summary:
+  en: 9c4ea4fa47b56dcc
+  zh: 21a90b626d69afd7
+/deepseek-ai-dsh-session-format-v5-to-v6/table-of-contents:
+  en: 045edfd867a25743
+  zh: cd37b15e8a994b55
+/deepseek-ai-dsh-session-format-v5-to-v6/use-this-package:
+  en: dc68800bedd7e8b1
+  zh: 6da1baad6e87f0f4
+/deepseek-ai-dsh-session-format-v5-to-v6/v5-to-v6-specification:
+  en: b78a4e62199690c6
+  zh: b92538b152b59bba
+/deepseek-ai-dsh-session-format-v5-to-v6/v5-to-v6-specification/header-and-physical-framing:
+  en: 431496591aece552
+  zh: d26bbed018034790
+/deepseek-ai-dsh-session-format-v5-to-v6/v5-to-v6-specification/event-identity:
+  en: cfdd817ba3a58e0d
+  zh: 4d9af1648838aa52
+/deepseek-ai-dsh-session-format-v5-to-v6/v5-to-v6-specification/reference-remapping-and-inheritance:
+  en: 8a4c5911ee2b5cbd
+  zh: 225f412109499bfe
+/deepseek-ai-dsh-session-format-v5-to-v6/v5-to-v6-specification/source-audit-and-refusal:
+  en: 5c6be794d153b799
+  zh: 2cf838e4e6f23eef
+/deepseek-ai-dsh-session-format-v5-to-v6/native-v6-admission:
+  en: e9591cd1cb98cae9
+  zh: 605dd314d079d6fb
+/deepseek-ai-dsh-session-format-v5-to-v6/prerequisites:
+  en: 40fbf9e79e358934
+  zh: 288c980aa4facaca
+/deepseek-ai-dsh-session-format-v5-to-v6/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

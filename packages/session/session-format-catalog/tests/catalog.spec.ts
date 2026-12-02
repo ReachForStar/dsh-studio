@@ -271,7 +271,7 @@ describe('first-party Session format catalog', () => {
     stream.decodeRow({ type: 'feedback/record', seq: 0, time: 2, data: { text: 'retained' } })
 
     expect(stream.finish()).toMatchObject({
-      header: { version: 5, id: 'streaming' },
+      header: { version: SESSION_FORMAT_VERSION, id: 'streaming' },
       inheritedEventCount: 0,
       events: [{ type: 'feedback/record', seq: 0 }],
     })
@@ -295,7 +295,7 @@ describe('historical child prerequisite catalog', () => {
     const current = createSessionFormatCatalogWithChildren([]).createRestore(header, { recovery: 'strict', validation: 'current' })
     for (const row of rows) current.decodeRow(row)
     const currentArtifact = current.finish()
-    expect(currentArtifact.header.version).toBe(5)
+    expect(currentArtifact.header.version).toBe(SESSION_FORMAT_VERSION)
     expect(currentArtifact.events).toEqual(namespaced)
   })
 

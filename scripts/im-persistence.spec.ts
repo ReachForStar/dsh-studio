@@ -1,11 +1,11 @@
 /** IM attribution remains readable without the producer in released V4 and current readers. */
 import { describe, expect, it } from 'vitest'
-import { Session, SessionId, SessionLogOffset, type SessionEvent, type SessionHeader } from '@deepseek-ai/dsh-session'
+import { Session, SessionId, SessionLogOffset, type SessionEvent, type SessionHeader, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { SessionFormatEventCollector, type SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { releasedV4SessionFormatCodec as released, restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import { sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
 
-const header = { version: 5, id: SessionId('im-reader'), createdAt: 1, isSeeded: false, delegationDepth: 0 } satisfies SessionHeader
+const header = { version: SESSION_FORMAT_VERSION, id: SessionId('im-reader'), createdAt: 1, isSeeded: false, delegationDepth: 0 } satisfies SessionHeader
 /** The same Session as the released V4 writer recorded it; the released codec refuses a newer version. */
 const releasedHeader = { ...header, version: 4 }
 

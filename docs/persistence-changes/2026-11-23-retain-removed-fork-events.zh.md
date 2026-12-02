@@ -31,7 +31,7 @@ changes:
     after: "304e47d57244dcff41c96e5e1dd31f21f818a799a7ff5354017944975e1bec54"
     decision: same-version
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-19-cua-input-notices"
+    previous: "2026-10-28-im-message-source"
     after: "5c681e2be1021c062928224c7faf9a04f3b29d1a15fb4da86bfeba247fef2817"
     decision: same-version
   - root: "event:approval/decided"
@@ -43,15 +43,15 @@ changes:
     after: "697fc97857bcd95260c02033cea4130e94c5f1e7fb6822986d53a5ab373d37a2"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-11-19-cua-input-notices"
+    previous: "2026-10-28-im-message-source"
     after: "47d6fc3a9f479e2afd055a449421e31de4d5cdfee12ad2926cd125986fc6e46b"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-11-19-cua-input-notices"
+    previous: "2026-10-28-im-message-source"
     after: "3224dd1dfc015cbc730f9e1fe94bf833a66f4d9fa989dad530e3ceb02246dd42"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-11-19-cua-input-notices"
+    previous: "2026-10-28-im-message-source"
     after: "5b2a52e7062e3934321fec05d3663769bcec9be77c455b9a7e9fa33ee9fbcc99"
     decision: same-version
 ```

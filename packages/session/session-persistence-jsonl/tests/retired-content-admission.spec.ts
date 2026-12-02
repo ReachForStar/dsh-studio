@@ -1,4 +1,5 @@
 /** Interpreted retired content must fail before migration publication or recoverable native-tail suppression. */
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { SessionFormatUnsupportedError, SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
@@ -39,7 +40,7 @@ describe.each(modes)('retired content in JSONL ($compression, $access)', ({ comp
   }
 
   it.each([{ version: 3, corruptPrefix: false }, { version: 4, corruptPrefix: false },
-    { version: 5, corruptPrefix: false }, { version: 5, corruptPrefix: true }] as const)
+    { version: SESSION_FORMAT_VERSION, corruptPrefix: false }, { version: SESSION_FORMAT_VERSION, corruptPrefix: true }] as const)
   ('refuses V$version content with corruptPrefix=$corruptPrefix and preserves the only generation', async ({ version, corruptPrefix }) => {
     const { ctx, path, bytes } = await stored(version, false, corruptPrefix)
     const opened = ctx.sessionPersistence.open(id, access).then(async (handle) => { await handle.close() })

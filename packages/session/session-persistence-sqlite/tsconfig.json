@@ -43,6 +43,9 @@
     },
     {
       "path": "../../../native/system/packages/entry"
+    },
+    {
+      "path": "../session-format-v5-to-v6"
     }
   ]
 }

@@ -18,12 +18,12 @@ import { assertContiguous, materializeAppendBatch, validateStoredEvents, Session
   sessionFormatVersionRefusal } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionAccess, SessionHandle, SessionHandleAppendOptions, SessionHandleFlushOptions,
   SessionHandleReadOptions, SessionPersistenceCreateOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
-import { decodeHeader, decodeEvent, materializeHeader } from './codec.ts'
+import { decodeHeader, decodeEvent, materializeHeader, SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION } from './codec.ts'
 import { SessionWriteLease } from './lease.ts'
 import { ensureDurableDirectoryWin32 } from './win32.ts'
 import { SessionFormatUnsupportedMigrationError } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
-import { restoreReleasedV5Artifact } from '@deepseek-ai/dsh-session-format-v4-to-v5'
+import { restoreReleasedV6Artifact } from '@deepseek-ai/dsh-session-format-v5-to-v6'
 import { sessionDir } from './paths.ts'
 import { decodeFrame, encodeFrame } from './frame.ts'
 import type { EncodedFrame, FrameCompression } from './frame.ts'
@@ -181,11 +181,34 @@ export class SqliteStore {
         cause: new TypeError('missing or invalid session version'),
       })
     }
-    if (version !== SESSION_FORMAT_VERSION) {
+    if (version !== SESSION_FORMAT_VERSION && version !== SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION) {
       throw new SessionFormatUnsupportedError(sessionFormatVersionRefusal(id, version))
     }
-    try { return decodeHeader(value) }
+    try {
+      return decodeHeader(value)
+    }
     catch (error: unknown) { throw this.corruption(`session "${id}": stored SQLite header is invalid`, error) }
+  }
+
+  /**
+   * Rewrite one stored trace header to the current generation on first open.
+   *
+   * The V5→V6 Session-format bump changed no stored row, so upgrading a database
+   * rewrites the header literal only; the trace, its segments, and its frames
+   * stay byte-identical. A database already at the current generation is untouched.
+   * @param db - open connection owning the trace.
+   * @param id - Session whose stored header may still name the previous generation.
+   * @param stored - the stored header text, as read from the trace row.
+   * @param header - the same header decoded for the current generation.
+   */
+  private upgradeStoredHeader(db: DatabaseSync, id: SessionId, stored: string, header: SessionHeader): void {
+    const parsed: unknown = JSON.parse(stored)
+    const version = typeof parsed === 'object' && parsed !== null ? (parsed as { version?: unknown }).version : undefined
+    if (version === SESSION_FORMAT_VERSION) return
+    const current = JSON.stringify(header)
+    this.transaction(db, () => {
+      this.statement(db, 'UPDATE traces SET header = ? WHERE trace_uuid = ?').run(current, id)
+    })
   }
 
   private database(): Promise<DatabaseSync> {
@@ -565,6 +588,7 @@ export class SqliteStore {
     if (row === undefined) throw new SessionPersistenceNotFoundError(id)
     const header = this.parseHeader(id, row.header)
     if (header.id !== id) throw new HarnessError('SQLite Trace identity mismatch', 'SESSION_STORAGE_CORRUPT')
+    if (access === 'write') this.upgradeStoredHeader(db, id, row.header, header)
     const handle = await this.admit(header, access, row.inherited_count, false, ownership)
     try {
       signal?.throwIfAborted()
@@ -774,11 +798,11 @@ export class SqliteStore {
     }
     if (stored.complete) {
       try {
-        restoreReleasedV5Artifact({ header: { ...header, delegationDepth: header.delegationDepth ?? 0 },
+        restoreReleasedV6Artifact({ header: { ...header, delegationDepth: header.delegationDepth ?? 0 },
           inheritedEventCount: stored.inheritedCount, events: decoded }, KNOWN_SESSION_EVENT_TYPES)
       } catch (error: unknown) {
         if (error instanceof SessionFormatUnsupportedMigrationError) throw new SessionFormatUnsupportedError(error.message)
-        throw this.corruption(`session "${header.id}": stored V5 relationships are invalid`, error)
+        throw this.corruption(`session "${header.id}": stored V6 relationships are invalid`, error)
       }
     }
     const events = validateStoredEvents(header, decoded, { kind: 'sqlite', path: this.path })

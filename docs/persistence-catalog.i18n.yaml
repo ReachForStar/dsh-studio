@@ -9,8 +9,8 @@
   en: 1387c4505dde2faf
   zh: 48570fa1c13d6910
 /session-persistence-event-catalog/persistence-type-fingerprints:
-  en: 92c216a72dbfd47b
-  zh: 427db7129edd6362
+  en: 61d7f235425c5cb2
+  zh: d3302cf158809326
 /session-persistence-event-catalog/event-envelope:
   en: 7bab6df038855376
   zh: ab691df8225d3ff9
@@ -1158,11 +1158,11 @@
   en: ca872ec805526f3d
   zh: ca872ec805526f3d
 /session-persistence-event-catalog/resolved-persistence-types/3:
-  en: 99d51612a9dd9281
-  zh: 99d51612a9dd9281
-/session-persistence-event-catalog/resolved-persistence-types/5:
-  en: 485ba013270c3b33
-  zh: 485ba013270c3b33
+  en: a10698485852c53a
+  zh: a10698485852c53a
+/session-persistence-event-catalog/resolved-persistence-types/6:
+  en: da21f6104227420c
+  zh: da21f6104227420c
 /session-persistence-event-catalog/resolved-persistence-types/actioncarddecision:
   en: 248efbff537f35b7
   zh: 13a9dbd698f8841e
@@ -1413,11 +1413,11 @@
   en: f99a99a41572d9a8
   zh: b29532cdd77e5fd0
 /session-persistence-event-catalog/resolved-persistence-types/scheduledeletechange:
-  en: 7b21dfa2502f8a13
-  zh: a1bed2759416b6fb
+  en: 05508ec02345c83b
+  zh: 7fa3e784ec22adba
 /session-persistence-event-catalog/resolved-persistence-types/sessionheader:
-  en: bea103a57722f700
-  zh: e8f81354da5a93e9
+  en: 54d602c832508c80
+  zh: 0ead0a1eca1ecdb7
 /session-persistence-event-catalog/resolved-persistence-types/sessionreferencesource:
   en: 9a54c4478ad3b620
   zh: 02c4c1fd7e252770

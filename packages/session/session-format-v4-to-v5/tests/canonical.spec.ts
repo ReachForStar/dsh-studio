@@ -1,3 +1,4 @@
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { describe, expect, it } from 'vitest'
 import { createSessionFormatCatalogWithChildren, sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
 import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
@@ -41,7 +42,7 @@ function reopen(artifact: SessionFormatArtifact) {
 describe('canonical V5 integration', () => {
   it('composes seeded systems, source ownership, PTC, canonical replacements and native round-trip', () => {
     const target = migrated()
-    expect(target.header.version).toBe(5)
+    expect(target.header.version).toBe(SESSION_FORMAT_VERSION)
     expect(target.inheritedEventCount).toBe(13)
     const systems = target.events.filter(event => event.type === 'system/message')
     expect(systems).toHaveLength(3)

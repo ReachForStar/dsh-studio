@@ -88,7 +88,7 @@ export type OptionalSessionSeq = SessionSeq | null
  * Compatibility review and the retained migration obligations are recorded in
  * `.agents/notes/implemented/process/2026-10-08-session-reader-compatibility-review.md`.
  */
-export const SESSION_FORMAT_VERSION = 5
+export const SESSION_FORMAT_VERSION = 6
 
 /**
  * The agent-loop backend that drives a session. `dsh` is the built-in default

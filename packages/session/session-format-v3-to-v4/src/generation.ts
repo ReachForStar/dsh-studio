@@ -11,9 +11,9 @@ import { RELEASED_V3_EVENT_TYPES, namespaceV3OpaqueEvent } from './extension-ide
  */
 export interface ReleasedGeneration {
   /** Format version the edge reads and converts from. */
-  readonly sourceVersion: 3 | 4
+  readonly sourceVersion: 3 | 4 | 5
   /** Format version the edge writes and validates; diagnostics call it `format v<targetVersion>`. */
-  readonly targetVersion: 4 | 5
+  readonly targetVersion: 4 | 5 | 6
   /** Content tags the source generation declares; any other tag becomes a `plugin:` name. */
   readonly sourceBlockTypes: ReadonlySet<string>
   /** Whether a source tool definition carrying `deferLoading` is refused, because the field exists only from V4 on. */

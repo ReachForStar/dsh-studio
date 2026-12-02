@@ -1,3 +1,4 @@
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { Context } from '@deepseek-ai/cordis'
 import type { SessionId, SessionEvent } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
@@ -63,7 +64,7 @@ describe.each(['none', 'zstd'] as const)('V3 interrupted-turn publication (%s)',
     let prepared: readonly SessionEvent[]
     try {
       prepared = (await reader.read()).events
-      expect(reader.header.version).toBe(5)
+      expect(reader.header.version).toBe(SESSION_FORMAT_VERSION)
       expect(prepared).toHaveLength(f.rows.length + 1)
       expect(prepared[4]).toEqual({ type: 'turn/end', seq: 4, time: 14, data: { turn: 1, reason: { kind: 'interrupted' } } })
       expect(prepared[7]).toMatchObject({ type: 'session/title', data: { messageSeqs: [6] } })

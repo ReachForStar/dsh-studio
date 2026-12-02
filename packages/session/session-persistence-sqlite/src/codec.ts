@@ -4,13 +4,20 @@ import { z } from 'zod'
 import { SESSION_FORMAT_VERSION, SessionId, KNOWN_SESSION_EVENT_TYPES, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
-import { assertV5RowAdmission } from '@deepseek-ai/dsh-session-format-v4-to-v5'
+import { assertV6RowAdmission } from '@deepseek-ai/dsh-session-format-v5-to-v6'
 
-/** SQLite's logical format version; a new Session version requires an explicit storage migration. */
-export const SQLITE_SESSION_FORMAT_VERSION = 5 satisfies typeof SESSION_FORMAT_VERSION
+/**
+ * SQLite's stored header generation. The store keeps the generation its rows
+ * were written in and upgrades them on open, so a Session-format bump never
+ * strands a database.
+ */
+export const SQLITE_SESSION_FORMAT_VERSION = 6 satisfies typeof SESSION_FORMAT_VERSION
+
+/** Generation this store still admits and rewrites on open; V5→V6 changed no stored row. */
+export const SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION = 5
 
 const header = z.object({
-  version: z.literal(SQLITE_SESSION_FORMAT_VERSION),
+  version: z.union([z.literal(SQLITE_SESSION_FORMAT_VERSION), z.literal(SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION)]),
   id: z.string().transform(SessionId),
   createdAt: z.number().int().nonnegative(),
   isSeeded: z.boolean(),
@@ -40,7 +47,8 @@ const event = z.object({
  */
 export function decodeHeader(value: unknown): SessionHeader {
   const { cwd, parentSession, origin, agentPreset, backend, ...metadata } = header.parse(value)
-  return { ...metadata,
+  // The stored literal names the generation the row was written in; adoption is current.
+  return { ...metadata, version: SESSION_FORMAT_VERSION,
     ...cwd === undefined ? {} : { cwd },
     ...parentSession === undefined ? {} : { parentSession },
     ...origin === undefined ? {} : { origin },
@@ -69,6 +77,6 @@ export function materializeHeader(metadata: SessionHeader, inheritedEventCount?:
  * @returns logical event for vocabulary validation and Session adoption.
  */
 export function decodeEvent(value: unknown): SessionFormatEvent & SessionEvent {
-  assertV5RowAdmission(value, KNOWN_SESSION_EVENT_TYPES)
+  assertV6RowAdmission(value, KNOWN_SESSION_EVENT_TYPES)
   return event.parse(value) as SessionFormatEvent & SessionEvent
 }

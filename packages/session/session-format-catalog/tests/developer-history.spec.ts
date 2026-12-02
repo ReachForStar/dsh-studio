@@ -1,4 +1,5 @@
 /** Initial and incremental tool definitions survive current-format restoration and forks. */
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { createDeveloperMessage } from '@deepseek-ai/dsh-llm'
 import type { ToolAdditionBlock, ToolSchema } from '@deepseek-ai/dsh-llm'
@@ -54,7 +55,7 @@ function toolStates(session: Session): (ToolSchema | undefined)[] {
 describe('developer tool history', () => {
 
   it.each([false, true])('defers ignorable developer interpretation until catalog completion (known: %s)', (knowsDeveloper) => {
-    const header = { version: 5, id: 'opaque-developer', createdAt: 1, isSeeded: false, delegationDepth: 0 }
+    const header = { version: SESSION_FORMAT_VERSION, id: 'opaque-developer', createdAt: 1, isSeeded: false, delegationDepth: 0 }
     const events: SessionFormatEvent[] = [
       { type: 'developer/message', seq: 0, time: 1, ignorable: true, surfaceOp: { future: true }, data: {
         message: { role: 'developer', source: { kind: 'plugin' } }, future: true,

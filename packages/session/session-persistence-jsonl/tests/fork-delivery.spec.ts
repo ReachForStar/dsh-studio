@@ -1,4 +1,5 @@
 /** Fork history retains delivery ownership without requiring a source relationship. */
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { Context } from '@deepseek-ai/cordis'
 import SessionStore, { Session, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
@@ -21,7 +22,7 @@ async function fixture(compression: 'none' | 'zstd') {
   async function persist(session: Session) {
     const writer = await ctx.sessionPersistence.create(session.header, { inheritedEventCount: session.inheritedEventCount })
     try { await writer.append(session.snapshotEvents()) } finally { await writer.close() }
-    return generationLogPath(root, undefined, session.id, 5, compression)
+    return generationLogPath(root, undefined, session.id, SESSION_FORMAT_VERSION, compression)
   }
   return { ctx, persist }
 }

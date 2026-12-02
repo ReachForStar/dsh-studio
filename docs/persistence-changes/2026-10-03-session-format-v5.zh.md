@@ -27,11 +27,11 @@ id: 2026-10-03-session-format-v5
 baseline: false
 changes:
   - root: "JsonlHeaderLine"
-    previous: "2026-09-11-initial"
+    previous: "2026-11-20-side-session-origin"
     after: "304e47d57244dcff41c96e5e1dd31f21f818a799a7ff5354017944975e1bec54"
     decision: version-bump
   - root: "SessionHeader"
-    previous: "2026-09-16-session-format-v4"
+    previous: "2026-11-20-side-session-origin"
     after: "4007cc8ddaceeecf565c03721c83036dfa1bd3e8e8e8873b446e152d005b6b13"
     decision: version-bump
   - root: "event:agent/inbox/spliced"

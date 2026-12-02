@@ -21,7 +21,7 @@
 
 | 根类型 | 类别 | SHA-256 | 已解析类型 |
 |---|---|---|---|
-| `SessionHeader` | header | `dcffeb7ce1629a3573f0237a68ba0be06383da5e55b442e58ddf877649a2c58f` | [`SessionHeader`](#persistence-type-sha256-dcffeb7ce1629a3573f0237a68ba0be06383da5e55b442e58ddf877649a2c58f) |
+| `SessionHeader` | header | `504f29df25e8ebce5a12a07c862b6c160add2ef8cc9340ac1fc7484d8a7490f2` | [`SessionHeader`](#persistence-type-sha256-504f29df25e8ebce5a12a07c862b6c160add2ef8cc9340ac1fc7484d8a7490f2) |
 | `JsonlHeaderLine` | header | `8c15c06d5abd803717c07a2a19483c0c3e72b9b32d40150239e1ea503598c936` | [`HeaderLine`](#persistence-type-sha256-8c15c06d5abd803717c07a2a19483c0c3e72b9b32d40150239e1ea503598c936) |
 | `SessionEventEnvelope` | envelope | `5776e5553ff2dfe3f5bc202dbb1e7c9f93e35a531aebb7764c23b2b6153b2ccc` | [`union (3 variants)`](#persistence-type-sha256-5776e5553ff2dfe3f5bc202dbb1e7c9f93e35a531aebb7764c23b2b6153b2ccc) |
 | `event:action-cards/decision` | event | `492fa1aa4c50b0476e236570fe9865de7959d2a4eeffc044ec47dcedf02909ec` | [`{ type: "action-cards/decision" }`](#persistence-type-sha256-492fa1aa4c50b0476e236570fe9865de7959d2a4eeffc044ec47dcedf02909ec) |
@@ -3728,13 +3728,13 @@ SHA-256: `137ac60e26bcb192210d9a32a704b73b0924ed34019323defa1b787be95bd45e`
 
 `3`
 
-<a id="persistence-type-sha256-74fcbac234394b9c646b1a4cd1d0c089efaf6410097733ba57690361bc56e3b1"></a>
+<a id="persistence-type-sha256-73f493229bb8a198db3ed2c3f134b21c760905490b7ccb99853a0d6415c8e01b"></a>
 
-### `5`
+### `6`
 
-SHA-256: `74fcbac234394b9c646b1a4cd1d0c089efaf6410097733ba57690361bc56e3b1`
+SHA-256: `73f493229bb8a198db3ed2c3f134b21c760905490b7ccb99853a0d6415c8e01b`
 
-`5`
+`6`
 
 <a id="persistence-type-sha256-0d10bbf431159e22162478d30820ab9baee4d975cdf8fdcce435c29545f7fc36"></a>
 
@@ -5429,7 +5429,7 @@ SHA-256: `18dc21f12bbac8ade8377e6fbb54179e20c3d955d73fba3244c57fb6bf001df0`
 | `operation` | 必需 | `"delete"` |
 | `version` | 必需 | `1` |
 
-<a id="persistence-type-sha256-dcffeb7ce1629a3573f0237a68ba0be06383da5e55b442e58ddf877649a2c58f"></a>
+<a id="persistence-type-sha256-504f29df25e8ebce5a12a07c862b6c160add2ef8cc9340ac1fc7484d8a7490f2"></a>
 
 <a id="persistence-type-packagescoresessionsrctypestssessionheader"></a>
 
@@ -5437,7 +5437,7 @@ SHA-256: `18dc21f12bbac8ade8377e6fbb54179e20c3d955d73fba3244c57fb6bf001df0`
 
 ### `SessionHeader`
 
-SHA-256: `dcffeb7ce1629a3573f0237a68ba0be06383da5e55b442e58ddf877649a2c58f`
+SHA-256: `504f29df25e8ebce5a12a07c862b6c160add2ef8cc9340ac1fc7484d8a7490f2`
 
 来源：[`packages/core/session/src/types.ts:106`](../packages/core/session/src/types.ts)
 
@@ -5452,7 +5452,7 @@ SHA-256: `dcffeb7ce1629a3573f0237a68ba0be06383da5e55b442e58ddf877649a2c58f`
 | `isSeeded` | 必需 | `boolean` |
 | `origin` | 可选 | [`union (2 variants)`](#persistence-type-sha256-408c748a4653a35622cc843d46171fc22f62e369488fee36cc92247a3ebf8c4f) |
 | `parentSession` | 可选 | `string` |
-| `version` | 必需 | `5` |
+| `version` | 必需 | `6` |
 
 <a id="persistence-type-sha256-f56c5b59ca0161310c338d31dd16cf14287ccd602ff4181058df178c1c286d7f"></a>
 

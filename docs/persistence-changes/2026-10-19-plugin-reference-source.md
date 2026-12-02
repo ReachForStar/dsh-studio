@@ -27,19 +27,19 @@ id: 2026-10-19-plugin-reference-source
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-10-28-im-message-source"
+    previous: "2026-11-23-retain-removed-fork-events"
     after: "ede7c9c353068b1f761f75715f6f841f4a34493debeb54b79f5848b06a3a744d"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-10-28-im-message-source"
+    previous: "2026-11-23-retain-removed-fork-events"
     after: "cf503956dd1c5565f479a550432145645a7254976433dbd9a908e03db71e1772"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-10-28-im-message-source"
+    previous: "2026-11-23-retain-removed-fork-events"
     after: "34354693fcf6237a2c5c308a36e81a4b9eb3d4fca4f868b84007dc5fc006e43a"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-10-28-im-message-source"
+    previous: "2026-11-23-retain-removed-fork-events"
     after: "c03b621ad0efe814b17f12908d209eba79c250c03b0ceabea0a706496553b564"
     decision: same-version
 ```

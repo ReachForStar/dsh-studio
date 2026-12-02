@@ -823,6 +823,19 @@ export async function compileProject(
 // ---------------------------------------------------------------------------
 
 /**
+ * Resolve whether one kpsewhich candidate finds the file.
+ * @param candidate - kpsewhich executable to run.
+ * @param file - the package file to look up.
+ * @returns `true` when the candidate lists the file, `false` when it ran and did not, `undefined` when it did not run cleanly.
+ */
+async function probeCandidate(candidate: string, file: string): Promise<boolean | undefined> {
+  const res = await runCommand(candidate, [file], process.cwd(), 10_000)
+  if (res.stdout.trim().length > 0) return true
+  if (res.code === 0) return false
+  return undefined
+}
+
+/**
  * Probe whether a TeX package file is installed.
  * @param engine - the resolved xelatex command, or null when TeX is not installed.
  * @param file - the package file to look up.
@@ -832,13 +845,13 @@ export async function probePackage(engine: string | null, file: string): Promise
   if (engine === null) return false
   const candidates = ['kpsewhich', `${dirname(engine)}kpsewhich.exe`]
   for (const candidate of candidates) {
+    let found: boolean | undefined
     try {
-      const res = await runCommand(candidate, [file], process.cwd(), 10_000)
-      if (res.stdout.trim().length > 0) return true
-      if (res.code === 0) return false
-    } catch {
+      found = await probeCandidate(candidate, file)
+    } catch (_candidateUnavailable) {
       // Try the next candidate.
     }
+    if (found !== undefined) return found
   }
   return false
 }

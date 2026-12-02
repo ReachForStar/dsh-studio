@@ -98,7 +98,7 @@ export async function disposePiChild(
   wire.close()
   try {
     child.stdin?.end()
-  } catch {
+  } catch (_stdinAlreadyClosed) {
     // A concurrently closed stdin does not change tree ownership below.
   }
   const exited = await rangeExitsWithin(child, eofGraceMs)

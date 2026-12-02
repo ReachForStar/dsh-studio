@@ -66,13 +66,13 @@ export function createBus(cfg: BusCfg): Bus {
     if (i >= 0) consumers.splice(i, 1);
     try {
       await c.stop();
-    } catch {
-      /* 已停止 */
+    } catch (_alreadyStopped) {
+      /* 连接已断或已崩溃时 stop 会抬错，consumer 已从列表摘除，无剩余可释放 */
     }
     try {
       await c.disconnect();
-    } catch {
-      /* 已断开 */
+    } catch (_alreadyDisconnected) {
+      /* 与 stop 同理：断开失败说明连接已经不在 */
     }
   }
 
@@ -285,8 +285,8 @@ export function createBus(cfg: BusCfg): Bus {
           eachMessage: async ({ message }) => {
             try {
               handler(JSON.parse(message.value?.toString() ?? "") as BusEvent);
-            } catch {
-              /* 事件丢失可容忍（非关键路径） */
+            } catch (_eventReaderFailed) {
+              /* 事件流非关键路径：单帧解析或处理失败不阻塞后续帧 */
             }
           },
         });
@@ -300,16 +300,21 @@ export function createBus(cfg: BusCfg): Bus {
       for (const c of consumers) {
         try {
           await c.stop();
+        } catch (_alreadyStopped) {
+          /* 关闭期忽略：连接已经不在了 */
+        }
+        try {
           await c.disconnect();
-        } catch {
-          /* 忽略关闭期错误 */
+        } catch (_alreadyDisconnected) {
+          /* 关闭期忽略：断开失败意味着连接已经不在 */
         }
       }
       try {
         await producer.disconnect();
-      } catch {
-        /* 忽略 */
+      } catch (_alreadyDisconnected) {
+        /* 关闭期忽略：同上，producer 连接已经不在 */
       }
+      producerConnected = false;
     },
   };
 }

@@ -1345,9 +1345,8 @@ export async function handleGitRequest(
         ? join(rulesDir(), 'default.yaml')
         : join(rulesDir(), `${key}.yaml`)
       try {
-        await readFile(file)
         await rm(file)
-      } catch {
+      } catch (_ruleFileAbsent) {
         // Absent is the reset end-state.
       }
       if (scope === 'repo') await deleteRegistryEntry(key)

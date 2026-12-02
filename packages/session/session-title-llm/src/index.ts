@@ -315,7 +315,7 @@ export async function executeSessionTitleLlm(
   } catch (error) {
     try {
       recordUsage()
-    } catch {
+    } catch (_sessionDisposed) {
       // A disposed Session cannot retain the record; the call's own failure stays primary.
     }
     throw error

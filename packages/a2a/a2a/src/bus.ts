@@ -188,12 +188,12 @@ export function createA2ABus(config: A2ABusConfig, options: A2ABusOptions = {}):
     if (index >= 0) consumers.splice(index, 1)
     try {
       await consumer.stop()
-    } catch {
+    } catch (_consumerAlreadyStopped) {
       // The consumer is already stopped; nothing is left to release.
     }
     try {
       await consumer.disconnect()
-    } catch {
+    } catch (_connectionAlreadyGone) {
       // The connection is already gone; nothing is left to release.
     }
   }
@@ -392,7 +392,7 @@ export function createA2ABus(config: A2ABusConfig, options: A2ABusOptions = {}):
           eachMessage: ({ message }) => {
             try {
               handler(JSON.parse(message.value?.toString() ?? '') as BusEvent)
-            } catch {
+            } catch (_eventReaderFailed) {
               // Events are a progress channel, not the task record: a reader
               // that fails on one event must not stop reading the rest.
             }
@@ -408,8 +408,12 @@ export function createA2ABus(config: A2ABusConfig, options: A2ABusOptions = {}):
       for (const consumer of [...consumers]) {
         try {
           await consumer.stop()
+        } catch (_consumerAlreadyStopped) {
+          // Shutting down ignores connections that already failed.
+        }
+        try {
           await consumer.disconnect()
-        } catch {
+        } catch (_connectionAlreadyGone) {
           // Shutting down ignores connections that already failed.
         }
       }
@@ -417,7 +421,7 @@ export function createA2ABus(config: A2ABusConfig, options: A2ABusOptions = {}):
       if (!producerConnected) return
       try {
         await producer.disconnect()
-      } catch {
+      } catch (_connectionAlreadyGone) {
         // Shutting down ignores a connection that already failed.
       }
       producerConnected = false

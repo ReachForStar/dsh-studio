@@ -73,7 +73,7 @@ export class A2AStatusGateway extends TypertRemoteService {
     if (state === undefined || !state.ready) {
       try {
         kafkaReady = await isKafkaRunning(DEFAULT_BROKERS)
-      } catch { /* 探测失败按未就绪处理 */ }
+      } catch (_probeFailed) { /* 探测失败按未就绪处理 */ }
     }
     const failed = failureOf(state)
     return {

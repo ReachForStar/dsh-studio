@@ -682,7 +682,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
     try {
       if (model === undefined) window.localStorage.removeItem('dsh-git-gen-model')
       else window.localStorage.setItem('dsh-git-gen-model', model)
-    } catch {
+    } catch (_storageUnavailable) {
       // Storage unavailable (private mode): the selection still applies for
       // the panel's lifetime.
     }

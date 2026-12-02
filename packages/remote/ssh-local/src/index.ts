@@ -531,7 +531,7 @@ class LocalExecSession extends LiveSessionBase implements SshExecSession {
     // servers that honor it.
     try {
       this.stream.signal('KILL')
-    } catch {
+    } catch (_channelAlreadyGone) {
       /* v8 ignore next -- the channel may already be gone; close below still settles it */
     }
     this.stream.close()
@@ -676,7 +676,7 @@ class LocalConnection implements SshConnection {
         const kill = (): void => {
           try {
             stream.signal('KILL')
-          } catch {
+          } catch (_channelAlreadyGone) {
             /* v8 ignore next -- the channel may already be gone; close below still settles it */
           }
           stream.close()

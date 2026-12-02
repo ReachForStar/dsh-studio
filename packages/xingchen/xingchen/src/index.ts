@@ -265,14 +265,15 @@ export const xingchenProjectionDefinition = {
       return { ...state, lastRole: role, dispatchCount: state.dispatchCount + 1 }
     }
     if (event.type === 'tool/call' && event.data.name === ROUTE_TOOL) {
+      let args: { readonly role?: unknown } = {}
       try {
-        const args = JSON.parse(event.data.arguments) as { readonly role?: unknown }
-        if (typeof args.role === 'string' && isSpecialistRole(args.role)) {
-          return { ...state, lastRole: args.role, dispatchCount: state.dispatchCount + 1 }
-        }
-      } catch {
+        args = JSON.parse(event.data.arguments) as { readonly role?: unknown }
+      } catch (_malformedArguments) {
         // Malformed arguments: the event is still valid, it simply is not a
         // recognized route, so the state is untouched.
+      }
+      if (typeof args.role === 'string' && isSpecialistRole(args.role)) {
+        return { ...state, lastRole: args.role, dispatchCount: state.dispatchCount + 1 }
       }
       return state
     }

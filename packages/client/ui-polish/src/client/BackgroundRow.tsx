@@ -62,7 +62,7 @@ export function BackgroundRow({ t, setBackgroundImage, useStore }: BackgroundRow
     setError(null)
     try {
       await fetch('/bg', { method: 'DELETE' })
-    } catch {
+    } catch (_deletionFailed) {
       // File deletion is best-effort; the settings clear still applies.
     }
     setBackgroundImage(null)

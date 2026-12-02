@@ -449,8 +449,8 @@ function createA2ACore(options: A2ARequestHandlerOptions): A2ACore {
     for (const send of subscribers.get(taskId) ?? []) {
       try {
         send(frame)
-      } catch {
-        // 订阅者写失败（已断开）忽略
+      } catch (_subscriberGone) {
+        // 订阅者已断开（SSE 写失败）：订阅表由连接关闭时清理，这里不重复摘除
       }
     }
     const configs = pushStore.list(taskId)
@@ -935,13 +935,23 @@ function requestedProtocolVersion(req: http.IncomingMessage): string {
   const fromHeader = Array.isArray(header) ? header[0] : header
   if (typeof fromHeader === 'string' && fromHeader.length > 0) return majorMinor(fromHeader)
   try {
-    /* v8 ignore next -- Node sets a URL on every HTTP request; the fallback keeps a synthetic request readable. */
-    const fromQuery = new URL(req.url ?? '/', 'http://localhost').searchParams.get('A2A-Version')
-    if (fromQuery !== null && fromQuery.length > 0) return majorMinor(fromQuery)
-  } catch {
+    return queryProtocolVersion(req.url)
+  } catch (_unparsableRequestUrl) {
     // A request URL that does not parse cannot carry the parameter; 0.3 stays assumed.
   }
   return '0.3'
+}
+
+/**
+ * The `A2A-Version` request parameter, reduced to `Major.Minor`.
+ * @param url - request URL, or `undefined` for a synthetic request without one.
+ * @returns the requested version, or `'0.3'` when the parameter is absent or empty.
+ * @throws when the URL does not parse.
+ */
+function queryProtocolVersion(url: string | undefined): string {
+  /* v8 ignore next -- Node sets a URL on every HTTP request; the fallback keeps a synthetic request readable. */
+  const fromQuery = new URL(url ?? '/', 'http://localhost').searchParams.get('A2A-Version')
+  return fromQuery !== null && fromQuery.length > 0 ? majorMinor(fromQuery) : '0.3'
 }
 
 /** Reduce a version string to the `Major.Minor` elements the protocol negotiates. */

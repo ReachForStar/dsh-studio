@@ -193,23 +193,25 @@ class RemoteProcess implements SubprocessHandle {
       this.inbound.on('data', (chunk: Buffer) => {
         try {
           session.write(chunk)
-        } catch {
+        } catch (_sessionClosed) {
           /* the session closed; done surfaces the outcome */
         }
       })
       this.inbound.on('end', () => {
         try {
           session.endStdin()
-        } catch {
+        } catch (_alreadyClosed) {
           /* already closed */
         }
       })
       return
     }
     try {
-      if (typeof mode === 'object') session.write(Buffer.from(mode.data, 'utf8'))
-      session.endStdin()
-    } catch {
+      if (typeof mode === 'object') {
+        session.write(Buffer.from(mode.data, 'utf8'))
+        session.endStdin()
+      } else session.endStdin()
+    } catch (_alreadyClosed) {
       /* already closed */
     }
   }
@@ -316,7 +318,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
         handle.terminate()
         try {
           await handle.waitForExit()
-        } catch {
+        } catch (_sessionDropped) {
           /* a dropped session still counts as quiet */
         }
       })())

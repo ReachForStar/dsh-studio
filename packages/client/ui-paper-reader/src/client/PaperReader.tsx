@@ -48,7 +48,7 @@ function storeTranslateModel(value: string): void {
   try {
     if (value === '') window.localStorage.removeItem(TRANSLATE_MODEL_KEY)
     else window.localStorage.setItem(TRANSLATE_MODEL_KEY, value)
-  } catch {
+  } catch (_storageUnavailable) {
     // Storage unavailable: the choice still applies while the page is open.
   }
 }

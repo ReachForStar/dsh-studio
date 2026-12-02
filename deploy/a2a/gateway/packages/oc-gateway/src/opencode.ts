@@ -209,10 +209,9 @@ export async function startOcServer(
   const deadline = Date.now() + 10_000;
   for (;;) {
     try {
-      const h = await api<{ healthy?: boolean }>(url, "GET", "/global/health");
-      if (h.healthy) break;
-    } catch {
-      /* 未就绪 */
+      if ((await api<{ healthy?: boolean }>(url, "GET", "/global/health")).healthy) break;
+    } catch (_portNotListening) {
+      /* 端口尚未监听：继续轮询到 deadline 或子进程退出 */
     }
     if (Date.now() > deadline || exitCode !== null) {
       killProcessTree(proc);
@@ -224,33 +223,40 @@ export async function startOcServer(
   // 全服 SSE 事件流：按 sessionID 路由给当前 in-flight 的 sendUser（断线 2s 重连；丢帧无碍，POST 响应兜底）
   const handlers = new Map<string, ((ev: any) => void) | undefined>();
   let sseStopped = false;
+  /** 派发一条 data 帧负载；无对应会话的帧没有副作用。 */
+  const dispatchFrame = (payload: string): void => {
+    const ev = JSON.parse(payload);
+    handlers.get(ev.properties?.sessionID ?? "")?.(ev);
+  };
+  /** 读完一条 SSE 连接直到结束；断线在调用方重连。 */
+  const readSseOnce = async (): Promise<void> => {
+    const res = await fetch(`${url}/event`, { headers: { accept: "text/event-stream" } });
+    if (!res.ok || !res.body) throw new Error(`SSE ${res.status}`);
+    let buf = "";
+    for await (const chunk of res.body) {
+      if (sseStopped) break;
+      buf += chunk.toString();
+      let idx: number;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const frame = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        for (const line of frame.split("\n")) {
+          if (!line.startsWith("data: ")) continue;
+          try {
+            dispatchFrame(line.slice(6));
+          } catch (_frameWithoutPayload) {
+            /* 非 JSON 帧（keep-alive 等）没有事件负载 */
+          }
+        }
+      }
+    }
+  };
   (async () => {
     while (!sseStopped) {
       try {
-        const res = await fetch(`${url}/event`, { headers: { accept: "text/event-stream" } });
-        if (!res.ok || !res.body) throw new Error(`SSE ${res.status}`);
-        let buf = "";
-        for await (const chunk of res.body) {
-          if (sseStopped) break;
-          buf += chunk.toString();
-          let idx: number;
-          while ((idx = buf.indexOf("\n\n")) >= 0) {
-            const frame = buf.slice(0, idx);
-            buf = buf.slice(idx + 2);
-            for (const line of frame.split("\n")) {
-              if (!line.startsWith("data: ")) continue;
-              try {
-                const ev = JSON.parse(line.slice(6));
-                const h = handlers.get(ev.properties?.sessionID ?? "");
-                if (h) h(ev);
-              } catch {
-                /* 非 JSON 帧忽略 */
-              }
-            }
-          }
-        }
-      } catch {
-        /* 断线重连 */
+        await readSseOnce();
+      } catch (_connectionDropped) {
+        /* 连接已断或 opencode serve 重启动：原地重连，POST 响应兜底帧丢失 */
       }
       if (!sseStopped) await new Promise((r) => setTimeout(r, 2000));
     }
@@ -365,8 +371,8 @@ export async function startOcServer(
         async abort() {
           try {
             await api(url, "POST", `/session/${session.sessionID}/abort`);
-          } catch {
-            /* 会话可能已空闲 */
+          } catch (_sessionAlreadyIdle) {
+            /* 会话已空闲或已退出：abort 是尽力而为操作，inFlight 已由本地 abort() 切断 */
           }
         },
       };

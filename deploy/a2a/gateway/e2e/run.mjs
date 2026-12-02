@@ -548,16 +548,23 @@ try {
   await stub.ready;
   const stubConsumer = await bus.consumeTasks("hang-stub", "hang-stub-gw", async (task) => {
     const session = stub.attachTask({ taskId: task.taskId, contextId: task.contextId });
+    let t;
     try {
-      const t = await stub.executeTask({
+      t = await stub.executeTask({
         taskId: task.taskId, contextId: task.contextId, skill: "x", text: task.input.text, metadata: {},
       }, session);
-      await bus.produceEvent({
-        schema: "a2a.event/1", taskId: task.taskId, contextId: task.contextId, from: "hang-stub",
-        type: "terminal", state: t.status.state, final: true, ts: Date.now(),
-      });
-    } catch {
-      /* executeTask 理论不抛；兑底防消费者静默停摆 */
+    } catch (_executeFailed) {
+      /* 会话已由超时落终态并广播，这里不再补发终态事件 */
+    }
+    if (t !== undefined) {
+      try {
+        await bus.produceEvent({
+          schema: "a2a.event/1", taskId: task.taskId, contextId: task.contextId, from: "hang-stub",
+          type: "terminal", state: t.status.state, final: true, ts: Date.now(),
+        });
+      } catch (_terminalEventLost) {
+        /* 总线事件非关键路径：T1/T2 的终态仍可从 A2A 任务表读到 */
+      }
     }
   }, { taskTimeoutMs: 8000 });
   const t1 = crypto.randomUUID();
@@ -645,13 +652,7 @@ try {
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "GetTask", params: { id: "nope" } }),
   });
   const anon = await anonRes.json();
-  let okWithKey = false;
-  try {
-    await new A2AClient(`http://127.0.0.1:${port}/`, "k1").listTasks();
-    okWithKey = true;
-  } catch {
-    /* 带 key 也应成功 */
-  }
+  const okWithKey = await new A2AClient(`http://127.0.0.1:${port}/`, "k1").listTasks().then(() => true, () => false);
   let nonLoopback = false;
   try {
     createA2AServer({ port: 9397, host: "0.0.0.0", apiKey: "", card: stubCard(9397, "x"), executor: { onMessage: async () => {} } });

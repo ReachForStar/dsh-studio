@@ -35,8 +35,14 @@ declare module '../contract/chat-nodes.ts' {
   }
 }
 
+/** Whether a value is a non-array object usable as a keyed record. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 /** Read one attribution field from a merge-extensible source payload. */
-function producerField(source: Record<string, unknown>, key: string): string {
+function producerField(source: unknown, key: string): string {
+  if (!isRecord(source)) return ''
   const value = source[key]
   return typeof value === 'string' ? value : ''
 }
@@ -57,7 +63,7 @@ export const peerMessageDefinition: ConversationNodeDefinition<PeerMessageNode> 
       throw new Error('peer-message start requires assistant/peer-message')
     }
     const event = match.event
-    const source = event.data.message.source as unknown as Record<string, unknown>
+    const source = event.data.message.source
     return {
       kind: 'peer-message',
       seq: event.seq,

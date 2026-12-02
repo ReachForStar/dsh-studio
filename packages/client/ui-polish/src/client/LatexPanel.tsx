@@ -183,7 +183,7 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
     setAutoCompile((v) => {
       try {
         window.localStorage.setItem('dsh-latex-auto', v ? '0' : '1')
-      } catch {
+      } catch (_storageUnavailable) {
         // Storage unavailable: the toggle still applies for this session.
       }
       return !v
@@ -580,7 +580,7 @@ function AiModal({ cwd, dir, path, selection, onResult, onClose, t }: AiModalPro
     try {
       if (next === '') window.localStorage.removeItem('dsh-latex-ai-model')
       else window.localStorage.setItem('dsh-latex-ai-model', next)
-    } catch {
+    } catch (_storageUnavailable) {
       // Storage unavailable: the choice still applies for this session.
     }
   }

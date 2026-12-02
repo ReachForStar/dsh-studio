@@ -292,15 +292,19 @@ export function SshPanel({ t, rpc, subscribeHostFrames, useTheme }: SshPanelProp
 
   // Load connections on mount.
   useEffect(() => {
+    /** Apply one `ssh.list` result; a rejected or failed call keeps the list empty. */
+    const loadConnections = async (): Promise<void> => {
+      const result = await rpc('ssh.list', {})
+      if (!result.ok) return
+      const value = result.value as { connections: SshConnectionView[] } | undefined
+      setConnections(value?.connections ?? [])
+    }
     void (async () => {
       try {
-        const result = await rpc('ssh.list', {})
-        if (result.ok) {
-          const value = result.value as { connections: SshConnectionView[] } | undefined
-          setConnections(value?.connections ?? [])
-        }
-      } catch { /* connection list is optional */ }
-      finally { setConnectionsLoaded(true) }
+        await loadConnections()
+      } catch (_connectionListUnavailable) {
+        // The connection list is optional on mount; the panel renders its empty state.
+      } finally { setConnectionsLoaded(true) }
     })()
   }, [])
 
@@ -826,13 +830,16 @@ export function SshPanel({ t, rpc, subscribeHostFrames, useTheme }: SshPanelProp
     if (!selectedConn) return
     setDetailEntry(entry)
     setDetailLoading(true)
-    try {
+    /** Refine the shown entry with the fresh stat metadata when the call succeeds. */
+    const loadEntryDetail = async (): Promise<void> => {
       const result = await rpc('ssh.sftp.stat', { connectionId: selectedConn, path: entry.path })
-      if (result.ok) {
-        const value = result.value as { entry: SftpEntryView } | undefined
-        if (value?.entry !== undefined) setDetailEntry(value.entry)
-      }
-    } catch {
+      if (!result.ok) return
+      const value = result.value as { entry: SftpEntryView } | undefined
+      if (value?.entry !== undefined) setDetailEntry(value.entry)
+    }
+    try {
+      await loadEntryDetail()
+    } catch (_statFailed) {
       // Keep the list entry's metadata on a stat failure.
     } finally {
       setDetailLoading(false)

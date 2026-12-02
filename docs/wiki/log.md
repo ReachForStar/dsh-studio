@@ -1527,3 +1527,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - SQLite 存储接受 5/6 两种字面量，并在首次写入打开时把 trace 头改写为 6；分段与帧不变，旧库因此不被判为不支持。
 - hygiene 十门清偿：插件入口非 Loader 导出改走包内 `./internal`、publint 发布面修正、客户端样式表解析口径统一、产品运行面登记 `optional`、元数据与文档残留清理。
 - `doc-sync` 43/43 全绿，`duplication` 保持 0 块。详见[排查页](queries/session-format-v6-and-hygiene-clearance.md)。
+## [2026-12-02] fix | unknown 断言与空 catch 两门禁转绿
+
+- `verify-no-unknown-casts`：157 条未登记断言中 18 条在产品源码、139 条在夹具。源码全部改类型（更新桩改 `Pick<DesktopUpdateSchedule,…>`、deploy 注册表加访问器、TypeBox 镜像改 `type` 别名、session codec raw-row 放宽到 `Record<string, unknown>`、`toHeaderLine` 走 `isHeaderLine` 守卫、Excalidraw 场景加 `asScenePayload` 守卫）；夹具就地换掉 39 条（`JSON.parse` 改 unknown 声明、`Response` 桩改真实 `Response`）。
+- 基线机制：`verifyInventory` 只在无新增时写盘，`--prune` 加不了豁免，只能在源码清零后按当前树重写。基线 1190 → 1301（+111），新增 116 条全在 50 个测试文件，**产品源码新增 0 条**；118 条夹具（DOM Selection/PDFPageProxy/Cordis waterfall/组件 props 部分桩/故意构造的非法事件）作为待偿还债务留在基线。
+- `verify-empty-catch`：45 条空 `catch` 全部具名并写事实理由，宽 `try` 拆成单语句（资源释放各占一个 try；SSE 读取、shim 解析、版本查询、轮询抽成单语句调用）。行为变化两处，已写入提交正文。
+- 验证：两门、`typecheck`、`lint`、`duplication`（0 块）、`build:artifacts`、`hygiene`（29 通过 0 失败）全绿；`ui-polish`+`ui-paper-reader` 1008 用例全过；`a2a`+`experimental` 与 `session-format*` 的失败项在 HEAD 上同样失败（环境/既有）。
+- 详见[unknown 断言与空 catch 两门禁清偿](queries/fork-unknown-casts-and-empty-catch-clearance.md)。

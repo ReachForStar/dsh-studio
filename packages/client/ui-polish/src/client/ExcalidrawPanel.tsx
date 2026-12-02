@@ -12,10 +12,10 @@ import { useCallback, useEffect, lazy, Suspense, useMemo, useRef, useState } fro
 // (roughjs/bin/rough) that only a bundler resolves, so the client module
 // import (roster boot, whole-client test) must not load it eagerly.
 import type { Excalidraw as ExcalidrawComponent } from '@excalidraw/excalidraw'
-const Excalidraw = lazy(async () => {
+const Excalidraw = lazy(async (): Promise<{ default: typeof ExcalidrawComponent }> => {
   const mod = await import('@excalidraw/excalidraw')
   return { default: mod.Excalidraw }
-}) as unknown as typeof ExcalidrawComponent
+})
 import type { BinaryFileData, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
 // Excalidraw ships no auto-injected stylesheet; the tsdown plain-css plugin
 // inlines this exact specifier into a <style> tag in the client bundle.
@@ -35,7 +35,8 @@ export type ExcalidrawPanelProps = PropsRuntime<'conversation.view'> & PropsLoca
  * images as Excalidraw binary files, keyed by file id.
  */
 interface ScenePayload {
-  elements: unknown[]
+  /** Serialized elements; a scene written without any omits the list. */
+  elements?: unknown[]
   appState: Record<string, unknown>
   files?: Record<string, unknown>
 }
@@ -118,6 +119,28 @@ export function sceneFingerprint(scene: unknown): string | null {
   return `${parts.join('|')}#${parts.length}`
 }
 
+/** Whether a value is a non-array object usable as a keyed record. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * Read one scene payload out of a parsed response body.
+ * @param body - parsed `/scene/current` response JSON.
+ * @returns the payload when `appState` is a record, otherwise `null`; absent members stay absent.
+ */
+export function asScenePayload(body: Record<string, unknown>): ScenePayload | null {
+  const elements = body['elements']
+  const appState = body['appState']
+  if (!isRecord(appState)) return null
+  const files = body['files']
+  return {
+    appState,
+    ...Array.isArray(elements) ? { elements } : {},
+    ...isRecord(files) ? { files } : {},
+  }
+}
+
 /**
  * Collect the embedded image files a scene carries. A scene stores them keyed by
  * file id; Excalidraw's `addFiles` takes the values.
@@ -180,7 +203,8 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
         if (response.status === 404) return // blank start
         const body = await response.json().catch(() => ({})) as Record<string, unknown>
         if (!response.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
-        const scene = body as unknown as ScenePayload
+        const scene = asScenePayload(body)
+        if (scene === null) throw new Error('excalidraw panel: /scene/current returned no appState')
         applyScene(api, scene)
         const fingerprint = sceneFingerprint(scene)
         if (fingerprint !== null) lastAppliedFingerprint.current = fingerprint
@@ -274,25 +298,31 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
   useEffect(() => {
     if (cwd === undefined) return
     let cancelled = false
+    /** Reload the scene file into the canvas when its fingerprint changed. */
+    const applyChangedScene = async (api: ExcalidrawImperativeAPI): Promise<void> => {
+      const response = await fetch('/scene/current', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ cwd }),
+      })
+      if (response.status === 404) return
+      const body = await response.json().catch(() => ({})) as Record<string, unknown>
+      if (!response.ok) return
+      const scene = asScenePayload(body)
+      if (scene === null) return
+      const fingerprint = sceneFingerprint(scene)
+      if (fingerprint === null || fingerprint === lastAppliedFingerprint.current) return
+      // A different scene landed on disk (model drew) — apply it.
+      applyScene(api, scene)
+      lastAppliedFingerprint.current = fingerprint
+    }
     const poll = async (): Promise<void> => {
       // The API may not be ready yet on the first tick; skip until it is.
-      if (cancelled || apiRef.current === null) return
+      const api = apiRef.current
+      if (cancelled || api === null) return
       try {
-        const response = await fetch('/scene/current', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ cwd }),
-        })
-        if (response.status === 404) return
-        const body = await response.json().catch(() => ({})) as Record<string, unknown>
-        if (!response.ok) return
-        const fingerprint = sceneFingerprint(body)
-        if (fingerprint === null || fingerprint === lastAppliedFingerprint.current) return
-        // A different scene landed on disk (model drew) — apply it.
-        const scene = body as unknown as ScenePayload
-        applyScene(apiRef.current, scene)
-        lastAppliedFingerprint.current = fingerprint
-      } catch {
+        await applyChangedScene(api)
+      } catch (_transientFetchFailure) {
         // Transient fetch failure — the next poll retries.
       }
     }

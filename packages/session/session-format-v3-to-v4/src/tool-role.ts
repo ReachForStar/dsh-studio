@@ -87,13 +87,13 @@ export function liftToolResult(event: SessionFormatEvent): SessionFormatEvent {
 
 /**
  * Validate the native target first-class tool-role message of one tool/result row.
- * @param event - canonical target-generation event.
+ * @param event - logical event, or the physical row read before source-event range decoding.
  * @param generation - generation whose target label appears in diagnostics.
  * @throws {SessionFormatError} when the row is not an exact first-class tool result.
  */
-export function assertReleasedToolResultMessage(event: SessionFormatEvent, generation: ReleasedGeneration): void {
-  if (event.type !== 'tool/result') return
-  const subject = `format v${generation.targetVersion} ${event.type} at seq ${event.seq}`
+export function assertReleasedToolResultMessage(event: Record<string, unknown>, generation: ReleasedGeneration): void {
+  if (event['type'] !== 'tool/result') return
+  const subject = `format v${generation.targetVersion} tool/result at seq ${String(event['seq'])}`
   const data = event.data
   if (!isSessionFormatJsonObject(data)) throw new SessionFormatError(`${subject} data must be an object`)
   const message = data['message']

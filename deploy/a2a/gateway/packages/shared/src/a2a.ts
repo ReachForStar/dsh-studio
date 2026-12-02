@@ -343,8 +343,8 @@ export function createA2AServer(opts: A2AServerOptions): A2AServer {
     for (const fn of taskSubs.get(taskId) ?? []) {
       try {
         fn(frame);
-      } catch {
-        /* 订阅者写失败（已断开）忽略 */
+      } catch (_subscriberGone) {
+        /* 订阅者已断开（SSE 写失败）：订阅表由连接关闭时清理，这里不重复摘除 */
       }
     }
     const cfgs = pushStore.list(taskId);
@@ -722,11 +722,28 @@ export function createA2AServer(opts: A2AServerOptions): A2AServer {
         }
         case "CreateTaskPushNotificationConfig": {
           requirePushSupport();
-          const cfg = params as unknown as TaskPushNotificationConfig;
-          if (typeof cfg?.url !== "string" || !cfg.url) throw a2aError(-32602, "INVALID_ARGUMENT", "params.url required");
-          if (typeof cfg?.taskId !== "string" || !cfg.taskId) throw a2aError(-32602, "INVALID_ARGUMENT", "params.taskId required");
-          if (!store.get(cfg.taskId)) {
-            throw a2aError(E_TASK_NOT_FOUND, "TASK_NOT_FOUND", `Task not found: ${cfg.taskId}`, { taskId: cfg.taskId });
+          // 按字段逐个取，未声明的字段不进入落库的配置
+          const url = reqStr(params, "url");
+          const taskId = reqStr(params, "taskId");
+          const authentication = optObject(params, "authentication");
+          const scheme = authentication === undefined ? undefined : optStr(authentication, "scheme");
+          const cfg: TaskPushNotificationConfig = {
+            url,
+            taskId,
+            ...optStr(params, "tenant") === undefined ? {} : { tenant: optStr(params, "tenant") },
+            ...optStr(params, "id") === undefined ? {} : { id: optStr(params, "id") },
+            ...optStr(params, "token") === undefined ? {} : { token: optStr(params, "token") },
+            ...scheme === undefined ? {} : {
+              authentication: {
+                scheme,
+                ...authentication === undefined || optStr(authentication, "credentials") === undefined
+                  ? {}
+                  : { credentials: optStr(authentication, "credentials") },
+              },
+            },
+          };
+          if (!store.get(taskId)) {
+            throw a2aError(E_TASK_NOT_FOUND, "TASK_NOT_FOUND", `Task not found: ${taskId}`, { taskId });
           }
           return jsonRpcResult(res, rpc.id, clone(pushStore.put(cfg)));
         }

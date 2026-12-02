@@ -511,7 +511,7 @@ function killTree(pid: number | undefined): Promise<void> {
   }
   try {
     process.kill(-pid, 'SIGKILL')
-  } catch {
+  } catch (_alreadyGone) {
     /* the process is already gone */
   }
   return Promise.resolve()

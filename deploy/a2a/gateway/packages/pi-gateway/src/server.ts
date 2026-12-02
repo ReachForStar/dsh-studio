@@ -4,6 +4,21 @@ import type { AgentCard, BridgeConfig, BusEvent, BusTask } from "@a2a-bridge/sha
 import type { Bus } from "@a2a-bridge/shared";
 import { PiSessionRegistry } from "./pi-registry.js";
 
+/** 是否为可按键取值的普通对象 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** 拼接一条消息的文本内容：纯字符串或 text 块数组，其余内容忽略 */
+function messageText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter((block) => isRecord(block) && block["type"] === "text" && typeof block["text"] === "string")
+    .map((block) => String(block["text"]))
+    .join("");
+}
+
 export const PI_CARD: AgentCard = {
   name: "pi-agent",
   description: "pi 编码代理：仓库开发、维护与知识沉淀（编排方）",
@@ -74,21 +89,12 @@ export async function startPiGateway(cfg: BridgeConfig, bus: Bus): Promise<PiGat
       try {
         await session.prompt(ctx.text);
         // prompt 完成 = 终态；若全程无增量（如纯工具调用），从消息历史兜底取最后一条 assistant 文本
-        const msgs = (session as unknown as { messages?: Array<{ role?: string; content?: unknown }> }).messages ?? [];
-        let hasDelta = false;
-        for (const m of msgs) {
-          const c = m.content;
-          if (Array.isArray(c) && c.some((b) => (b as { type?: string }).type === "text")) hasDelta = true;
-        }
+        const history: readonly unknown[] = session.messages;
+        const hasDelta = history.some((message) => isRecord(message) && Array.isArray(message["content"])
+          && message["content"].some((block) => isRecord(block) && block["type"] === "text"));
         if (!hasDelta) {
-          const last = [...msgs].reverse().find((m) => m.role === "assistant");
-          const text = typeof last?.content === "string" ? (last.content as string) :
-            Array.isArray(last?.content)
-              ? (last!.content as Array<{ type?: string; text?: string }>)
-                  .filter((b) => b.type === "text")
-                  .map((b) => b.text ?? "")
-                  .join("")
-              : "";
+          const last = [...history].reverse().find((message) => isRecord(message) && message["role"] === "assistant");
+          const text = isRecord(last) ? messageText(last["content"]) : "";
           if (text) ctx.sink.appendArtifact("reply", "reply", text, true);
         }
       } finally {
@@ -164,14 +170,8 @@ export async function startPiGateway(cfg: BridgeConfig, bus: Bus): Promise<PiGat
     server,
     async close() {
       await consumer.stop();
-      for (const id of [...registryIds(registry)]) registry.release(id);
+      for (const id of registry.contextIds()) registry.release(id);
       await server.close();
     },
   };
-}
-
-// 仅用于 close：通过 duck typing 取 keys（registry 内部 Map 不暴露）
-function registryIds(registry: PiSessionRegistry): string[] {
-  const m = (registry as unknown as { entries: Map<string, unknown> }).entries;
-  return [...m.keys()];
 }

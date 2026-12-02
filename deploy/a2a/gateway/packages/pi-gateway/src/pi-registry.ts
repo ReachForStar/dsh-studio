@@ -56,6 +56,11 @@ export class PiSessionRegistry {
     return session;
   }
 
+  /** 当前持有会话的 contextId 快照（关闭时逐个释放） */
+  contextIds(): string[] {
+    return [...this.entries.keys()];
+  }
+
   release(contextId: string): void {
     const e = this.entries.get(contextId);
     if (!e) return;

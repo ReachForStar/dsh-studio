@@ -97,7 +97,8 @@ describe('mandatory V5 lifecycle restoration', () => {
   })
 
   it('preserves ignorable payloads and unknown attribution metadata', () => {
-    const message = { ...user('external'), source: JSON.parse('{"kind":"external","__proto__":{"x":1},"meta":{"a":2}}') as unknown }
+    const source: unknown = JSON.parse('{"kind":"external","__proto__":{"x":1},"meta":{"a":2}}')
+    const message = { ...user('external'), source }
     const opaque: Row = { type: 'external/event', data: { arbitrary: true }, ignorable: true }
     const rows = [opaque, { ...input(), data: message }]
     const restored = reopen(rows)

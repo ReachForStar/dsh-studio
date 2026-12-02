@@ -35,8 +35,12 @@ export interface PiRunnerLike {
   createContext(): unknown
 }
 
-/** A minimal dsh-style parameter declaration. */
-interface DshSpec {
+/**
+ * A minimal dsh-style parameter declaration. An alias, not an interface, so
+ * `typeBoxToDshSpec` results satisfy dsh's `Record<string, unknown>` parameter
+ * slot without an assertion.
+ */
+type DshSpec = {
   readonly type?: string
   readonly required?: boolean
   readonly description?: string
@@ -116,7 +120,7 @@ export function adaptPiTool(piTool: PiToolDefinitionLike, piRunner: PiRunnerLike
   return {
     name: piTool.name,
     description: piTool.description,
-    parameters: typeBoxToDshSpec(piTool.parameters) as unknown as ToolDefinition['parameters'],
+    parameters: typeBoxToDshSpec(piTool.parameters),
     output: {
       schema: { type: 'string' },
       render: (_args: unknown, value: JsonValue): ContentBlock[] =>
@@ -134,5 +138,5 @@ export function adaptPiTool(piTool: PiToolDefinitionLike, piRunner: PiRunnerLike
       const blocks = piContentToBlocks(result.content)
       return { text: blocks.map(block => (block.type === 'text' ? block.text : '')).join('') }
     },
-  } as unknown as ToolDefinition
+  }
 }

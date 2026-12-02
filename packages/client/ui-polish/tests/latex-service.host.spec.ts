@@ -17,16 +17,26 @@ import { workspaceCwdResolver } from '../src/git-service.ts'
 let workspace: string
 let xelatexPath: string | null = null
 
+/**
+ * Year directories under the Windows TeX Live layout.
+ * @returns the directory names; the read rejects when the layout is absent.
+ */
+async function texliveYearDirectories(): Promise<string[]> {
+  const { readdirSync } = await import('node:fs')
+  return readdirSync('C:/texlive')
+}
+
 beforeAll(async () => {
   workspace = await mkdtemp(`${tmpdir()}/dsh-latex-svc-`)
   const candidates: string[] = []
+  let years: string[] | undefined
   try {
-    const { readdirSync } = await import('node:fs')
-    for (const year of readdirSync('C:/texlive').sort().reverse()) {
-      candidates.push(`C:/texlive/${year}/bin/windows/xelatex.exe`)
-    }
-  } catch {
+    years = await texliveYearDirectories()
+  } catch (_noTexliveLayout) {
     // No C:/texlive layout; fall back to PATH probing.
+  }
+  for (const year of (years ?? []).sort().reverse()) {
+    candidates.push(`C:/texlive/${year}/bin/windows/xelatex.exe`)
   }
   for (const candidate of candidates) {
     if (existsSync(candidate) && spawnSync(candidate, ['--version'], { timeout: 15_000 }).status === 0) {

@@ -130,12 +130,15 @@ export function toHeaderLine(
   if (!header.isSeeded && cut !== 0) {
     throw new Error('unseeded session header inherited event count must be 0')
   }
-  return sessionFormatCatalog.encodeCurrentHeader({
+  const line: unknown = sessionFormatCatalog.encodeCurrentHeader({
     ...header,
     delegationDepth: header.delegationDepth ?? 0,
     ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
     ...header.backend !== undefined ? { backend: header.backend } : {},
-  }, cut) as unknown as HeaderLine
+  }, cut)
+  /* v8 ignore next -- the current codec's encoder emits exactly the header line this log reads back */
+  if (!isHeaderLine(line)) throw new Error('session header encoder produced a line outside the physical header')
+  return line
 }
 
 /**

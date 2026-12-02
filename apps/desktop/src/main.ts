@@ -813,9 +813,10 @@ async function main(): Promise<void> {
   }
 
   const updatesDisabled = process.env.DSH_DESKTOP_DISABLE_UPDATES === '1'
-  const updateSchedule = updatesDisabled ?
-    { check: (..._args: unknown[]) => Promise.resolve(undefined), dispose: () => {} } as unknown as DesktopUpdateSchedule :
-    new DesktopUpdateSchedule(updates, resolveDesktopUpdateScheduleConfig(process.env))
+  /** Polling surface the update UI drives; disabling updates keeps coordinator state and drops the timer. */
+  const updateSchedule: Pick<DesktopUpdateSchedule, 'check' | 'dispose'> = updatesDisabled
+    ? { check: () => Promise.resolve(updates.state), dispose: () => {} }
+    : new DesktopUpdateSchedule(updates, resolveDesktopUpdateScheduleConfig(process.env))
 
   const downloadUpdate = async (version: string, revision = updates.revision): Promise<DesktopUpdateState> => {
     void track('desktop_upgrade_click', {})

@@ -78,22 +78,18 @@ function modalBody(): HTMLElement {
 }
 
 function jsonResponse(status: number, body: unknown): Response {
-  return { ok: status >= 200 && status < 300, status, json: async () => body } as unknown as Response
+  return new Response(JSON.stringify(body), { status })
 }
 
-/** Streaming response double over pre-chunked NDJSON text. */
+/** Streaming response over pre-chunked NDJSON text. */
 function streamResponse(chunks: readonly string[]): Response {
   const encoder = new TextEncoder()
-  return {
-    ok: true,
-    status: 200,
-    body: new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
-        controller.close()
-      },
-    }),
-  } as unknown as Response
+  return new Response(new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+      controller.close()
+    },
+  }))
 }
 
 /** A stream whose chunks the test pushes while the request stays open. */
@@ -102,7 +98,7 @@ function controlledStream(): { response: Response; send: (line: string) => void;
   let controller: ReadableStreamDefaultController<Uint8Array> | undefined
   const body = new ReadableStream<Uint8Array>({ start(next) { controller = next } })
   return {
-    response: { ok: true, status: 200, body } as unknown as Response,
+    response: new Response(body),
     send: (line: string) => { controller?.enqueue(encoder.encode(`${line}\n`)) },
     close: () => { controller?.close() },
   }

@@ -50,8 +50,8 @@ export function spawnClaudeSession(
     session.sessionId = undefined;
     try {
       proc.stdin?.end();
-    } catch {
-      /* 忽略 */
+    } catch (_stdinAlreadyClosed) {
+      /* 进程已退出时 stdin 已关闭，唤醒 sendUser 不依赖这次 end */
     }
   });
 
@@ -156,8 +156,8 @@ export function spawnClaudeSession(
     kill() {
       try {
         proc.stdin?.end();
-      } catch {
-        /* 忽略 */
+      } catch (_stdinAlreadyClosed) {
+        /* 已退出的进程 stdin 已关闭，进程树终止由 killProcessTree 完成 */
       }
       killProcessTree(proc);
     },

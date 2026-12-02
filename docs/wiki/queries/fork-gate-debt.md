@@ -214,7 +214,7 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 | `verify-package-dependencies` | 2 条登记未使用的 `safeHostDependencyExports`：`dsh-session#adoptSessionEvent`、`dsh-session-format-catalog#sessionFormatCatalog` | 回退删掉消费方后未同步登记表 |
 | `verify-no-unknown-casts` | 基线未含回退后新增的测试夹具断言（`subagent-pi`、`xingchen` 等） | 同源 |
 | `publint` | `xingchen` 的 `files` 缺 `lib/client.js` 与 `src`，`exports` 的 `./client`、`./src/*` 悬空 | 同源 |
-| `duplication` | 88 处克隆：`api/workspace-files` 与 `a2a/client` 的成对方法、`ui-paper-reader` 与 `ui-sidebar-documentpreview` 的两份 PDF 实现等 | 存量 |
+| ~~`duplication`~~ **已清偿（2026-12-02 五路并行去重）** | 88 处克隆：`api/workspace-files` 与 `a2a/client` 的成对方法、`ui-paper-reader` 与 `ui-sidebar-documentpreview` 的两份 PDF 实现等 | 已清零到 0 块，详见[五路并行清零重复度](five-lane-duplication-clearance.md) |
 
 同轮实测为绿：`pnpm run lint`（exit 0）、`verify-config-catalog`、`verify-config-source-ownership`、`verify-runtime-closure`、`verify-cordis-config`。`verify-config-catalog` 转绿说明先前记在 `pi-agent-loop` 名下的约 16 处 `Config` 字段散文已补齐。
 
@@ -239,7 +239,7 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 
 **发现的缺陷：V5 物理行不能携带 `backend`。** `SessionHeader.backend` 是逻辑字段，`format.ts#toHeaderLine` 会把它写进首行，但 V5 编码器把首行交给冻结的 V2 编码器，V2 校验拒收未知键，于是 `toHeaderLine` 抛 `format v2 header has unexpected field backend`。读侧同样拒收。该分支一直不可达，正是覆盖率豁免掩盖的真实问题。本轮只删掉读侧那条不可达的 `backend` 还原分支并补用例记录现状（写成首行会被拒），**持久化 `backend` 需要一次格式变更决策**：或在 V5 物理行上按 V3 的做法剥离再挂回（会改变已发布 V5 首行键集，需补持久化变更记录），或明确不持久化、由调用方在 resume 时指定。
 
-**仍欠**：`verify-no-unknown-casts` 156 处（ADR 禁止扩基线，需逐点重写夹具）、`duplication` 88 处（跨包重构），两者都要先定范围。
+**仍欠**：`verify-no-unknown-casts` 156 处（ADR 禁止扩基线，需逐点重写夹具）。`duplication` 已于 2026-12-02 清零到 0 块，见下节。
 
 ### 2026-11-24 覆盖率达标续批
 

@@ -1479,3 +1479,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 登记 2 块债务：`cua-driver-mcp` ↔ `ssh-remotes` 的 `ctx.connection` fetch 注册面（两包都不依赖 Host 连接桥，声明各自独立），以及两个 provider 的 `spawnTerminal` 委托形状（消除需把基类成员改成具体方法并改全部实现者，属后续独立改动）。
 - 门禁：`duplication` 87 → 69；`build:artifacts`/`typecheck`/`lint` 全过；`subagent-pi/tests/real-product.spec.ts` 的 `okhsl(295 50% 67%)` 失败在未改动 HEAD 上复现，属既有环境问题。
 - 详见[排查页](queries/jscpd-backend-duplication-clearance.md)、[SSH/SFTP 能力接缝](concepts/ssh-sftp-seam.md)与[门禁红项清单](queries/fork-gate-debt.md)。
+
+## [2026-12-02] refactor | 五路并行把 jscpd 从 87 块清零
+
+- 五路子智能体各自在独立 worktree 与分支上完成去重（会话格式 33、文档预览 13、客户端面板 16、文件系统 7、后端 18 块），父会话按 L1→L5 合并，每次合并后重跑 `build:artifacts`、`typecheck`、`lint` 与受影响包测试。
+- 结果：`pnpm run duplication` 87 → **0 块**、退出码 0；`doc-sync` 42 通过 / 1 失败（仅剩需第 6 代会话格式的 `verify-persistence-changes`）；`hygiene` 失败集合与合并前基线完全一致。
+- 关键结论：跨包共享实现只能走包内子路径出口——插件根入口新增值导出会被 `verify-plugin-entry-exports` 拒绝，子路径别名要手写进 `tsconfig.base.json` 手写区，独立打包产物还要在 `packageFileExtras` 登记；两处真正的不变量（`spawnTerminal` 委托形状、`ctx.connection` fetch 注册面）用 `jscpd:ignore` 登记债务并写清消除条件。
+- 详见[五路并行清零重复度](queries/five-lane-duplication-clearance.md)、[文档预览族](queries/doc-preview-duplication-convergence.md)、[文件系统族](queries/fs-duplication-and-seam-sharing.md)、[后端与传输族](queries/jscpd-backend-duplication-clearance.md)。

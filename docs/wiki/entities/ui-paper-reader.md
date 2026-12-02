@@ -3,7 +3,7 @@ title: 论文阅读器（ui-paper-reader）
 type: entity
 tags: [web, sidebar, pdf, 论文, 标注, fork]
 created: 2026-11-09
-updated: 2026-11-17
+updated: 2026-12-02
 sources: []
 status: active
 ---
@@ -64,6 +64,7 @@ status: active
 ## 关联页面
 
 - [fork Web 面板](fork-web-panels.md)：同属 fork 自研的右侧栏/面板族。
+- [文档预览族的重复度收敛](../queries/doc-preview-duplication-convergence.md)：pdf 装配与本包 http 有界读为何保留两份、其余克隆如何抽走，以及渲染用例 flaky 的判定与修法。
 - [CJS 客户端包共享 runtime chunk](../queries/cjs-client-shared-runtime-chunk.md)：客户端包产物与同步 chunk 的装载约束。
 - [fork 自研包的门禁红项清单](../queries/fork-gate-debt.md)：新 fork 包的接线与门禁归属。
 - [会话永久删除](session-permanent-deletion.md)：同批次新增的会话删除链。

@@ -19,4 +19,4 @@
 - [x] 测试：`pnpm exec vitest run packages/client/ui-paper-reader/tests packages/client/ui-sidebar-documentpreview/tests` → 82 文件 / 925 项全过
 - [x] 里程碑：`pnpm run build:artifacts`、`pnpm run typecheck`、`pnpm run lint` 实跑通过（lint 零红项）
 - [x] 里程碑：单个提交落在 `refactor/dup-doc-preview`
-- [ ] 交付：更新 wiki 关联条目、清理本次 `tmp/` 中间文件
+- [x] 交付：新增收敛查询页、交叉链接两个实体页、补 index 与 log；`tmp/` 中间日志由 tmp-guard 自动清理

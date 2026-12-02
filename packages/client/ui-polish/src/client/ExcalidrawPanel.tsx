@@ -330,6 +330,8 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
     try {
       const elements = api.getSceneElements()
       const appState = api.getAppState() as Record<string, unknown>
+      /* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-argument --
+       * excalidraw's appState is a loose record by design */
       const excalidraw = await import('@excalidraw/excalidraw')
       let blob: Blob
       if (format === 'png') {

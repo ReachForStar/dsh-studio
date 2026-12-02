@@ -84,7 +84,9 @@ export function assertReleasedDeveloperData(event: SessionFormatEvent, generatio
       case 'agent/inbox/spliced':
       case 'session/title-llm-request': {
         const messages = data[event.type === 'agent/inbox/spliced' ? 'inserted' : 'messages']
-        if (Array.isArray(messages)) messages.forEach((message) => { assertOrdinaryMessage(message, format) })
+        if (Array.isArray(messages)) {
+          messages.forEach((message: SessionFormatJsonValue) => { assertOrdinaryMessage(message, format) })
+        }
         break
       }
     }

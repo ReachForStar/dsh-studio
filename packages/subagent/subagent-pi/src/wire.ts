@@ -13,7 +13,7 @@
 
 import type { Readable, Writable } from 'node:stream'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
-import type { SubagentResult } from '@deepseek-ai/dsh-subagent'
+import { raceAbort, toError, watchFatalStreams, type FatalStreams, type SubagentResult } from '@deepseek-ai/dsh-subagent'
 
 type JsonObject = Record<string, unknown>
 
@@ -24,34 +24,10 @@ function object(value: unknown, label: string): JsonObject {
   return value as JsonObject
 }
 
-function thrown(value: unknown): Error {
-  /* v8 ignore next -- typed protocol and stream failures reject with Error. */
-  return value instanceof Error ? value : new Error(String(value))
-}
-
 function abortError(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
     : new Error(`subagent-pi: Pi request aborted: ${String(signal.reason)}`)
-}
-
-async function raceAbort<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) {
-    // The orphaned operation is observed without handling; its settlement is
-    // not guaranteed within this call's lifetime.
-    /* v8 ignore next -- pending settlement is caller-dependent */
-    void pending.catch(() => {})
-    throw abortError(signal)
-  }
-  let rejectAbort!: (error: Error) => void
-  const aborted = new Promise<never>((_resolve, reject) => { rejectAbort = reject })
-  const onAbort = (): void => { rejectAbort(abortError(signal)) }
-  signal.addEventListener('abort', onAbort, { once: true })
-  try {
-    return await Promise.race([pending, aborted])
-  } finally {
-    signal.removeEventListener('abort', onAbort)
-  }
 }
 
 /** Extension-UI dialog methods that await a client response. */
@@ -66,7 +42,7 @@ const DIALOG_METHODS = new Set(['select', 'confirm', 'input', 'editor'])
 export class PiRpcWire {
   private readonly input: Readable
   private readonly output: Writable
-  private readonly fatal = Promise.withResolvers<never>()
+  private readonly fatal: FatalStreams
   private readonly settled = Promise.withResolvers<void>()
   private readonly pending = new Map<string, {
     readonly resolve: (response: JsonObject) => void
@@ -80,16 +56,8 @@ export class PiRpcWire {
   constructor(input: Readable, output: Writable) {
     this.input = input
     this.output = output
-    // Fatal protocol state can arrive after the current guarded operation has
-    // already settled. Keep the shared rejection observed without inserting
-    // another promise-adoption hop into active races.
-    void this.fatal.promise.catch(() => {})
-    this.input.on('error', this.onInputError)
-    this.input.on('end', this.onInputEnd)
-    // Pipe errors can race protocol closure and process teardown. Retain both
-    // error listeners for the lifetime of their per-run streams so no late
-    // EPIPE or read failure becomes an unhandled EventEmitter error.
-    output.on('error', this.onOutputError)
+    this.fatal = watchFatalStreams(input, output, () =>
+      new Error('subagent-pi: Pi protocol stream closed'))
   }
 
   /** Start reading Pi frames. */
@@ -183,7 +151,7 @@ export class PiRpcWire {
     if (this.closed) return
     this.closed = true
     this.input.off('data', this.onData)
-    this.input.off('end', this.onInputEnd)
+    this.fatal.detachEnd()
     const error = new Error('subagent-pi: Pi RPC connection closed')
     for (const entry of this.pending.values()) {
       entry.reject(error)
@@ -192,8 +160,8 @@ export class PiRpcWire {
   }
 
   private async guarded<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
-    const withFatal = Promise.race([this.fatal.promise, pending])
-    return raceAbort(withFatal, signal)
+    const withFatal = Promise.race([this.fatal.failure, pending])
+    return raceAbort(withFatal, signal, abortError)
   }
 
   private request(
@@ -246,7 +214,7 @@ export class PiRpcWire {
         settle(() => {
           signal.removeEventListener('abort', onAbort)
           this.pending.delete(id)
-          reject(thrown(error))
+          reject(toError(error))
         })
         return
         /* v8 ignore stop */
@@ -264,19 +232,7 @@ export class PiRpcWire {
   }
 
   private fail(error: Error): void {
-    this.fatal.reject(error)
-  }
-
-  private readonly onInputError = (error: Error): void => {
-    this.fail(error)
-  }
-
-  private readonly onOutputError = (error: Error): void => {
-    this.fail(error)
-  }
-
-  private readonly onInputEnd = (): void => {
-    this.fail(new Error('subagent-pi: Pi protocol stream closed'))
+    this.fatal.fail(error)
   }
 
   private readonly onData = (chunk: Buffer): void => {
@@ -298,7 +254,7 @@ export class PiRpcWire {
     } catch (error: unknown) {
       // A malformed frame of any shape fails the connection instead of
       // escaping as an uncaught stream-data exception.
-      this.fail(thrown(error))
+      this.fail(toError(error))
     }
   }
 

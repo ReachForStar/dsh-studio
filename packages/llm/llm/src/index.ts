@@ -35,6 +35,7 @@ import { callConfigEquals } from './call-config.ts'
 import type { ConfigureCall, LlmCallConfig, LlmCallConfigAdapterDefaults } from './call-config.ts'
 import { HarnessError } from './error.ts'
 import type { BuiltinLlmFailureCode } from './error.ts'
+import { uniqueModelIds } from './discovery-listing.ts'
 import { normalizeLlmFailure } from './adapter-failure.ts'
 import {
   contentHasFile, contentHasImage, fileHandleText, projectFilesToText, projectImagesForTextModel, projectToolUpdates,
@@ -53,6 +54,7 @@ export {
   createPeerAssistantMessage, createSystemMessage, createToolResultMessage, createUserMessage, freezeMessage,
 } from './message.ts'
 export * from './retry-policy.ts'
+export * from './discovery-listing.ts'
 export { BlockAssembler } from './assembler.ts'
 export { callConfigEquals, isAgentLoopRequest, markAgentLoopRequest } from './call-config.ts'
 export type { ConfigureCall, LlmCallConfig, LlmCallConfigAdapterDefaults, LlmCallControls } from './call-config.ts'
@@ -597,20 +599,13 @@ export class LlmRuntime extends TypertRemoteService {
     const discovered = signal === undefined
       ? await discover(request)
       : await discover(request, signal)
-    const seen = new Set<string>()
-    const models: LlmDiscoveredModel[] = []
-    for (const model of discovered) {
-      if (typeof model.id !== 'string' || model.id.length === 0 || seen.has(model.id)) continue
-      seen.add(model.id)
-      models.push({
-        id: model.id,
-        ...model.name === undefined ? {} : { name: model.name },
-        ...model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow },
-        ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
-        ...model.inputModalities === undefined ? {} : { inputModalities: [...model.inputModalities] },
-      })
-    }
-    return models
+    return uniqueModelIds(discovered).map(model => ({
+      id: model.id,
+      ...model.name === undefined ? {} : { name: model.name },
+      ...model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow },
+      ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
+      ...model.inputModalities === undefined ? {} : { inputModalities: [...model.inputModalities] },
+    }))
   }
 
   /**

@@ -10,8 +10,10 @@ import { randomUUID } from 'node:crypto'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import {
+  assertTaskText,
   settleRunResult,
   subprocessRunHandle,
+  toError,
   type SubagentResult,
   type SubagentRun,
   type SubagentStartRequest,
@@ -72,32 +74,13 @@ export interface PiRunSpec {
   readonly onError?: (error: Error, stopReason: SubagentStopReason) => void
 }
 
-function thrown(value: unknown): Error {
-  /* v8 ignore next -- typed subprocess/wire failures reject with Error. */
-  return value instanceof Error ? value : new Error(String(value))
-}
-
 /**
  * Validate and preserve the one-shot task before crossing the process boundary.
  * @param prompt - task content accepted from the shared subagent service.
  * @returns the exact concatenated non-empty text task.
  */
 export function textTask(prompt: readonly ContentBlock[]): string {
-  if (prompt.length === 0) {
-    throw new Error('subagent-pi: the one-shot task must contain only text blocks')
-  }
-  const texts: string[] = []
-  for (const block of prompt) {
-    if (block.type !== 'text') {
-      throw new Error('subagent-pi: the one-shot task must contain only text blocks')
-    }
-    texts.push(block.text)
-  }
-  const text = texts.join('\n')
-  if (text.trim().length === 0) {
-    throw new Error('subagent-pi: the one-shot task must not be empty')
-  }
-  return text
+  return assertTaskText('subagent-pi', prompt).join('\n')
 }
 
 /**
@@ -170,7 +153,7 @@ export async function startPiRun(
       'subagent-pi: Pi exited before the run settled '
       + `(code ${String(outcome.exitCode)}, signal ${String(outcome.signal)})`,
     )),
-    (error: unknown) => Promise.reject(thrown(error)),
+    (error: unknown) => Promise.reject(toError(error)),
   )
   // A normal post-result dispose also closes the process. Keep that expected
   // late rejection observed after the result race has already settled.
@@ -194,14 +177,14 @@ export async function startPiRun(
       await disposeProcess()
     } catch (disposeError: unknown) {
       throw new AggregateError(
-        [thrown(error), thrown(disposeError)],
+        [toError(error), toError(disposeError)],
         'subagent-pi: startup failed and Pi cleanup also failed',
       )
     }
     if (runAbort.signal.aborted) {
       throw new Error('subagent-pi: request was aborted before run publication')
     }
-    throw thrown(error)
+    throw toError(error)
   }
 
   const collectOutput = (): ContentBlock[] => wire.collectOutput()

@@ -11,6 +11,7 @@ import type { Readable, Writable } from 'node:stream'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { SubagentResult } from '@deepseek-ai/dsh-subagent'
 import { JsonRpcLineTransport } from '@deepseek-ai/dsh-sdk-protocol'
+import { raceAbort, toError, watchFatalStreams, type FatalStreams } from '@deepseek-ai/dsh-subagent'
 import type { CodexPermissionMode } from './run.ts'
 
 type JsonObject = Record<string, unknown>
@@ -156,31 +157,10 @@ function unattendedDiagnostic(
   return `Codex unattended decision (mode: ${mode}; request: ${request}; decision: ${decision}): ${reason}`
 }
 
-function thrown(value: unknown): Error {
-  /* v8 ignore next -- typed protocol and stream failures reject with Error. */
-  return value instanceof Error ? value : new Error(String(value))
-}
-
 function abortError(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
     : new Error(`subagent-codex: app-server request aborted: ${String(signal.reason)}`)
-}
-
-async function raceAbort<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
-  if (signal.aborted) {
-    void pending.catch(() => {})
-    throw abortError(signal)
-  }
-  let rejectAbort!: (error: Error) => void
-  const aborted = new Promise<never>((_resolve, reject) => { rejectAbort = reject })
-  const onAbort = (): void => { rejectAbort(abortError(signal)) }
-  signal.addEventListener('abort', onAbort, { once: true })
-  try {
-    return await Promise.race([pending, aborted])
-  } finally {
-    signal.removeEventListener('abort', onAbort)
-  }
 }
 
 /**
@@ -191,7 +171,7 @@ async function raceAbort<T>(pending: Promise<T>, signal: AbortSignal): Promise<T
  */
 export class CodexAppServerWire {
   private readonly transport: JsonRpcLineTransport
-  private readonly fatal = Promise.withResolvers<never>()
+  private readonly fatal: FatalStreams
   private threadId: string | undefined
   private turnId: string | undefined
   private pendingTurnId: string | undefined
@@ -222,30 +202,24 @@ export class CodexAppServerWire {
   private closed = false
 
   constructor(
-    private readonly input: Readable,
+    input: Readable,
     output: Writable,
     private readonly permissionMode: CodexPermissionMode,
     private readonly model?: string,
   ) {
     this.transport = new JsonRpcLineTransport(input, output)
-    // Fatal protocol state can arrive after the current guarded operation has
-    // already settled. Keep the shared rejection observed without inserting
-    // another promise-adoption hop into active races.
-    void this.fatal.promise.catch(() => {})
+    this.fatal = watchFatalStreams(input, output, () => {
+      this.inputEnded = true
+      return new Error('subagent-codex: app-server protocol stream closed')
+    })
     this.transport.onRequest((method, params) => this.handleServerRequest(method, params))
     this.transport.onNotification((method, params) => {
       try {
         this.handleNotification(method, params)
       } catch (error: unknown) {
-        this.fail(thrown(error))
+        this.fail(toError(error))
       }
     })
-    this.input.on('error', this.onInputError)
-    this.input.on('end', this.onInputEnd)
-    // Pipe errors can race protocol closure and process teardown. Retain both
-    // error listeners for the lifetime of their per-run streams so no late
-    // EPIPE or read failure becomes an unhandled EventEmitter error.
-    output.on('error', this.onOutputError)
   }
 
   /** Start reading app-server frames. */
@@ -420,30 +394,17 @@ export class CodexAppServerWire {
   close(): void {
     if (this.closed) return
     this.closed = true
-    this.input.off('end', this.onInputEnd)
+    this.fatal.detachEnd()
     this.transport.close()
   }
 
   private async guarded<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
-    const withFatal = Promise.race([this.fatal.promise, pending])
-    return raceAbort(withFatal, signal)
+    const withFatal = Promise.race([this.fatal.failure, pending])
+    return raceAbort(withFatal, signal, abortError)
   }
 
   private fail(error: Error): void {
-    this.fatal.reject(error)
-  }
-
-  private readonly onInputError = (error: Error): void => {
-    this.fail(error)
-  }
-
-  private readonly onOutputError = (error: Error): void => {
-    this.fail(error)
-  }
-
-  private readonly onInputEnd = (): void => {
-    this.inputEnded = true
-    this.fail(new Error('subagent-codex: app-server protocol stream closed'))
+    this.fatal.fail(error)
   }
 
   private observePendingTurnId(id: string): void {
@@ -626,7 +587,7 @@ export class CodexAppServerWire {
           throw new Error(`subagent-codex: unsupported app-server request ${JSON.stringify(method)}`)
       }
     } catch (error: unknown) {
-      const normalized = thrown(error)
+      const normalized = toError(error)
       this.fail(normalized)
       return Promise.reject(normalized)
     }

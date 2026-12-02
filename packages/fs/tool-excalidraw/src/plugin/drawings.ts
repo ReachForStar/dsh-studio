@@ -30,6 +30,13 @@ function entryJson(entry: DrawingEntry): Record<string, JsonValue> {
   }
 }
 
+/** Result fields of a scene write: the shared drawing fields plus the written element count and preview. */
+const writeResultFields = {
+  ...drawingResultFields,
+  elementCount: { type: 'integer', required: true },
+  previewSvg: { type: 'string' },
+} as const
+
 /**
  * Register the drawing-management tools.
  * @param ctx - host context.
@@ -50,11 +57,7 @@ export function registerDrawingTools(ctx: Context): (() => void)[] {
       schema: {
         type: 'object',
         additionalProperties: false,
-        properties: {
-          ...drawingResultFields,
-          elementCount: { type: 'integer', required: true },
-          previewSvg: { type: 'string' },
-        },
+        properties: writeResultFields,
       },
       render: (_args, value) => [{
         type: 'text',
@@ -122,11 +125,7 @@ export function registerDrawingTools(ctx: Context): (() => void)[] {
       schema: {
         type: 'object',
         additionalProperties: false,
-        properties: {
-          ...drawingResultFields,
-          elementCount: { type: 'integer', required: true },
-          previewSvg: { type: 'string' },
-        },
+        properties: writeResultFields,
       },
       render: (_args, value) => [{
         type: 'text',

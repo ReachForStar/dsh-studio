@@ -17,7 +17,7 @@ import { HarnessError } from '@deepseek-ai/dsh-llm'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { SshService } from '@reachforstar/dsh-ssh'
-import type { SshConnectionDefinition, SshRunResult } from '@reachforstar/dsh-ssh'
+import type { SshConnectionDefinition, SshRunResult, SshSftp } from '@reachforstar/dsh-ssh'
 import { parseExitStatus } from '@deepseek-ai/dsh-shell'
 
 export const name = 'tool-ssh'
@@ -63,6 +63,41 @@ function resolveLocalPath(path: string, exec: { agent?: Agent }): string {
 function resolveConnection(ssh: SshService, connection: string): SshConnectionDefinition {
   return ssh.resolve(connection)
 }
+
+/** Open the shared handle for the caller's `connection` plus its validated `path` argument. */
+async function openPath(ssh: SshService, args: Record<string, unknown>): Promise<{ path: string; sftp: SshSftp }> {
+  const definition = resolveConnection(ssh, requireString(args['connection'], 'connection'))
+  const path = requireString(args['path'], 'path')
+  const handle = await ssh.connect(definition.id)
+  return { path, sftp: handle.sftp }
+}
+
+/** Connection identity fields every secret-free view reports, in the order the views read. */
+const connectionIdentityFields = {
+  id: { type: 'string', required: true },
+  name: { type: 'string', required: true },
+  host: { type: 'string', required: true },
+  port: { type: 'number', required: true },
+  username: { type: 'string', required: true },
+} as const
+
+/** Secret-free credential fields; only `kind` differs in requiredness between the save result and list items. */
+const credentialFields = {
+  passwordSet: { type: 'boolean' },
+  privateKeyPath: { type: 'string' },
+  passphraseSet: { type: 'boolean' },
+} as const
+
+/** Metadata fields every SFTP entry observation reports. */
+const entryFields = {
+  name: { type: 'string', required: true },
+  type: { type: 'string', required: true },
+  size: { type: 'number', required: true },
+  mtimeMs: { type: 'number', required: true },
+  mode: { type: 'number', required: true },
+  owner: { type: 'string' },
+  group: { type: 'string' },
+} as const
 
 /** Detach an exec outcome into plain JSON data. */
 function canonicalResult(result: SshRunResult) {
@@ -201,20 +236,14 @@ export function apply(ctx: Context): void {
         type: 'object',
         additionalProperties: false,
         properties: {
-          id: { type: 'string', required: true },
-          name: { type: 'string', required: true },
-          host: { type: 'string', required: true },
-          port: { type: 'number', required: true },
-          username: { type: 'string', required: true },
+          ...connectionIdentityFields,
           auth: {
             type: 'object',
             additionalProperties: false,
             required: true,
             properties: {
               kind: { type: 'string', required: true },
-              passwordSet: { type: 'boolean' },
-              privateKeyPath: { type: 'string' },
-              passphraseSet: { type: 'boolean' },
+              ...credentialFields,
             },
           },
           connectTimeoutMs: { type: 'number', required: true },
@@ -250,19 +279,13 @@ export function apply(ctx: Context): void {
               type: 'object',
               additionalProperties: false,
               properties: {
-                id: { type: 'string', required: true },
-                name: { type: 'string', required: true },
-                host: { type: 'string', required: true },
-                port: { type: 'number', required: true },
-                username: { type: 'string', required: true },
+                ...connectionIdentityFields,
                 auth: {
                   type: 'object',
                   additionalProperties: false,
                   properties: {
                     kind: { type: 'string' },
-                    passwordSet: { type: 'boolean' },
-                    privateKeyPath: { type: 'string' },
-                    passphraseSet: { type: 'boolean' },
+                    ...credentialFields,
                   },
                 },
                 connectTimeoutMs: { type: 'number', required: true },
@@ -418,15 +441,7 @@ export function apply(ctx: Context): void {
             items: {
               type: 'object',
               additionalProperties: false,
-              properties: {
-                name: { type: 'string', required: true },
-                type: { type: 'string', required: true },
-                size: { type: 'number', required: true },
-                mtimeMs: { type: 'number', required: true },
-                mode: { type: 'number', required: true },
-                owner: { type: 'string' },
-                group: { type: 'string' },
-              },
+              properties: entryFields,
             },
           },
         },
@@ -439,10 +454,8 @@ export function apply(ctx: Context): void {
       }],
     },
     async execute(args: Record<string, unknown>) {
-      const definition = resolveConnection(ctx.sshSftp, requireString(args['connection'], 'connection'))
-      const path = requireString(args['path'], 'path')
-      const handle = await ctx.sshSftp.connect(definition.id)
-      const entries = await handle.sftp.list(path)
+      const { path, sftp } = await openPath(ctx.sshSftp, args)
+      const entries = await sftp.list(path)
       return { path, entries }
     },
     presentCall: (args: Record<string, unknown>) => ({ card: 'generic', title: 'sftp_list', kind: 'execute', rawInput: String(args['path']) }),
@@ -460,23 +473,13 @@ export function apply(ctx: Context): void {
       schema: {
         type: 'object',
         additionalProperties: false,
-        properties: {
-          name: { type: 'string', required: true },
-          type: { type: 'string', required: true },
-          size: { type: 'number', required: true },
-          mtimeMs: { type: 'number', required: true },
-          mode: { type: 'number', required: true },
-          owner: { type: 'string' },
-          group: { type: 'string' },
-        },
+        properties: entryFields,
       },
       render: (_args, value) => summary(`${value.type} ${value.size} bytes ${value.name}`),
     },
     async execute(args: Record<string, unknown>) {
-      const definition = resolveConnection(ctx.sshSftp, requireString(args['connection'], 'connection'))
-      const path = requireString(args['path'], 'path')
-      const handle = await ctx.sshSftp.connect(definition.id)
-      return handle.sftp.stat(path)
+      const { path, sftp } = await openPath(ctx.sshSftp, args)
+      return sftp.stat(path)
     },
     presentCall: (args: Record<string, unknown>) => ({ card: 'generic', title: 'sftp_stat', kind: 'execute', rawInput: String(args['path']) }),
     presentResult: presentGeneric,
@@ -572,10 +575,8 @@ export function apply(ctx: Context): void {
       render: (_args, value) => summary(`created directory ${value.path}`),
     },
     async execute(args: Record<string, unknown>) {
-      const definition = resolveConnection(ctx.sshSftp, requireString(args['connection'], 'connection'))
-      const path = requireString(args['path'], 'path')
-      const handle = await ctx.sshSftp.connect(definition.id)
-      await handle.sftp.mkdir(path, {
+      const { path, sftp } = await openPath(ctx.sshSftp, args)
+      await sftp.mkdir(path, {
         ...requireOptionalBoolean(args['recursive'], 'recursive') === true ? { recursive: true } : {},
       })
       return { path }
@@ -603,10 +604,8 @@ export function apply(ctx: Context): void {
       render: (_args, _value) => summary('removed'),
     },
     async execute(args: Record<string, unknown>) {
-      const definition = resolveConnection(ctx.sshSftp, requireString(args['connection'], 'connection'))
-      const path = requireString(args['path'], 'path')
-      const handle = await ctx.sshSftp.connect(definition.id)
-      await handle.sftp.remove(path, {
+      const { path, sftp } = await openPath(ctx.sshSftp, args)
+      await sftp.remove(path, {
         ...requireOptionalBoolean(args['recursive'], 'recursive') === true ? { recursive: true } : {},
       })
       return { removed: true }

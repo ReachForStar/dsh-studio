@@ -230,8 +230,6 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
   static inject = ['ssh']
   private readonly live = new Set<RemoteProcess>()
   private readonly terminals = new Set<SubprocessTerminalHandle>()
-  private readonly terminalAllocations = new Set<Promise<SubprocessTerminalHandle>>()
-  private readonly lifetime = new AbortController()
 
   constructor(ctx: Context) {
     super(ctx)
@@ -242,7 +240,7 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
         ...[...this.live].map(async (handle) => {
           try { await handle.waitForExit() } finally { handle.closeStreams() }
         }),
-        ...[...this.terminalAllocations].map(allocation => allocation.catch((error: unknown) => {
+        ...this.terminalAllocationsInFlight().map(allocation => allocation.catch((error: unknown) => {
           if (error instanceof RemoteCleanupError) throw error
         })),
         ...[...this.terminals].map(handle => handle.terminate()),
@@ -272,8 +270,7 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
   }
 
   override spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
-    this.lifetime.signal.throwIfAborted()
-    spec.signal?.throwIfAborted()
+    this.assertSpawnAllowed(spec)
     const handle = new RemoteProcess(this.ctx.ssh, spec)
     this.live.add(handle)
     void handle.done.then(() => handle.waitForExit()).then(() => handle.streamsClosed)
@@ -281,13 +278,8 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
     return handle
   }
 
-  override async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
-    this.lifetime.signal.throwIfAborted()
-    const signal = spec.signal === undefined ? this.lifetime.signal : AbortSignal.any([spec.signal, this.lifetime.signal])
-    signal.throwIfAborted()
-    const allocation = this.createTerminal(spec, signal)
-    this.terminalAllocations.add(allocation)
-    try { return await allocation } finally { this.terminalAllocations.delete(allocation) }
+  override spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
+    return this.allocateTerminal(spec, (request, signal) => this.createTerminal(request, signal))
   }
 
   private async createTerminal(spec: SubprocessTerminalSpawnSpec, signal: AbortSignal): Promise<SubprocessTerminalHandle> {

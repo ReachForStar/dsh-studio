@@ -12,7 +12,7 @@
 - [x] `ui-paper-reader`：pdf 四文件（assets/render/runtime/text，8 块）登记债务
 - [x] `ui-paper-reader/src/http.ts` ↔ `ui-polish/src/background-service.ts`（1 块）登记债务
 - [x] 里程碑：`pnpm run duplication` 74 块，本路文件全部消失，无新增克隆
-- [ ] 回归排查：`pdf-viewer.client.spec.tsx:113` `toHaveLength(2)` 失败
+- [x] 回归排查：`pdf-viewer.client.spec.tsx:113` `toHaveLength(2)` 失败
   - [x] 定性：基线既有 flaky（stash 回退改动后 6 跑 2 败；恢复改动后 5 跑 2 败，频率一致），不是本轮重构引入（本包只加了 `jscpd:ignore` 注释）
   - [x] 根因：`ready()` 只等到 1 个 `role=img`；第 2 页的 `requested` 由 effect 在下一提交中置真，两次 `setReady` 落在不同提交
   - [x] 修法：只加强辅助 `ready()` 的等待条件（等到 `document.numPages` 个 img），断言原样不动

@@ -211,9 +211,9 @@ it('keeps V3 replay input plus bounded declared historical migration coverage', 
   const summary = assertSnapshotCorpusPolicy(inventory)
   expect(summary.baselineRoles).toBeGreaterThan(0)
   expect(summary).toMatchObject({
-    // The upstream V4 line the fork merges still owns recorded scenarios, so more roles are retained
-    // until a keyed re-record pass replaces them with V5 recordings.
-    retainedRoles: 35,
-    retainedScenarios: 11,
+    // Predominantly pinned coverage, plus scenarios whose replay script cannot run under the
+    // current writer (removed tools, missing pwsh or external CLIs); each keeps its V5 input.
+    retainedRoles: 39,
+    retainedScenarios: 12,
   })
 })

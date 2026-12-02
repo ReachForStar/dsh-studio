@@ -1446,3 +1446,9 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `src/render.ts` 不再豁免覆盖率：拆出 `chromeCandidates`/`launchArgs`/`startAssetServer`/`withTimeout` 等可测接缝，`tests/excalidraw-render.chrome.spec.ts` 用真实 Chrome 覆盖探测、桥接服务失败、超时、启动失败恢复与关闭路径；工具包 163 项、逐文件 100%。
 - 存量门禁清理：`verify-doc-graphs`（重生成 7 份图文档并同步中文侧）、`verify-package-paths`（修正两处失效路径）、`verify-subsystem-pages`（新增 `packages/privacy` 组 README 与豁免、补 `ctx.a2a`/`ctx.a2aHost`/`ctx.xingchen`/`ctx.sshSftp` 中文表格行）、`verify-export-jsdoc`（补 `writeText`/`writeBytes` 参数）、`verify-package-dependencies`（ui-polish 补 `client-ui-theme` devDependency）、`verify-cli-help`（本机 SOCKS 代理环境告警，去掉代理变量后通过）。
 - 仍红：`duplication`（88 处克隆，其中 87 处为存量，见[门禁红项清单](queries/fork-gate-debt.md)）；`verify-persistence-changes`（`JsonlHeaderLine` 在 `2026-10-03-session-format-v5` 与 `2026-11-20-side-session-origin` 处分叉，需会话格式所有者定夺，本次未改历史记录）。
+
+## [2026-12-02] query | CI 失败诊断与持久化历史分叉定位
+
+- CI：`c100b335` 的 `Node Addon System` 运行失败，原因是 `darwin-arm64` 作业在 15 分钟内未分配到任何步骤（`steps=0`，15:08 创建、15:23 取消），其余四个矩阵作业全部成功；改动不涉及 `native/`，属 macOS runner 调度，不是代码问题。
+- 持久化历史：`verify-persistence-changes` 报三处分叉——`JsonlHeaderLine`（初始 → `2026-10-03-session-format-v5` / `2026-11-20-side-session-origin`）、`SessionHeader`（`2026-09-16-session-format-v4` → v5 / side）、`event:agent/inbox/spliced`（`2026-11-19-cua-input-notices` → `2026-10-28-im-message-source` / `2026-11-23-retain-removed-fork-events`）。修法需改写已提交确认记录的链序或新增相邻确认记录，须格式所有者定夺。
+- 本机 SOCKS5 出口中断，3 个本地提交（`05c270ca87`、`2aafd43a6c`、`1d30418c0e`）暂未推送，网络恢复后需推送并重跑 CI。

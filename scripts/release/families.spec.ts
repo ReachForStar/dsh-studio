@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { officialClientBuildEnvironment, writeClientBuildRecord } from '../client-build-environment.ts'
 import { ON_DEMAND_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
-import { releaseFamily, type ReleaseMember } from './families.ts'
+import { releaseFamily, type ReleaseFamily, type ReleaseMember } from './families.ts'
 import { compareVersions, nextVendorVersion, planPerPackage, planShared, reachesPayload, sharedVersionRequest } from './bump.ts'
 
 /**
@@ -36,6 +36,22 @@ function buildFixture(environment: Record<string, string>): string {
   write(join(root, 'packages/client/example/lib/client.js'), 'module.exports = {}\n')
   writeClientBuildRecord(root, environment)
   return root
+}
+
+/**
+ * One dsh family whose root manifest and members disagree on the shared version.
+ * @returns the temporary root, the family, and its mixed-version members.
+ */
+function mixedVersionWorkspace(): { root: string; family: ReleaseFamily; members: ReleaseMember[] } {
+  const root = mkdtempSync(join(tmpdir(), 'dsh-release-version-'))
+  roots.push(root)
+  write(join(root, 'package.json'), '{"version":"0.0.1"}\n')
+  const family = releaseFamily('dsh')
+  const members = [
+    member('packages/core/published', '@deepseek-ai/dsh-published'),
+    { ...member('packages/a2a/a2a', '@reachforstar/dsh-a2a'), version: '0.0.2' },
+  ]
+  return { root, family, members }
 }
 
 afterEach(() => {
@@ -231,16 +247,9 @@ describe('release families', () => {
   })
 
   it('repairs a family left at mixed versions when the request is explicit', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-release-version-'))
-    roots.push(root)
-    write(join(root, 'package.json'), '{"version":"0.0.1"}\n')
-    const dsh = releaseFamily('dsh')
-    const members = [
-      member('packages/core/published', '@deepseek-ai/dsh-published'),
-      { ...member('packages/a2a/a2a', '@reachforstar/dsh-a2a'), version: '0.0.2' },
-    ]
+    const { root, family, members } = mixedVersionWorkspace()
 
-    const { planned, version } = planShared(dsh, root, members, '0.0.3')
+    const { planned, version } = planShared(family, root, members, '0.0.3')
 
     expect(version).toBe('0.0.3')
     expect(planned.map(entry => [entry.label, entry.from, entry.to])).toEqual([
@@ -251,16 +260,9 @@ describe('release families', () => {
   })
 
   it('still requires agreement for a relative request', () => {
-    const root = mkdtempSync(join(tmpdir(), 'dsh-release-version-'))
-    roots.push(root)
-    write(join(root, 'package.json'), '{"version":"0.0.1"}\n')
-    const dsh = releaseFamily('dsh')
-    const members = [
-      member('packages/core/published', '@deepseek-ai/dsh-published'),
-      { ...member('packages/a2a/a2a', '@reachforstar/dsh-a2a'), version: '0.0.2' },
-    ]
+    const { root, family, members } = mixedVersionWorkspace()
 
-    expect(() => planShared(dsh, root, members, 'patch')).toThrow(/must share one version/)
+    expect(() => planShared(family, root, members, 'patch')).toThrow(/must share one version/)
   })
 
   it('reads one version argument and rejects a flag that landed after the separator', () => {

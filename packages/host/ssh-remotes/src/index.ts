@@ -36,6 +36,9 @@ import type {
 
 export type * from './types.ts'
 
+// 两边各自鸭子类型声明 `connection` 的 fetch 注册面：两个包都不依赖 Host 的 client-connection 桥，
+// 声明必须各自独立。
+/* jscpd:ignore-start */
 interface SshConnectionFetch {
   readonly fetch: {
     register(route: {
@@ -50,6 +53,7 @@ interface SshConnectionFetch {
 function connectionOf(ctx: Context): SshConnectionFetch {
   return Reflect.get(ctx, 'connection') as SshConnectionFetch
 }
+/* jscpd:ignore-end */
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -79,6 +83,21 @@ function optionalString(record: Record<string, unknown>, key: string): string | 
     throw new Error(`ssh save: ${key} must be a string`)
   }
   return value
+}
+
+/**
+ * Resolve the SFTP transfer query: both parameters together, or the refusal the route answers.
+ * @param request - incoming transfer request below the authenticated API channel.
+ * @returns the transfer target, or the 400 response for a missing parameter.
+ */
+function transferTarget(request: Request): { readonly connectionId: string; readonly path: string } | Response {
+  const parameters = new URL(request.url).searchParams
+  const connectionId = parameters.get('connectionId')
+  const path = parameters.get('path')
+  if (connectionId === null || connectionId === '' || path === null || path === '') {
+    return new Response('missing connectionId or path', { status: 400 })
+  }
+  return { connectionId, path }
 }
 
 /**
@@ -525,12 +544,9 @@ export class SshGateway extends TypertRemoteService {
   }
 
   private async download(request: Request): Promise<Response> {
-    const url = new URL(request.url)
-    const connectionId = url.searchParams.get('connectionId')
-    const path = url.searchParams.get('path')
-    if (connectionId === null || connectionId === '' || path === null || path === '') {
-      return new Response('missing connectionId or path', { status: 400 })
-    }
+    const target = transferTarget(request)
+    if (target instanceof Response) return target
+    const path = target.path
     let file: Awaited<ReturnType<SshConnection['sftp']['openRead']>> | undefined
     let connection: SshConnection | undefined
     let settled = false
@@ -544,7 +560,7 @@ export class SshGateway extends TypertRemoteService {
       if (connection !== undefined) await this.releaseConnection(connection, 'SFTP download')
     }
     try {
-      connection = await this.connection(connectionId, request.signal)
+      connection = await this.connection(target.connectionId, request.signal)
       file = await connection.sftp.openRead(path)
       request.signal.throwIfAborted()
       const stream = Readable.toWeb(file.stream) as ReadableStream<Uint8Array>
@@ -565,17 +581,14 @@ export class SshGateway extends TypertRemoteService {
   }
 
   private async upload(request: Request): Promise<Response> {
-    const url = new URL(request.url)
-    const connectionId = url.searchParams.get('connectionId')
-    const path = url.searchParams.get('path')
-    if (connectionId === null || connectionId === '' || path === null || path === '') {
-      return new Response('missing connectionId or path', { status: 400 })
-    }
+    const target = transferTarget(request)
+    if (target instanceof Response) return target
+    const path = target.path
     if (request.body === null) return new Response('missing upload body', { status: 400 })
     let writable: Awaited<ReturnType<SshConnection['sftp']['openWrite']>> | undefined
     let connection: SshConnection | undefined
     try {
-      connection = await this.connection(connectionId, request.signal)
+      connection = await this.connection(target.connectionId, request.signal)
       writable = await connection.sftp.openWrite(path)
       const reader = request.body.getReader()
       while (true) {

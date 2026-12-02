@@ -24,7 +24,8 @@ export interface SnapshotCorpusGenerationSummary {
 const RETAINED_BASELINE_VERSION = 3
 // The fork's writer is V5 while the upstream line it merges still records V4 scenarios, so both
 // released generations count as retained history until a keyed re-record pass replaces them.
-const RETAINED_HISTORICAL_VERSIONS: ReadonlySet<number> = new Set([RETAINED_BASELINE_VERSION, 4])
+// Each writer bump leaves the previous generation as a retained historical role, so the adjacent edge stays exercised.
+const RETAINED_HISTORICAL_VERSIONS: ReadonlySet<number> = new Set([RETAINED_BASELINE_VERSION, 4, 5])
 // Includes native and PTC Office recordings that retain removed tools, plus the V4 scenarios the
 // upstream merge still carries.
 const MAX_RETAINED_ROLES = 40

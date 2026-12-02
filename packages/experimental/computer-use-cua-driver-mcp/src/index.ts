@@ -20,6 +20,9 @@ export const name = 'experimental-computer-use-cua-driver-mcp'
 /** The shared reservation and tool registry must exist before connection. */
 export const inject = ['computerUse', 'tools']
 
+// 两边各自鸭子类型声明 `connection` 的 fetch 注册面：两个包都不依赖 Host 的 client-connection 桥，
+// 声明必须各自独立。
+/* jscpd:ignore-start */
 /** Fetch route registry shape for the connection service. */
 interface ConnectionFetch {
   readonly fetch: {
@@ -35,6 +38,7 @@ interface ConnectionFetch {
 function connectionOf(ctx: Context): ConnectionFetch {
   return Reflect.get(ctx, 'connection') as ConnectionFetch
 }
+/* jscpd:ignore-end */
 
 /** Installed executable and MCP connection overrides. */
 export interface Config {

@@ -195,45 +195,18 @@ export class A2AClient {
       }),
       ...signal === undefined ? {} : { signal },
     })
-    if (!response.ok || response.body === null) {
-      throw new Error(`A2A SendStreamingMessage failed with HTTP ${response.status}: ${await response.text()}`)
-    }
-    // A refusal the server could answer before opening the stream arrives as a
-    // JSON-RPC body under HTTP 200; reading it as SSE would yield nothing.
-    if ((response.headers.get('content-type') ?? '').includes('application/json')) {
-      const body = await response.json() as { error?: { code: number; message: string } }
-      throw new Error(body.error === undefined
-        ? `A2A SendStreamingMessage answered JSON instead of a stream: ${JSON.stringify(body)}`
-        : `A2A SendStreamingMessage failed with code ${body.error.code}: ${body.error.message}`)
-    }
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
+    const body = await streamBody(response, 'SendStreamingMessage')
     let terminal = false
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) {
-        // 流在未收到终态帧时关闭 = 截断（服务端崩溃/提前关流），不能静默吞掉
-        if (!terminal) throw new Error('A2A SendStreamingMessage stream ended without a terminal frame')
-        return
+    for await (const data of ssePayloads(body)) {
+      const event = JSON.parse(data) as A2AStreamEvent & { error?: { code: number; message: string } }
+      if (event.error !== undefined) {
+        throw new Error(`A2A SendStreamingMessage failed with code ${event.error.code}: ${event.error.message}`)
       }
-      buffer += decoder.decode(value, { stream: true })
-      let end = buffer.indexOf('\n\n')
-      while (end >= 0) {
-        const frame = buffer.slice(0, end)
-        buffer = buffer.slice(end + 2)
-        const data = dataOf(frame)
-        if (data !== undefined) {
-          const event = JSON.parse(data) as A2AStreamEvent & { error?: { code: number; message: string } }
-          if (event.error !== undefined) {
-            throw new Error(`A2A SendStreamingMessage failed with code ${event.error.code}: ${event.error.message}`)
-          }
-          if ('statusUpdate' in event && isTerminal(event.statusUpdate.status.state)) terminal = true
-          yield event
-        }
-        end = buffer.indexOf('\n\n')
-      }
+      if ('statusUpdate' in event && isTerminal(event.statusUpdate.status.state)) terminal = true
+      yield event
     }
+    // 流在未收到终态帧时关闭 = 截断（服务端崩溃/提前关流），不能静默吞掉
+    if (!terminal) throw new Error('A2A SendStreamingMessage stream ended without a terminal frame')
   }
 
   /**
@@ -345,33 +318,8 @@ export class A2AClient {
       body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'SubscribeToTask', params: { id } }),
       ...signal === undefined ? {} : { signal },
     })
-    if (!response.ok || response.body === null) {
-      throw new Error(`A2A SubscribeToTask failed with HTTP ${response.status}: ${await response.text()}`)
-    }
-    // A refusal the server could answer before opening the stream (such as a
-    // task already terminal) arrives as a JSON-RPC body, not an SSE stream.
-    if ((response.headers.get('content-type') ?? '').includes('application/json')) {
-      const body = await response.json() as { error?: { code: number; message: string } }
-      throw new Error(body.error === undefined
-        ? `A2A SubscribeToTask answered JSON instead of a stream: ${JSON.stringify(body)}`
-        : `A2A SubscribeToTask failed with code ${body.error.code}: ${body.error.message}`)
-    }
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) return
-      buffer += decoder.decode(value, { stream: true })
-      let end = buffer.indexOf('\n\n')
-      while (end >= 0) {
-        const frame = buffer.slice(0, end)
-        buffer = buffer.slice(end + 2)
-        const data = dataOf(frame)
-        if (data !== undefined) yield JSON.parse(data) as A2AStreamEvent
-        end = buffer.indexOf('\n\n')
-      }
-    }
+    const body = await streamBody(response, 'SubscribeToTask')
+    for await (const data of ssePayloads(body)) yield JSON.parse(data) as A2AStreamEvent
   }
 }
 
@@ -402,4 +350,49 @@ function dataOf(frame: string): string | undefined {
 /** Combine a caller's cancellation with the call's own timeout. */
 function combine(signal: AbortSignal | undefined, timeout: AbortSignal): AbortSignal {
   return signal === undefined ? timeout : AbortSignal.any([signal, timeout])
+}
+
+/**
+ * Read the event-stream payloads of one streaming response in arrival order.
+ * @param body - the readable event-stream body.
+ * @yields the payload of each frame that carries one.
+ */
+async function* ssePayloads(body: NonNullable<Response['body']>): AsyncGenerator<string> {
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return
+    buffer += decoder.decode(value, { stream: true })
+    let end = buffer.indexOf('\n\n')
+    while (end >= 0) {
+      const frame = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      const data = dataOf(frame)
+      if (data !== undefined) yield data
+      end = buffer.indexOf('\n\n')
+    }
+  }
+}
+
+/**
+ * Read the event stream of one streaming method, refusing the failures a peer
+ * answers instead of a stream: an HTTP error, and a JSON-RPC refusal sent as a
+ * JSON body under HTTP 200, which read as SSE would yield nothing.
+ * @param response - the streaming method's fetch response.
+ * @param method - the JSON-RPC method named in the failure report.
+ * @returns the readable event-stream body.
+ */
+async function streamBody(response: Response, method: string): Promise<NonNullable<Response['body']>> {
+  if (!response.ok || response.body === null) {
+    throw new Error(`A2A ${method} failed with HTTP ${response.status}: ${await response.text()}`)
+  }
+  if ((response.headers.get('content-type') ?? '').includes('application/json')) {
+    const body = await response.json() as { error?: { code: number; message: string } }
+    throw new Error(body.error === undefined
+      ? `A2A ${method} answered JSON instead of a stream: ${JSON.stringify(body)}`
+      : `A2A ${method} failed with code ${body.error.code}: ${body.error.message}`)
+  }
+  return response.body
 }

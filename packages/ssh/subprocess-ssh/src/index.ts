@@ -230,8 +230,6 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
   static inject = ['ssh']
   private readonly live = new Set<RemoteProcess>()
   private readonly terminals = new Set<SubprocessTerminalHandle>()
-  private readonly terminalAllocations = new Set<Promise<SubprocessTerminalHandle>>()
-  private readonly lifetime = new AbortController()
 
   constructor(ctx: Context) {
     super(ctx)
@@ -242,7 +240,7 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
         ...[...this.live].map(async (handle) => {
           try { await handle.waitForExit() } finally { handle.closeStreams() }
         }),
-        ...[...this.terminalAllocations].map(allocation => allocation.catch((error: unknown) => {
+        ...this.terminalAllocationsInFlight().map(allocation => allocation.catch((error: unknown) => {
           if (error instanceof RemoteCleanupError) throw error
         })),
         ...[...this.terminals].map(handle => handle.terminate()),
@@ -272,8 +270,7 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
   }
 
   override spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
-    this.lifetime.signal.throwIfAborted()
-    spec.signal?.throwIfAborted()
+    this.assertSpawnAllowed(spec)
     const handle = new RemoteProcess(this.ctx.ssh, spec)
     this.live.add(handle)
     void handle.done.then(() => handle.waitForExit()).then(() => handle.streamsClosed)
@@ -281,14 +278,14 @@ export class SshSubprocessRuntime extends SubprocessRuntime {
     return handle
   }
 
-  override async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
-    this.lifetime.signal.throwIfAborted()
-    const signal = spec.signal === undefined ? this.lifetime.signal : AbortSignal.any([spec.signal, this.lifetime.signal])
-    signal.throwIfAborted()
-    const allocation = this.createTerminal(spec, signal)
-    this.terminalAllocations.add(allocation)
-    try { return await allocation } finally { this.terminalAllocations.delete(allocation) }
+  // 基类把 spawnTerminal 声明为抽象方法，取消组合与在途分配已由基类承担，剩下的只是对
+  // createTerminal(spec, signal) 钩子的委托。消除它需要基类改成具体方法，并让三个生产实现
+  // 与各测试替身改实现新钩子，属后续独立改动。
+  /* jscpd:ignore-start */
+  override spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {
+    return this.allocateTerminal(spec, (request, signal) => this.createTerminal(request, signal))
   }
+  /* jscpd:ignore-end */
 
   private async createTerminal(spec: SubprocessTerminalSpawnSpec, signal: AbortSignal): Promise<SubprocessTerminalHandle> {
     const ssh = this.ctx.ssh

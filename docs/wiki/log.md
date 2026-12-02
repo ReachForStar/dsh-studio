@@ -1465,8 +1465,17 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 文本/字节侧：fs-local 弃用私有 `decodeUtf8`/`decodeUtf8Stream`，改从 `@deepseek-ai/dsh-fs` 导入并统一用 `createUtf8StreamDecoder()`；`applyLiteralEdit` 只抽出逐字相同的 LF 归一 + 空搜索前置 `normalizeLiteralEdit`，匹配器保持两份（容错词表、`replaceAll` 语义与歧义文案均不同）。
 - 沙箱侧：新增 `packages/fs/fs/src/sandbox-fence.ts` 的 `fenceWritableTarget`，模式闸门与可写根循环归接缝、包含性比较仍由 `isPathUnder`（本地）/`isRemotePathUnder`（SFTP）各自提供；`fs-sftp` 的读流消费与写前检查收为 `readStreamBytes`/`preflightWrite`。
 - 门禁：`duplication` 80 块、四个包 12 文件 360 过 4 跳过、`build:artifacts`/`typecheck`/`lint` 全过。详见[排查页](queries/fs-duplication-and-seam-sharing.md)。
+
 ## [2026-12-02] refactor | 文档预览两包收敛 pdf 与正文渲染实现
 
 - 13 块克隆的处置：docx/pptx 编辑样板收进 `office/OfficeDraftBody.tsx`、image/video 预挂载状态收进 `media-preview.tsx`、`face.ts` 的 `save`/`saveBytes` 共用 `writeThrough`；`ui-paper-reader` 的 pdf 四文件与 `http.ts` 有界读取因客户端 bundle 纯性门禁（`dsh-client-bundle-purity` 拒绝跨插件值导入）与跨包依赖边，各持一份并登记债务。
 - 回归前提被推翻：`pdf-viewer.client.spec.tsx` 的页数断言在改动前的基线上就 flaky（回退改动 6 跑 2 败、恢复改动 5 跑 2 败），根因是 `ready()` 只等第一个画布而第 2 页的 `requested` 晚一次提交；修法是让辅助等待全部页画布，断言与生产代码不动。
 - 结果：`pnpm run duplication` 87 → 74 块（本路块全部消失、无新增）；两包 82 文件 / 925 用例、`build:artifacts`（8 门）、`typecheck`（5 门）、`lint`（零红项）通过；提交 `refactor(doc-preview)`。详见[收敛页](queries/doc-preview-duplication-convergence.md)。
+
+## [2026-12-02] refactor(backend): 收敛后端与传输面的重复实现
+
+- SSH/SFTP 两个子进程 provider 的取消组合、在途终端分配与 lifetime 归 `SubprocessRuntime` 基类；进程集合留在各 provider，因为 handle 具体类型与清理方式不同。修好两侧签名、`override` 与私有 `lifetime` 冲突，`host compiler` 归零。
+- 抽掉 5 块文件内重复：a2a 客户端的 SSE 分帧（`ssePayloads`）与 HTTP/JSON-RPC 拒绝分流（`streamBody`）、workspace-files 的写入门（`prepareWrite`）与 stat 复检（`statRegularFile`）、`release/families.spec.ts` 的混版本夹具。
+- 登记 2 块债务：`cua-driver-mcp` ↔ `ssh-remotes` 的 `ctx.connection` fetch 注册面（两包都不依赖 Host 连接桥，声明各自独立），以及两个 provider 的 `spawnTerminal` 委托形状（消除需把基类成员改成具体方法并改全部实现者，属后续独立改动）。
+- 门禁：`duplication` 87 → 69；`build:artifacts`/`typecheck`/`lint` 全过；`subagent-pi/tests/real-product.spec.ts` 的 `okhsl(295 50% 67%)` 失败在未改动 HEAD 上复现，属既有环境问题。
+- 详见[排查页](queries/jscpd-backend-duplication-clearance.md)、[SSH/SFTP 能力接缝](concepts/ssh-sftp-seam.md)与[门禁红项清单](queries/fork-gate-debt.md)。

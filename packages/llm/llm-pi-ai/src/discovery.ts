@@ -24,7 +24,7 @@
  */
 
 import { normalizeApiKey } from '@deepseek-ai/dsh-credentials'
-import { INVALID_CREDENTIAL_CODE, LlmError } from '@deepseek-ai/dsh-llm'
+import { INVALID_CREDENTIAL_CODE, LlmError, uniqueModelIds } from '@deepseek-ai/dsh-llm'
 import type { LlmDiscoveredModel, LlmModelDiscoveryOperation } from '@deepseek-ai/dsh-llm'
 import { attributionHeaders } from '@deepseek-ai/dsh-llm'
 import {
@@ -185,11 +185,12 @@ export function routeEndpointCatalog(request: RouteCatalogRequest): EndpointCata
  * Materialize one route's catalog from the listing its endpoint answered.
  *
  * Entries carry only what the listing disclosed, so the route's declared
- * default capacities and modalities answer for the rest, and a duplicated id
- * keeps its first entry: a listing quirk must not deny every model the endpoint
- * does serve. An endpoint that names no model at all is refused rather than
- * resolved to an empty catalog, which resolution would read as "serve the
- * installed catalog" and report as a route nobody configured.
+ * default capacities and modalities answer for the rest, and
+ * {@link uniqueModelIds} keeps the first entry per id: a listing quirk must not
+ * deny every model the endpoint does serve. An endpoint that names no model at
+ * all is refused rather than resolved to an empty catalog, which resolution
+ * would read as "serve the installed catalog" and report as a route nobody
+ * configured.
  * @param source - the route facts and protocol the reading used.
  * @param listing - the models the endpoint advertised, in endpoint order.
  * @returns the materialized catalog for that route.
@@ -199,18 +200,12 @@ export function catalogFromListing(
   source: EndpointCatalogSource,
   listing: readonly LlmDiscoveredModel[],
 ): RouteCatalog {
-  const seen = new Set<string>()
-  const models: PiAiModelProfile[] = []
-  for (const model of listing) {
-    if (model.id.length === 0 || seen.has(model.id)) continue
-    seen.add(model.id)
-    models.push({
-      id: model.id,
-      ...model.name === undefined ? {} : { name: model.name },
-      ...model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow },
-      ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
-    })
-  }
+  const models: PiAiModelProfile[] = uniqueModelIds(listing).map(model => ({
+    id: model.id,
+    ...model.name === undefined ? {} : { name: model.name },
+    ...model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow },
+    ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
+  }))
   if (models.length === 0) {
     throw new PiAiCatalogError(
       `llm-pi-ai: provider "${source.request.provider}" endpoint ${source.baseURL} named no models to serve`,

@@ -12,6 +12,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { CommandDefinitionId } from '@deepseek-ai/dsh-commands'
+import { registerDrainingCommand } from '@deepseek-ai/dsh-commands'
 import type { CommandInvocation, CommandResult } from '@deepseek-ai/dsh-commands'
 import { ManualCompactionError } from '@deepseek-ai/dsh-compaction'
 import type {} from '@deepseek-ai/dsh-compaction'
@@ -46,26 +47,14 @@ async function executeClear(ctx: Context, invocation: CommandInvocation): Promis
  * @param ctx - context carrying the command registry and the compaction seam.
  */
 export function apply(ctx: Context): void {
-  const active = new Set<Promise<CommandResult>>()
-  const handler = (invocation: CommandInvocation): Promise<CommandResult> => {
-    const operation = executeClear(ctx, invocation)
-    active.add(operation)
-    const retire = (): void => { active.delete(operation) }
-    // Both branches retire without rethrowing, so the derived observer promise
-    // cannot become an unhandled mirror of an expected handler rejection.
-    void operation.then(retire, retire)
-    return operation
-  }
-
-  ctx.effect(function* () {
-    // Yield drain before registration: composite teardown is LIFO, so no new
-    // invocation can enter while already-started handler promises quiesce.
-    yield async () => { await Promise.allSettled(active) }
-    yield ctx.commands.register({
+  registerDrainingCommand(
+    ctx,
+    {
       definitionId: brandString<CommandDefinitionId>('@reachforstar/dsh-xingchen/clear'),
       name: 'clear',
       description: '清理上下文（将历史压缩为摘要）',
-      handler,
-    })
-  }, 'xingchen-clear lifecycle')
+    },
+    invocation => executeClear(ctx, invocation),
+    'xingchen-clear lifecycle',
+  )
 }

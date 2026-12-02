@@ -15,8 +15,10 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
+  assertTaskText,
   settleRunResult,
   subprocessRunHandle,
+  toError,
   type SubagentResult,
   type SubagentRun,
   type SubagentStartRequest,
@@ -154,31 +156,13 @@ export interface CodexRunSpec {
   readonly onError?: (error: Error, stopReason: SubagentStopReason) => void
 }
 
-function thrown(value: unknown): Error {
-  /* v8 ignore next -- typed subprocess/wire failures reject with Error. */
-  return value instanceof Error ? value : new Error(String(value))
-}
-
 /**
  * Validate and preserve the one-shot task before crossing the process boundary.
  * @param prompt - task content accepted from the shared subagent service.
  * @returns the exact non-empty text block sequence.
  */
 export function textTask(prompt: readonly ContentBlock[]): string[] {
-  if (prompt.length === 0) {
-    throw new Error('subagent-codex: the one-shot task must contain only text blocks')
-  }
-  const texts: string[] = []
-  for (const block of prompt) {
-    if (block.type !== 'text') {
-      throw new Error('subagent-codex: the one-shot task must contain only text blocks')
-    }
-    texts.push(block.text)
-  }
-  if (texts.every(text => text.trim().length === 0)) {
-    throw new Error('subagent-codex: the one-shot task must not be empty')
-  }
-  return texts
+  return assertTaskText('subagent-codex', prompt)
 }
 
 /**
@@ -211,7 +195,7 @@ export async function disposeCodexChild(
       stage: 'teardown',
       category: 'unknown',
       outcome,
-    }, thrown(error))
+    }, toError(error))
   }
   await child.done.catch(() => {})
 }
@@ -244,7 +228,7 @@ export async function startCodexRun(
     throw new CodexRunFailure({
       stage: 'initialize',
       category: 'unknown',
-    }, thrown(error))
+    }, toError(error))
   }
 
   const wire = new CodexAppServerWire(
@@ -296,7 +280,7 @@ export async function startCodexRun(
         stage: 'process',
         category: 'unknown',
       }
-      throw new CodexRunFailure(processFailureFacts, thrown(error))
+      throw new CodexRunFailure(processFailureFacts, toError(error))
     },
   )
   // A normal post-result dispose also closes the process. Keep its expected
@@ -332,11 +316,11 @@ export async function startCodexRun(
       outcome: error instanceof CodexRunFailure
         ? error.facts.outcome
         : processFailureFacts?.outcome,
-    }, thrown(error))
+    }, toError(error))
     try {
       await disposeProcess()
     } catch (disposeError: unknown) {
-      const cleanupFailure = thrown(disposeError)
+      const cleanupFailure = toError(disposeError)
       throw new AggregateError(
         [failure, cleanupFailure],
         `${failure.message}; ${cleanupFailure.message}`,
@@ -414,7 +398,7 @@ export async function startCodexRun(
         recordFailureDiagnostic(facts)
         throw error instanceof CodexRunFailure
           ? error
-          : new CodexRunFailure(facts, thrown(error))
+          : new CodexRunFailure(facts, toError(error))
       }
     },
     collectOutput,

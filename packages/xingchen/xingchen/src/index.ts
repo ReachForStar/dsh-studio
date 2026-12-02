@@ -239,11 +239,14 @@ const xingchenTurnReasonSchema: ZodType<XingchenTurnReason> = zod.union([
   zod.object({ kind: zod.literal('interrupted') }).strict(),
 ])
 
-const xingchenStateSchema: ZodType<XingchenUnitState> = zod.object({
+/** Fields the projection reports as both its fold state and its wire view. */
+const xingchenStateFields = {
   lastRole: zod.union([zod.literal('qiming'), zod.literal('tianquan'), zod.literal('yaoguang'), zod.literal('tianliang')]).nullable(),
   dispatchCount: zod.number(),
   lastTurnReason: xingchenTurnReasonSchema.nullable(),
-}).strict()
+}
+
+const xingchenStateSchema: ZodType<XingchenUnitState> = zod.object(xingchenStateFields).strict()
 
 /**
  * Session projection: the latest dispatched role, the dispatch count, and
@@ -279,11 +282,7 @@ export const xingchenProjectionDefinition = {
     return state
   },
   wire: {
-    viewSchema: zod.object({
-      lastRole: zod.union([zod.literal('qiming'), zod.literal('tianquan'), zod.literal('yaoguang'), zod.literal('tianliang')]).nullable(),
-      dispatchCount: zod.number(),
-      lastTurnReason: xingchenTurnReasonSchema.nullable(),
-    }).strict(),
+    viewSchema: zod.object(xingchenStateFields).strict(),
     view: (state): XingchenProjection => state,
   },
 } satisfies ProjectionDefinition<'xingchen', XingchenUnitState>

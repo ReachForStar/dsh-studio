@@ -26,7 +26,7 @@ import { posix, win32 } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type {} from '@deepseek-ai/dsh-fs'
-import type { FsDirEntry, FsInfo, FsPathInfo, FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsDirEntry, FsInfo, FsPathInfo, FsTarget, FsWriteIntent } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
@@ -345,14 +345,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     signal: AbortSignal,
   ): Promise<WorkspaceFileStat> {
     const bytes = Buffer.byteLength(text, 'utf8')
-    const limit = this.config.maxFileBytes
-    if (bytes > limit) {
-      throw new RemoteError('workspace-file/too-large', `${bytes} bytes of "${path}" exceed the ${limit} byte cap`, { path, limit })
-    }
-    const { target } = await this.locateWritable(workspaceFileScope, path, signal)
-    const expected = guard.expectedVersion === undefined
-      ? undefined
-      : { kind: 'replaceIfVersion' as const, version: FsVersion(guard.expectedVersion) }
+    const { target, expected } = await this.prepareWrite(workspaceFileScope, path, bytes, guard, signal)
     let outcome
     try {
       outcome = await this.ctx.fs.writeText(target, text, expected, signal)
@@ -385,14 +378,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     signal: AbortSignal,
   ): Promise<WorkspaceFileStat> {
     const bytes = Buffer.from(data, 'base64')
-    const limit = this.config.maxFileBytes
-    if (bytes.byteLength > limit) {
-      throw new RemoteError('workspace-file/too-large', `${bytes.byteLength} bytes of "${path}" exceed the ${limit} byte cap`, { path, limit })
-    }
-    const { target } = await this.locateWritable(workspaceFileScope, path, signal)
-    const expected = guard.expectedVersion === undefined
-      ? undefined
-      : { kind: 'replaceIfVersion' as const, version: FsVersion(guard.expectedVersion) }
+    const { target, expected } = await this.prepareWrite(workspaceFileScope, path, bytes.byteLength, guard, signal)
     let outcome
     try {
       outcome = await this.ctx.fs.writeBytes(target, bytes, expected, signal)
@@ -683,13 +669,7 @@ export class WorkspaceFiles extends TypertRemoteService {
       throw new RemoteError('workspace-file/not-regular-file', `"${path}" is a ${entry.type}`, { path, kind: entry.type })
     }
     const target = await this.ctx.fs.resolve(path, { cwd: workspaceRoot, signal })
-    const info = await this.ctx.fs.stat(target, signal)
-    if (info === undefined) {
-      throw new RemoteError('workspace-file/not-found', `no entry at "${path}"`, { path })
-    }
-    if (info.type !== 'file') {
-      throw new RemoteError('workspace-file/not-regular-file', `"${path}" is a ${info.type}`, { path, kind: info.type })
-    }
+    const info = await this.statRegularFile(target, path, signal)
     return { target, info }
   }
 
@@ -707,6 +687,38 @@ export class WorkspaceFiles extends TypertRemoteService {
       throw new RemoteError('workspace-file/not-regular-file', `"${path}" is a ${entry.type}`, { path, kind: entry.type })
     }
     const { target } = await this.confine(root, workspaceRoot, path, signal)
+    await this.statRegularFile(target, path, signal)
+    return { target }
+  }
+
+  /**
+   * The gates both write methods share: the size cap, the confined target, and
+   * the caller's version guard.
+   */
+  private async prepareWrite(
+    workspaceFileScope: WorkspaceFileScope,
+    path: string,
+    bytes: number,
+    guard: WorkspaceFileWriteGuard,
+    signal: AbortSignal,
+  ): Promise<{ target: FsTarget; expected: FsWriteIntent | undefined }> {
+    const limit = this.config.maxFileBytes
+    if (bytes > limit) {
+      throw new RemoteError('workspace-file/too-large', `${bytes} bytes of "${path}" exceed the ${limit} byte cap`, { path, limit })
+    }
+    const { target } = await this.locateWritable(workspaceFileScope, path, signal)
+    const expected = guard.expectedVersion === undefined
+      ? undefined
+      : { kind: 'replaceIfVersion' as const, version: FsVersion(guard.expectedVersion) }
+    return { target, expected }
+  }
+
+  /**
+   * The stat that names a regular file's version and size. It re-checks the
+   * kind an earlier `lstat` saw: the file may have gone or changed kind in
+   * between.
+   */
+  private async statRegularFile(target: FsTarget, path: string, signal: AbortSignal): Promise<FsInfo> {
     const info = await this.ctx.fs.stat(target, signal)
     if (info === undefined) {
       throw new RemoteError('workspace-file/not-found', `no entry at "${path}"`, { path })
@@ -714,7 +726,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     if (info.type !== 'file') {
       throw new RemoteError('workspace-file/not-regular-file', `"${path}" is a ${info.type}`, { path, kind: info.type })
     }
-    return { target }
+    return info
   }
 
   private statOf(target: FsTarget, info: FsInfo): WorkspaceFileStat {

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { pathPartsOf } from '@deepseek-ai/dsh-util-workspace-path'
 import type { DocumentPreviewProps } from '../document/contract.ts'
-import { LoadingIndicator } from '../LoadingIndicator.tsx'
+import { mediaPreview } from '../media-preview.tsx'
 import { hostFileOf } from '../rpc.ts'
 import type {} from './locales.ts'
 import css from './VideoBody.module.css'
@@ -68,15 +68,10 @@ export function VideoBody({ content, resourceAddress, t }: VideoBodyProps): Reac
     }
   }, [data, mediaType])
 
-  if (data === undefined || mediaType === undefined) {
-    return <p className={css.status} role="alert">{t('unsupported')}</p>
-  }
-  if (source?.data !== data || source.mediaType !== mediaType) {
-    return <LoadingIndicator label={t('loading')} />
-  }
-  if (source.kind === 'failed') return <p className={css.status} role="alert">{t('failed')}</p>
+  const preview = mediaPreview({ data, mediaType, source, t, className: css.status })
+  if (preview.kind === 'notice') return preview.node
   const { name } = pathPartsOf(path)
-  return <LoadedVideo key={source.url} url={source.url} name={name} t={t} />
+  return <LoadedVideo key={preview.source.url} url={preview.source.url} name={name} t={t} />
 }
 
 /** The mounted player: its own controls, and a failure line when playback itself is refused. */

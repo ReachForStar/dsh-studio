@@ -18,6 +18,8 @@ export interface PdfSession {
 
 const WORKER_READY = 'dsh-paper-pdf-worker-ready'
 
+// Worker 与加载任务与 ui-sidebar-documentpreview 的同源实现必须各持一份：跨包源码共享被客户端 bundle 纯性门禁拒绝。
+/* jscpd:ignore-start */
 /**
  * Open complete PDF bytes with an explicitly owned Worker. Startup failure never
  * falls back to main-thread parsing, because a silent fallback would freeze the
@@ -120,3 +122,4 @@ export function openPdf(
   })
   return { document, dispose }
 }
+/* jscpd:ignore-end */

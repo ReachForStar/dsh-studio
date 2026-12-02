@@ -10,6 +10,8 @@ export type RenderPdfText = (page: PDFPageProxy, viewport: PageViewport) => {
   cancel(): void
 }
 
+// 文本层与 ui-sidebar-documentpreview 的同源实现必须各持一份：跨包源码共享被客户端 bundle 纯性门禁拒绝。
+/* jscpd:ignore-start */
 /**
  * Create a selectable overlay in a component-owned host.
  * @param host - absolute overlay matching the displayed canvas dimensions.
@@ -49,3 +51,4 @@ export function pdfTextRenderer(host: HTMLDivElement): RenderPdfText {
     }
   }
 }
+/* jscpd:ignore-end */

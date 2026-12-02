@@ -86,7 +86,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
         await expect(f.ctx.sessionPersistence.open(brandString<SessionId>('unrelated'), access)).rejects.toThrow()
       }
       expect(await readFile(path)).toEqual(damaged)
-      await expect(readFile(generationLogPath(f.root, undefined, brandString<SessionId>('unrelated'), 5, compression)))
+      await expect(readFile(generationLogPath(f.root, undefined, brandString<SessionId>('unrelated'), SESSION_FORMAT_VERSION, compression)))
         .rejects.toMatchObject({ code: 'ENOENT' })
     },
   )
@@ -107,7 +107,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
   it('reports malformed native catalog data without migration terminology', async () => {
     const f = await fixture()
     await f.write(f.parent, [{ type: 'subagent/catalog', seq: 0, time: 1,
-      data: { version: 0, childId: 'child', childCreatedAt: 2, mode: 'invalid' } }], false, 5)
+      data: { version: 0, childId: 'child', childCreatedAt: 2, mode: 'invalid' } }], false, SESSION_FORMAT_VERSION)
     const error = await f.read().catch((error: unknown) => error)
     expect(error).toBeInstanceOf(SessionPersistenceCorruptionError)
     expect((error as Error).message).not.toContain('migration requires')
@@ -115,7 +115,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
 
   it('keeps current revisions independent of unrelated historical logs and write ownership', async () => {
     const f = await fixture()
-    await f.write(f.parent, [], false, 5)
+    await f.write(f.parent, [], false, SESSION_FORMAT_VERSION)
     const first = (await f.ctx.sessionPersistence.stat(f.parent))!.revision
     await f.write('child', [f.descriptor], true)
     expect((await f.ctx.sessionPersistence.stat(f.parent))!.revision).toBe(first)
@@ -132,7 +132,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     await rm(path)
     const removed = (await f.ctx.sessionPersistence.stat(f.parent))!.revision
     expect(removed).not.toBe(first)
-    await f.write('child', [], true, 6)
+    await f.write('child', [], true, SESSION_FORMAT_VERSION + 1)
     expect((await f.ctx.sessionPersistence.stat(f.parent))!.revision).not.toBe(removed)
     expect((await f.ctx.sessionPersistence.list()).find(row => row.header.id === f.parent)?.revision).not.toBe(removed)
   })
@@ -142,7 +142,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     const warn = vi.spyOn(f.ctx.logger, 'warn')
     const catalog = { type: 'subagent/catalog', seq: 0, time: 1,
       data: { version: 0, childId: 'grandchild', childCreatedAt: 3, mode: 'one-shot' } }
-    const path = await f.write('child', [catalog, { ...catalog, seq: 1 }], true, 5)
+    const path = await f.write('child', [catalog, { ...catalog, seq: 1 }], true, SESSION_FORMAT_VERSION)
     expect(await f.read()).toMatchObject([{ type: 'subagent/catalog', data: { childId: 'child', mode: 'unknown' } }])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(path))
     await expect(f.ctx.sessionPersistence.open(brandString<SessionId>('child'), 'read')).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
@@ -165,7 +165,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     ]) } finally { await parent.close() }
     await expect(f.ctx.sessionPersistence.open(brandString<SessionId>('child'), access)).rejects.toBeInstanceOf(SessionPersistenceCorruptionError)
     expect(await readFile(childPath)).toEqual(original)
-    await expect(readFile(generationLogPath(f.root, undefined, brandString<SessionId>('child'), 5, compression))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(generationLogPath(f.root, undefined, brandString<SessionId>('child'), SESSION_FORMAT_VERSION, compression))).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('preserves opaque inherited catalogs through read preparation and write publication', async () => {
@@ -254,14 +254,16 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     try { expect((await child.read()).events).toEqual(events) } finally { await child.close() }
     expect(await Promise.all([readFile(parentPath), readFile(childPath)])).toEqual(original)
     expect((await readdir(dirname(parentPath))).filter(name => name !== 'session.lock').sort())
-      .toEqual(compression === 'none' ? ['session.v3.jsonl', 'session.v5.jsonl'] : ['session.v3.jsonl.zstd', 'session.v5.jsonl.zstd'])
+      .toEqual(compression === 'none'
+        ? ['session.v3.jsonl', `session.v${SESSION_FORMAT_VERSION}.jsonl`]
+        : ['session.v3.jsonl.zstd', `session.v${SESSION_FORMAT_VERSION}.jsonl.zstd`])
   })
 
   it.each([false, true])('omits an unsupported child generation (prepared=%s)', async (prepared) => {
     const f = await fixture()
     await f.write('child', [f.descriptor], true)
     if (prepared) expect(await f.read()).toHaveLength(1)
-    await f.write('child', [], true, 6)
+    await f.write('child', [], true, SESSION_FORMAT_VERSION + 1)
     expect(await f.read()).toEqual([])
     const writer = await f.ctx.sessionPersistence.open(f.parent, 'write')
     await writer.close()
@@ -270,7 +272,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
 
   it('opens the parent independently of an unrelated future generation', async () => {
     const f = await fixture()
-    await f.write('future-root', [], false, 6)
+    await f.write('future-root', [], false, SESSION_FORMAT_VERSION + 1)
     expect((await f.ctx.sessionPersistence.list()).map(row => row.header.id)).toEqual([f.parent])
     expect(await f.read()).toEqual([])
   })
@@ -294,7 +296,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     const f = await fixture()
     const catalog = { type: 'subagent/catalog', seq: 0, time: 2,
       data: { version: 0, childId: 'child', childCreatedAt: 2, mode: 'one-shot' } }
-    await f.write(f.parent, [catalog, { ...catalog, seq: 1 }], false, 5)
+    await f.write(f.parent, [catalog, { ...catalog, seq: 1 }], false, SESSION_FORMAT_VERSION)
     await expect(f.ctx.sessionPersistence.open(f.parent, access)).rejects.toThrow('duplicate catalog child')
   })
 
@@ -334,10 +336,10 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
 
   it('reads current children without recursive migration and preserves current parent fast reads', async () => {
     const f = await fixture()
-    await f.write('child', [f.descriptor], true, 5)
+    await f.write('child', [f.descriptor], true, SESSION_FORMAT_VERSION)
     expect(await f.read()).toHaveLength(1)
-    await f.write(f.parent, [], false, 5)
-    await f.write('child', [], true, 5)
+    await f.write(f.parent, [], false, SESSION_FORMAT_VERSION)
+    await f.write('child', [], true, SESSION_FORMAT_VERSION)
     expect(await f.read()).toEqual([])
   })
 
@@ -456,7 +458,7 @@ describe.each(['none', 'zstd'] as const)('historical catalog publication (%s)', 
     try { expect((await writer.read()).events).toMatchObject([{ type: 'subagent/catalog', data: { childId: 'child' } }]) } finally { await writer.close() }
     expect(warn).not.toHaveBeenCalled()
     expect(await readFile(childPath)).toEqual(source)
-    await expect(readFile(generationLogPath(f.root, undefined, brandString<SessionId>('child'), 5, compression))).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(readFile(generationLogPath(f.root, undefined, brandString<SessionId>('child'), SESSION_FORMAT_VERSION, compression))).rejects.toMatchObject({ code: 'ENOENT' })
     const child = await f.ctx.sessionPersistence.open(brandString<SessionId>('child'), 'write')
     await child.close()
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(grandchildPath))

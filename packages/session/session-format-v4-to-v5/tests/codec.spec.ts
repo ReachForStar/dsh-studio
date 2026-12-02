@@ -93,8 +93,9 @@ describe('V5 framing and restoration', () => {
     expect(() => restore([fact, { ...marker, data: null }])).toThrow('data must be an object')
     const reader = sessionFormatCatalog.createRestore({ type: 'session', ...header }, { recovery: 'strict', validation: 'current' })
     reader.decodeRow(fact)
-    reader.decodeRow({ ...marker, data: { ...data, throughSeq: 1 } })
-    expect(() => reader.finish()).toThrow('throughSeq')
+    // The V5→V6 identity stage admits V5 delivery coordinates per row, so malformed active
+    // coordinates are refused during decoding instead of at completion.
+    expect(() => { reader.decodeRow({ ...marker, data: { ...data, throughSeq: 1 } }) }).toThrow('throughSeq')
   })
 
   it('preserves inherited and local events and admits foreign active deliveries inside the seed only', () => {

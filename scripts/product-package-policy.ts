@@ -50,6 +50,15 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/remote/fs-sftp': { category: 'optional', reason: 'Remote filesystem provider reached only through an explicitly configured SFTP connection.' },
   'packages/remote/subprocess-sftp': { category: 'optional', reason: 'Remote process provider reached only through an explicitly configured SFTP connection.' },
   'packages/subagent/subagent-pi': { category: 'optional', reason: 'Pi subagent backend selected together with a configured model gateway.' },
+  // The shipped compositions mount every telemetry and official-API request-field row `disabled: true`:
+  // this build ships with telemetry switched off, so these packages stay explicit opt-ins.
+  'packages/telemetry/otel': { category: 'optional', reason: 'OTLP transport for the ordinary-event and Session-log channels, reached only from the disabled telemetry rows.' },
+  'packages/session/session-telemetry': { category: 'optional', reason: 'Session-event capture, projection and redaction seam whose only consumer is the disabled session-telemetry-otel row.' },
+  'packages/session/session-telemetry-otel': { category: 'optional', reason: 'Feedback-authorized Session-log exporter mounted disabled in the base composition.' },
+  'packages/host/product-telemetry-otel': { category: 'optional', reason: 'Desktop product-usage exporter mounted disabled in the Web composition.' },
+  'packages/llm/deepseek-llm-api-extensions': { category: 'optional', reason: 'Additive request fields for the official DeepSeek LLM API adapter, mounted disabled in the base and sdk-minimal compositions.' },
+  'packages/llm/plugin-package-inventory-deepseek': { category: 'optional', reason: 'Active plugin package inventory sent as a request field to the official DeepSeek LLM API, mounted disabled in the base and sdk-minimal compositions.' },
+  'packages/session/session-log-deepseek': { category: 'optional', reason: 'Incremental Session-log request extension for the official DeepSeek LLM API, mounted disabled in the base and sdk-minimal compositions.' },
   'packages/sdk/client': { category: 'sdk', reason: 'Published TypeScript embedding client runs in the consumer process.' },
   'packages/typert/generator': { category: 'build', reason: 'Build-time generation of type metadata.' },
   'packages/test-support/agent-loop-testkit': { category: 'test', reason: 'Published agent-loop test harness.' },

@@ -1506,3 +1506,9 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `api/gateway`、`client/connection`、`typert/registry` 补 `engines.node`（与根及 `apps/cli` 同范围）；`sideEffects` 不改：三者都发布顶层 `__ModuleLoader__.load(...)` 的浏览器 bundle，声明无副作用会被摇掉。
 - 门禁：`publint` exit 0（余 3 条 `sideEffects` suggestion 与 2 条 `agent-preset` 的嵌套模板 `exports` warning）；`constraints` 仅剩 2 条既有红项（HEAD 复跑同集合，无新增）；`verify-package-dependencies`、`build:artifacts`、`typecheck`、`lint` 全过，`duplication` 0 块。
 - 详见[发布面清偿](queries/publint-publication-surface-clearance.md)与[门禁红项清单](queries/fork-gate-debt.md)。
+## [2026-12-02] chore | 清偿遥测类包运行面登记、包元数据与 rescope 残留
+
+- 出厂去遥测（上一批 `chore/privacy` 把 base／sdk-minimal／web-app 三个组合的遥测行标 `disabled: true`）之后有四门转红：`verify-product-use`（7 个遥测／官方 API 扩展包无默认运行面挂载）、`constraints`（`no-telemetry` 的 `repository` 指向 fork 仓库、`session-persistence-sqlite` 的 `files`）、`verify-locale-metadata`（`no-telemetry` 无 `locale/`）、`rescope-vendor:check`（3 处 pre-rescope 名残留）。
+- 修法：前 7 个包在 `PRODUCT_PACKAGE_POLICY` 登记 `optional` 维护角色（不迁 `experimental/`，理由写组合里的实际 disabled 行）；`no-telemetry` 改仓库归属并补 8 语言 locale + `./locale/*.json` 导出；`session-persistence-sqlite` 的 `files` 与 `packageFileExtras` 推导对齐；两处 upgrade-guide 的裸 `cordis` 判定为 agent preset id，登记 `GENERIC_SKIPS` 而非改名。
+- 验证：四门 + `typecheck` 5 门 + `lint` + `duplication`（0 块）+ `no-telemetry`／`session-persistence-sqlite` 定向 321 项全过；sqlite 用例需先 `pnpm run build:native-system`。
+- 详见[门禁红项清单](queries/fork-gate-debt.md)、[三门禁清偿口径](queries/client-copy-and-locale-metadata.md)。

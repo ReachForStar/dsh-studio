@@ -3,7 +3,7 @@ title: fork 自研包的门禁红项清单
 type: query
 tags: [gates, doc-sync, lint, coverage, constraints, fork, 待办]
 created: 2026-09-18
-updated: 2026-11-24
+updated: 2026-12-02
 sources: []
 status: active
 ---
@@ -400,6 +400,24 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 | `dispatch()` 不带 signal 的两条路径（桥 / 对端） | 直接调用 `ctx.xingchen.dispatch(role, task, agent)`，桥路径还断言请求里没有 `signal` 字段 |
 
 顺带删掉两处死代码：`settleSeat` 在 `completed` 时必然给出文本，`outcome.text ?? ''` 的兜底不可达（改为返回类型上把 `text` 定为必有）；超时计时器的 `if (timer !== undefined)` 恒为真（改为先建 promise 再直接 `clearTimeout`）。
+
+## 2026-12-02 出厂去遥测后的四门清偿
+
+上一批 `chore/privacy` 把三个默认组合的遥测行全部标 `disabled: true` 后，四门因元数据与登记过期转红。本轮只改登记与文档，不动门禁判定，也不把包迁进 `experimental/`（那会牵动目录、tsconfig、打包与文档一整片）。
+
+| 门禁 | 报错 | 修法 |
+| --- | --- | --- |
+| `verify-product-use` | 7 个遥测／官方 API 扩展包无默认运行面挂载：`telemetry/otel`、`session/session-telemetry`、`session/session-telemetry-otel`、`host/product-telemetry-otel`、`llm/deepseek-llm-api-extensions`、`llm/plugin-package-inventory-deepseek`、`session/session-log-deepseek` | 在 `scripts/product-package-policy.ts` 的 `PRODUCT_PACKAGE_POLICY` 登记 `optional` 角色，理由写实际挂载状态：base（`otel`、`session-telemetry-otel` 与三条官方 API 请求字段行）、sdk-minimal（同上三条）、web-app（`desktop-product-telemetry`）的对应行都带 `disabled: true`；`session-telemetry` 的唯一消费者就是那个 disabled 的 `session-telemetry-otel` |
+| `constraints` | `packages/privacy/no-telemetry` 的 `repository` 指向 fork 仓库；`packages/session/session-persistence-sqlite` 的 `files` 与 `packageFileExtras` 推导出的列表不符 | 前者改为 `git+https://github.com/deepseek-ai/deepseek-harness.git` 加自身 `directory`（与其余 437 个包的写法一致）；后者按 `expectedDshPackageFiles` 补 `lib/worker.cjs` 与 `resources/sql/**/*.sql` |
+| `verify-locale-metadata` | `packages/privacy/no-telemetry/locale` 目录不存在 | 按[三门禁清偿](client-copy-and-locale-metadata.md)记录的口径补 8 语言的 `meta.title`／`meta.description`，manifest 同时补 `./locale/*.json` 导出与 `files` 里的 `locale/*.json`（插件详情靠这个子路径解析语言文件） |
+| `rescope-vendor:check` | 3 处 pre-rescope 名残留 | wiki 页 `upstream-merge-2026-11-08.md` 里指代依赖包的 schemastery 改为定点名；两份 `apply-patch-default-on` 升级指南（`.md`／`.zh.md`）的裸 cordis 是 **agent preset id**（`packages/bundle/web-app/presets/cordis.patch.yml` 的 `config.id: cordis`），因此登记进 `GENERIC_SKIPS` 而非改名 |
+
+两条要记住的判断：
+
+- **`files` 里登记匹配不到的模式不报错**：本 fork 的 `session-persistence-sqlite` 已经没有 `resources/sql/` 与 `lib/worker.cjs`（那两处是上游把 SQL 资源化之后的形态），但 `packageFileExtras` 按包名给出上游口径的发布模式，门禁要求 `files` 与之一致。要对齐真实产物得改 `packageFileExtras` 或恢复产物，属独立改动。
+- **cordis 在升级指南里不一定是包名**：写成定点名会让文档变成假命题（把 preset id 说成 `@deepseek-ai/cordis` preset）。判定方法是去 `packages/bundle/*/presets/` 找同名 `*.patch.yml` 的 `config.id`；属于产品数据的登记 `GENERIC_SKIPS`，与 v0.2.2-alpha.2、v0.2.2-rc.1、v0.2.0-rc.2、v0.2.1-alpha.1 同族指南的做法一致。
+
+验证：四门通过；`typecheck` 5 门、`lint`、`duplication`（0 块）与 `no-telemetry`／`session-persistence-sqlite` 定向 27 文件 321 项全过。**sqlite 用例要先 `pnpm run build:native-system`**：它经 `@deepseek-ai/node-addon-system` 的宿主预构建加载 `flock`，未构建时报 `MODULE_NOT_FOUND`（`pnpm run test` 的前置步骤与此同源）。
 
 ## 复发预防（2026-11-24 补充）
 

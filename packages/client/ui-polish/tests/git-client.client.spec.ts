@@ -7,37 +7,30 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** JSON response double. */
+/** JSON response carrying `body` at `status`. */
 function jsonResponse(status: number, body: unknown): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  } as unknown as Response
+  return new Response(JSON.stringify(body), { status })
 }
 
-/** JSON response whose body cannot be parsed. */
+/** Response whose body is not JSON. */
 function brokenResponse(status: number): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => { throw new SyntaxError('not json') },
-  } as unknown as Response
+  return new Response('not json', { status })
 }
 
-/** Streaming response double over pre-chunked NDJSON text. */
+/** Streaming response over pre-chunked NDJSON text. */
 function streamResponse(chunks: readonly string[]): Response {
   const encoder = new TextEncoder()
-  return {
-    ok: true,
-    status: 200,
-    body: new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
-        controller.close()
-      },
-    }),
-  } as unknown as Response
+  return new Response(new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+      controller.close()
+    },
+  }))
+}
+
+/** Response without a stream body that still parses a JSON error: the refusal path of a non-stream request. */
+function bodilessResponse(): Response {
+  return Object.assign(new Response(null), { json: async () => ({ error: 'no body' }) })
 }
 
 /** Capture the request a stubbed fetch received. */
@@ -133,7 +126,7 @@ describe('gitGenerate', () => {
     await expect(gitGenerate('/ws', 'tok', () => {})).rejects.toThrow('no model')
     stubFetch(jsonResponse(500, {}))
     await expect(gitGenerate('/ws', 'tok', () => {})).rejects.toThrow('git panel: HTTP 500')
-    stubFetch({ ok: true, status: 200, body: null, json: async () => ({ error: 'no body' }) } as unknown as Response)
+    stubFetch(bodilessResponse())
     await expect(gitGenerate('/ws', 'tok', () => {})).rejects.toThrow('no body')
     stubFetch(brokenResponse(500))
     await expect(gitGenerate('/ws', 'tok', () => {})).rejects.toThrow('git panel: HTTP 500')
@@ -182,7 +175,9 @@ describe('gitApi', () => {
   it.each(CASES)('$name requests $url', async ({ run, url, method, body }) => {
     const fetchMock = stubFetch(jsonResponse(200, { ok: true }))
     await run()
-    const [target, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit | undefined]
+    const call = fetchMock.mock.calls[0]
+    if (call === undefined) throw new Error('expected one fetch call')
+    const [target, init] = call
     expect(target).toBe(url)
     if (method === 'GET') {
       expect(init).toBeUndefined()

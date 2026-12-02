@@ -164,6 +164,12 @@ function artifactOf(frame: unknown): unknown {
   return (frame as { artifactUpdate?: { artifact?: unknown } }).artifactUpdate?.artifact
 }
 
+/** 解析一帧 SSE 负载；线上的 JSON 是不受信输入，按 unknown 交出。 */
+function framePayload(frame: string): unknown {
+  const payload: unknown = JSON.parse(frame.replace('data: ', ''))
+  return payload
+}
+
 /** 逐帧读取的 SSE 连接：先拿到某一帧，再决定是否放行后台执行。 */
 async function openStream(url: string, body: unknown): Promise<{ next(): Promise<unknown> }> {
   const response = await fetch(url, {
@@ -176,13 +182,13 @@ async function openStream(url: string, body: unknown): Promise<{ next(): Promise
   const decoder = new TextDecoder()
   let buffer = ''
   return {
-    async next() {
+    async next(): Promise<unknown> {
       while (true) {
         const end = buffer.indexOf(SEPARATOR)
         if (end >= 0) {
           const frame = buffer.slice(0, end)
           buffer = buffer.slice(end + SEPARATOR.length)
-          if (frame.length > 0) return JSON.parse(frame.replace('data: ', '')) as unknown
+          if (frame.length > 0) return framePayload(frame)
           continue
         }
         const { done, value } = await reader.read()
@@ -208,7 +214,7 @@ async function stream(url: string, body: unknown): Promise<unknown[]> {
     body: JSON.stringify(body),
   })
   const text = await response.text()
-  return text.split('\n\n').filter(frame => frame.length > 0).map(frame => JSON.parse(frame.replace('data: ', '')) as unknown)
+  return text.split('\n\n').filter(frame => frame.length > 0).map(framePayload)
 }
 
 /** 立即回一条答案的执行器。 */

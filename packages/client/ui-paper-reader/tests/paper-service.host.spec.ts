@@ -41,16 +41,16 @@ function responseDouble(): ResponseDouble {
 
 /** Request double: one body chunk then end, or a stream that only faults. */
 function requestDouble(method: string, path: string, body?: Buffer, mode: 'ok' | 'fault' = 'ok') {
-  let onError: ((error: Error) => void) | undefined
+  let onError: ((payload?: Buffer | Error) => void) | undefined
   return {
     url: path,
     method,
-    on(event: 'data' | 'end' | 'error', fn: (chunk?: Buffer) => void) {
+    on(event: 'data' | 'end' | 'error', fn: (chunk?: Buffer | Error) => void) {
       if (mode === 'ok') {
         if (event === 'data' && body !== undefined) fn(body)
         if (event === 'end') fn()
       }
-      if (event === 'error') onError = fn as unknown as (error: Error) => void
+      if (event === 'error') onError = fn
       return this
     },
     destroy() {},

@@ -61,13 +61,12 @@ export function assertV6RowAdmission(row: unknown, knownEventTypes?: ReadonlySet
   if (isSessionFormatJsonObject(row)) {
     if (row['type'] === 'developer/message' && row['ignorable'] === true
       && knownEventTypes?.has('developer/message') !== true) return
-    assertV6DeveloperData(row as unknown as SessionFormatEvent)
+    assertV6DeveloperData(row)
   }
   assertV6SourceRowAdmission(row)
   assertV6RetiredSyntax(row)
   assertV6SystemMessageFields(row)
   if (!isSessionFormatJsonObject(row) || row['type'] !== 'tool/result') return
-  const event = row as unknown as SessionFormatEvent
-  assertV6ToolResultMessage(event)
-  assertV6ForkResult(event)
+  assertV6ToolResultMessage(row)
+  assertV6ForkResult(row)
 }

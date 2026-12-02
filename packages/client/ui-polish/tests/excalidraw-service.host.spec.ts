@@ -210,7 +210,7 @@ describe('excalidraw host service', () => {
       const double = responseDouble()
       const scene = { elements: [], appState: {} }
       await handleExcalidrawRequest(resolverFor(workspace), requestDouble('/scene/write', 'POST', { cwd: workspace, scene: JSON.stringify(scene) }) as never, double.res as never)
-      const onDisk = JSON.parse(await readFile(join(workspace, SCENE_RELATIVE), 'utf8')) as unknown
+      const onDisk: unknown = JSON.parse(await readFile(join(workspace, SCENE_RELATIVE), 'utf8'))
       expect(onDisk).toEqual(scene)
     } finally {
       await rm(workspace, { recursive: true, force: true })

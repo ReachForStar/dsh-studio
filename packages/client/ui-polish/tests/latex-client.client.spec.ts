@@ -7,37 +7,30 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** JSON response double. */
+/** JSON response carrying `body` at `status`. */
 function jsonResponse(status: number, body: unknown): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-  } as unknown as Response
+  return new Response(JSON.stringify(body), { status })
 }
 
-/** JSON response whose body cannot be parsed. */
+/** Response whose body is not JSON. */
 function brokenResponse(status: number): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => { throw new SyntaxError('not json') },
-  } as unknown as Response
+  return new Response('not json', { status })
 }
 
-/** Streaming response double over pre-chunked NDJSON text. */
+/** Streaming response over pre-chunked NDJSON text. */
 function streamResponse(chunks: readonly string[]): Response {
   const encoder = new TextEncoder()
-  return {
-    ok: true,
-    status: 200,
-    body: new ReadableStream<Uint8Array>({
-      start(controller) {
-        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
-        controller.close()
-      },
-    }),
-  } as unknown as Response
+  return new Response(new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+      controller.close()
+    },
+  }))
+}
+
+/** Response without a stream body that still parses a JSON error: the refusal path of a non-stream request. */
+function bodilessResponse(): Response {
+  return Object.assign(new Response(null), { json: async () => ({ error: 'no body' }) })
 }
 
 /** Capture the request a stubbed fetch received. */
@@ -141,7 +134,7 @@ describe('aiStream', () => {
     await expect(aiStream(...ARGS, () => {})).rejects.toThrow('latex panel: HTTP 500')
     stubFetch(brokenResponse(500))
     await expect(aiStream(...ARGS, () => {})).rejects.toThrow('latex panel: HTTP 500')
-    stubFetch({ ok: true, status: 200, body: null, json: async () => ({ error: 'no body' }) } as unknown as Response)
+    stubFetch(bodilessResponse())
     await expect(aiStream(...ARGS, () => {})).rejects.toThrow('no body')
   })
 })
@@ -163,7 +156,10 @@ describe('latexApi', () => {
   it.each(CASES)('$name posts to $url', async ({ run, url, body }) => {
     const fetchMock = stubFetch(jsonResponse(200, { ok: true }))
     await run()
-    const [target, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const call = fetchMock.mock.calls[0]
+    if (call === undefined) throw new Error('expected one fetch call')
+    const [target, init] = call
+    if (init === undefined) throw new Error('expected a request init')
     expect(target).toBe(url)
     expect(init.method).toBe('POST')
     const sent = init.body

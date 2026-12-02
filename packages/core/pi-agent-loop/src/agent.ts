@@ -44,7 +44,8 @@ export interface PiAgentSessionLike {
   subscribe(listener: (event: unknown) => void): () => void
   /** Pi's extension runner, when present, for late-registering custom tools. */
   extensionRunner?: {
-    registerTool(tool: unknown): void
+    /** Custom-tool registration; the pinned Pi SDK exposes none, so it is optional. */
+    registerTool?: (tool: unknown) => void
     getAllRegisteredTools(): Array<{ definition: unknown }>
     createContext(): unknown
   }
@@ -213,6 +214,10 @@ export class PiLoopAgent implements Agent {
   registerDshTools(tools: unknown): void {
     const runner = this.piSession.extensionRunner
     if (runner === undefined) return
+    if (runner.registerTool === undefined) {
+      this.ctx.logger.warn('pi agent: this Pi SDK registers no custom tools; dsh tools stay unavailable to Pi turns')
+      return
+    }
     const runtime = tools as { schemas(): Array<{ name: string }>; get(name: string): unknown }
     for (const schema of runtime.schemas()) {
       const tool = runtime.get(schema.name)

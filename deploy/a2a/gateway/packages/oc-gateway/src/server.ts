@@ -43,6 +43,14 @@ class OcRegistry {
   releaseSession(workspace: string, contextId: string): void {
     this.servers.get(workspace)?.releaseSession(contextId);
   }
+  /** 当前持有 server 进程的 workspace 列表（取快照，遍历期间可安全删除） */
+  workspaces(): string[] {
+    return [...this.servers.keys()];
+  }
+  /** 某 workspace 的长活 server；未启动过时为 undefined */
+  server(workspace: string): OcServer | undefined {
+    return this.servers.get(workspace);
+  }
   private sweep(): void {
     const now = Date.now();
     for (const [ws, s] of this.servers) {
@@ -117,9 +125,8 @@ export async function startOcGateway(cfg: BridgeConfig, bus: Bus): Promise<OcGat
     },
     onCancel({ contextId }) {
       // 取消 = 远端 abort + 切断本地在途 POST（否则 POST /session/{id}/message 一直挂着，消费停摆）
-      for (const ws of registryWorkspaces(registry)) {
-        const s = (registry as unknown as { servers: Map<string, import("./opencode.js").OcServer> }).servers.get(ws);
-        void s?.sessions.get(contextId)?.interrupt().finally(() => registry.releaseSession(ws, contextId));
+      for (const ws of registry.workspaces()) {
+        void registry.server(ws)?.sessions.get(contextId)?.interrupt().finally(() => registry.releaseSession(ws, contextId));
       }
     },
   };
@@ -191,9 +198,4 @@ export async function startOcGateway(cfg: BridgeConfig, bus: Bus): Promise<OcGat
       await server.close();
     },
   };
-}
-
-// 仅用于 onCancel：registry 内部 Map 不暴露
-function registryWorkspaces(registry: OcRegistry): string[] {
-  return [...(registry as unknown as { servers: Map<string, unknown> }).servers.keys()];
 }

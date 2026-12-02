@@ -19,9 +19,9 @@ export function liftToolResult(event: SessionFormatEvent): SessionFormatEvent {
 
 /**
  * Validate the native V5 first-class tool-role message of one tool/result row.
- * @param event - canonical V5 event.
+ * @param event - canonical V5 event, or the physical row read before source-event range decoding.
  * @throws {SessionFormatError} when the row is not an exact first-class tool result.
  */
-export function assertV5ToolResultMessage(event: SessionFormatEvent): void {
+export function assertV5ToolResultMessage(event: Record<string, unknown>): void {
   assertReleasedToolResultMessage(event, releasedV5Generation)
 }

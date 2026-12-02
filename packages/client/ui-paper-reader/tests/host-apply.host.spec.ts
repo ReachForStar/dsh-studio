@@ -114,7 +114,7 @@ it('adds the translation route once an llm service is composed', async () => {
     },
   }, response)
   expect(status).toBe(200)
-  expect(chunks.map(line => JSON.parse(line) as unknown)).toEqual([
+  expect(chunks.map((line): unknown => JSON.parse(line))).toEqual([
     { type: 'delta', text: '译' },
     { type: 'finish' },
   ])

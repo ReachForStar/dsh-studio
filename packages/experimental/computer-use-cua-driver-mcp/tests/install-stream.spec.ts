@@ -15,7 +15,7 @@ interface FakeChild extends EventEmitter {
 
 const spawns = vi.hoisted(() => ({
   calls: [] as unknown[][],
-  next: undefined as unknown,
+  next: undefined as FakeChild | undefined,
   failNext: false,
   failWith: undefined as string | undefined,
 }))

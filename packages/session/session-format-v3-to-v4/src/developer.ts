@@ -1,7 +1,7 @@
 /** Native developer-message and deferred-tool-schema validation. */
 
 import { SessionFormatError, isSessionFormatJsonObject, sessionFormatCount } from '@deepseek-ai/dsh-session-format'
-import type { SessionFormatEvent, SessionFormatJsonObject, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
+import type { SessionFormatEvent, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
 import { releasedV4Generation } from './generation.ts'
 import type { ReleasedGeneration } from './generation.ts'
 
@@ -16,11 +16,11 @@ function assertToolChange(block: unknown, developer: boolean, format: string): v
   }
 }
 
-function assertContent(value: SessionFormatJsonValue | undefined, format: string, developer = false): void {
+function assertContent(value: unknown, format: string, developer = false): void {
   if (Array.isArray(value)) value.forEach((block) => { assertToolChange(block, developer, format) })
 }
 
-function assertDeveloperMessage(message: SessionFormatJsonObject, format: string): void {
+function assertDeveloperMessage(message: Record<string, unknown>, format: string): void {
   assertContent(message['content'], format, true)
   const source = message['source']
   if (typeof message['id'] !== 'string' || message['id'].length === 0
@@ -31,7 +31,7 @@ function assertDeveloperMessage(message: SessionFormatJsonObject, format: string
 }
 
 /** Ordinary-message corruption belongs to the decoder; recognized target-only values are refused here. */
-function assertOrdinaryMessage(value: SessionFormatJsonValue | undefined, format: string): void {
+function assertOrdinaryMessage(value: unknown, format: string): void {
   if (!isSessionFormatJsonObject(value)) return
   if (value['role'] === 'developer') {
     throw new SessionFormatError(`${format} developer/message and developer role must occur together`)
@@ -43,10 +43,10 @@ function assertOrdinaryMessage(value: SessionFormatJsonValue | undefined, format
  * Validate native developer messages, tool-change blocks, and deferred tool schemas.
  * Additional developer JSON fields are preserved. Malformed legacy message
  * slots remain available to recoverable decoding.
- * @param event - logical event or physical row before source-event range decoding.
+ * @param event - logical event, or the physical row read before source-event range decoding.
  * @param generation - generation whose diagnostics label and admission rules apply.
  */
-export function assertReleasedDeveloperData(event: SessionFormatEvent, generation: ReleasedGeneration): void {
+export function assertReleasedDeveloperData(event: Record<string, unknown>, generation: ReleasedGeneration): void {
   const format = `format v${generation.targetVersion}`
   const data = event.data
   if (!isSessionFormatJsonObject(data)) {

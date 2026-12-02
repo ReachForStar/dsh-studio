@@ -60,16 +60,16 @@ function requestDouble(
   body?: string,
   mode: 'ok' | 'fault' | 'never' = 'ok',
 ) {
-  let onError: ((error: Error) => void) | undefined
+  let onError: ((payload?: Buffer | Error) => void) | undefined
   return {
     url: path,
     method,
-    on(event: 'data' | 'end' | 'error', listener: (chunk?: Buffer) => void) {
+    on(event: 'data' | 'end' | 'error', listener: (chunk?: Buffer | Error) => void) {
       if (mode === 'ok') {
         if (event === 'data' && body !== undefined) listener(Buffer.from(body))
         if (event === 'end') listener()
       }
-      if (event === 'error') onError = listener as unknown as (error: Error) => void
+      if (event === 'error') onError = listener
       return this
     },
     destroy() {},
@@ -84,7 +84,7 @@ function errorOf(text: string): string {
 
 /** Decode every NDJSON line of one response. */
 function events(text: string): unknown[] {
-  return text.split('\n').filter(line => line !== '').map(line => JSON.parse(line) as unknown)
+  return text.split('\n').filter(line => line !== '').map((line): unknown => JSON.parse(line))
 }
 
 /** Invoke the handler with one stub translator and return its response double. */

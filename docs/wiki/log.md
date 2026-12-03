@@ -1541,3 +1541,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 语料库门禁 `retainedRoles` 39 → 33（6 个场景从保留代际转为当前代），`scripts/session-snapshot-corpus.corpus.ts` 同步。
 - 验证：全量 `test:snapshot` 317 通过 / 4 失败 / 2 跳过，失败集合恰为需密钥的 `image-compaction`、`compaction-output-reserve`、`compaction-summary-headroom`、`model-switch-compaction`；`typecheck` 5 门、`lint`、`test:docs` 21 门、`doc-sync` 42/43（`verify-cli-help` 仅在本机 SOCKS 代理环境下红，去掉代理后通过）、`duplication` 0 块。
 - 详见[会话快照基线债务清偿](queries/snapshot-baseline-debt-repair.md)与[规格页](specs/snapshot-baseline-debt-repair.md)。
+
+## [2026-12-03] fix | 四个压缩场景阈值漂移清偿（test:snapshot 归零）
+
+- 根因：工具集与系统提示变大后，四个压缩场景的合成 `contextWindow` 未随之调整，压缩后上下文仍高于阈值，触发额外摘要调用（`script exhausted`）或两次尝试后抛出。`compaction-output-reserve` 与 `compaction-summary-headroom` 的 8792→11000、`model-switch-compaction` 的 v4-pro 8792→11000、`image-compaction` 的 10022→11000；阈值取在压缩前后上下文之间，并保证纯文本历史仍低于阈值。
+- `image-compaction` 是保留代际（v4），会话正文不可重写，只同步系统提示侧车与 `stdout.expected.jsonl`；其余三个 refresh 生成 v6。
+- 语料库门禁 `retainedRoles` 33 → 30。
+- 验证：全量 `pnpm run test:snapshot` 321 通过 / 0 失败 / 2 跳过。
+- 详见[会话快照基线债务清偿](queries/snapshot-baseline-debt-repair.md)。

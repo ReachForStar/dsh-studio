@@ -213,9 +213,9 @@ it('keeps V3 replay input plus bounded declared historical migration coverage', 
   expect(summary).toMatchObject({
     // Predominantly pinned coverage, plus scenarios whose replay script cannot run under the
     // current writer (removed tools, missing pwsh or external CLIs); each keeps its V5 input.
-    // Connector, Office, subagent, apply-patch and ptc-cancel scenarios were refreshed to current
-    // generations, so they no longer count as retained roles.
-    retainedRoles: 33,
+    // Connector, Office, subagent, apply-patch, ptc-cancel and compaction scenarios were refreshed
+    // to current generations, so they no longer count as retained roles.
+    retainedRoles: 30,
     retainedScenarios: 12,
   })
 })

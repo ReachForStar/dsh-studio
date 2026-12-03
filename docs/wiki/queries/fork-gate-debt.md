@@ -440,6 +440,6 @@ fork 自研包（`packages/remote/*`、`packages/a2a/*`、`packages/core/pi-agen
 
 详见[客户端两门禁排查页](client-gates-stylesheet-and-consumer-types.md)。同轮 `pnpm run constraints` 仍红两项既有债务（`packages/privacy/no-telemetry` 的 repository 指向 fork 自家仓库、`packages/session/session-persistence-sqlite` 的 `files` 缺 `worker.cjs` 与 SQL 资源），在未改动的 HEAD 上复现，与本次改动无关。
 
-## 2026-12-02 会话快照基线清偿（18 红 → 4 红）
+## 2026-12-02 会话快照基线清偿（18 红 → 0 红）
 
-`pnpm run test:snapshot` 从 18 红降到 4 红。14 个夹具陈旧的修法：四个连接器假 CLI 用 `git update-index --chmod=+x` 落可执行位；`apply-patch` 组合显式 `applyPatch: true`；`subagent-*`、`persistent-pwsh-padded-completion`、`fs-glob-sampling` 改自持侧车；`office-progressive-native` 与 `ptc-cancel` 的模型脚本按改名映射最小替换后 refresh。语料库门禁 `retainedRoles` 39 → 33。剩余 4 个压缩场景需密钥补录。详见[会话快照基线债务清偿](snapshot-baseline-debt-repair.md)。
+`pnpm run test:snapshot` 从 18 红降到 0 红。14 个夹具陈旧的修法：四个连接器假 CLI 用 `git update-index --chmod=+x` 落可执行位；`apply-patch` 组合显式 `applyPatch: true`；`subagent-*`、`persistent-pwsh-padded-completion`、`fs-glob-sampling` 改自持侧车；`office-progressive-native` 与 `ptc-cancel` 的模型脚本按改名映射最小替换后 refresh。另 4 个压缩场景的合成 `contextWindow` 未随工具集变大而调整，调参后一次压缩即落在阈值内。语料库门禁 `retainedRoles` 39 → 30。详见[会话快照基线债务清偿](snapshot-baseline-debt-repair.md)。

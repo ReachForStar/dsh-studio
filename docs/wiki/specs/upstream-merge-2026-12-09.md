@@ -28,9 +28,11 @@ fork（`ReachForStar/dsh-studio`）与上游 `deepseek-ai/deepseek-harness` 自 
 
 ## 验证方式
 
-`pnpm install` → `pnpm exec tsc -b tsconfig.host.json` → `pnpm run typecheck` → `pnpm run build:artifacts` + `pnpm run build:check` → `pnpm run test:docs` → 受影响包聚焦测试。环境：Node `24.22.3`、`LANG=C LC_ALL=C`。
+`pnpm install` → `pnpm exec tsc -b tsconfig.host.json` → `pnpm run typecheck` → `pnpm run build:artifacts` + `pnpm run build:check` → `pnpm run test:docs` → 受影响包聚焦测试。环境：Node `24.22.3`。
+
+全量 `pnpm run test` 必须在**调用者默认环境**下通过，不得依赖调用者预先设置 `LC_ALL` 或清除某个变量：断言引用的 Git 诊断文案由调用方显式锁 locale，可注入的宿主环境参数由用例显式传值。失败样例：用例只在 `LC_ALL=C` 下通过，或只在未设 `NoDefaultCurrentDirectoryInExePath` 时通过。
 
 ## 关联
 
-- 任务清单：[task-upstream-merge-2026-12-09.md](../../../task_todo/task-upstream-merge-2026-12-09.md)
+- 修复清单：[task-fix-env-tests.md](../../../task_todo/task-fix-env-tests.md)
 - 决策：[2026-09-upstream-sync.md](../decisions/2026-09-upstream-sync.md)

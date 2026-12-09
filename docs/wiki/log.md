@@ -2,6 +2,13 @@
 
 > 只追加、不修改历史。可用 `grep "^## \[" docs/wiki/log.md | tail -5` 看最近记录。前缀格式：`## [YYYY-MM-DD] <init|feat|fix|query|lint|chore> | <简述>`
 
+## [2026-12-09] fix | 修复合并后全量测试的九项失败
+
+- 环境依赖四类：`os.tmpdir()` 与 `/tmp` 重合导致可写根去重、`new URL(...).pathname` 不解码中文路径、Git 诊断文案被调用者 locale 本地化、`NoDefaultCurrentDirectoryInExePath` 改变 Windows 候选枚举。
+- 产品侧修根因：`packages/experimental/worktree/src/process.ts` 的 `GIT_ENV` 补 `LC_ALL: 'C'`，与 `client-ui-forge/src/git.ts` 既有做法一致；测试侧显式注入 locale 与 `currentEnv`。
+- 另一项是并发负载下的断言竞态（`packages/a2a/a2a/tests/server.spec.ts` 推送失败计数），改为先等三帧与三条上报到齐。
+- 细节见[本轮合并记录的追加小节](queries/upstream-merge-2026-12-09.md)。
+
 ## [2026-12-09] feat | 合并上游 upstream/master（0.2.3-alpha.4）
 
 - 737 个上游提交合入 `work/upstream-merge-1209`，158 个冲突按来源取舍清零；`typecheck`（5 门禁）、`build`（10 门禁）、`test:docs`（21 门禁）全绿。

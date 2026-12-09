@@ -58,6 +58,8 @@ const question = (detail: string): EnvironmentConfirmation => ({ hostname: 'box'
 const daemonEntry = fileURLToPath(new URL('../src/daemon-entry.ts', import.meta.url))
 let context: Context | undefined
 let root: string | undefined
+/** Scratch directories a denial fixture created outside the workspace, removed after each test. */
+const deniedRoots: string[] = []
 const selections = new WeakMap<Context, EnvironmentHandle>()
 const target = (ctx: Context): EnvironmentHandle => selections.get(ctx)!
 
@@ -66,7 +68,9 @@ afterEach(async () => {
   context = undefined
   if (root !== undefined) await rm(root, { recursive: true, force: true })
   root = undefined
+  for (const directory of deniedRoots.splice(0)) await rm(directory, { recursive: true, force: true })
 })
+
 
 /** A tool split into daemon I/O, a host state change reached from the daemon, and model formatting. */
 const readTracked = {
@@ -1459,8 +1463,12 @@ describe('protocol 1.0 between this host and its daemon', () => {
     await expect(ctx.environments.capabilities(target(ctx), { signal })).resolves
       .toMatchObject({ sandbox: { runners: ['bwrap'], enforcement: 'full' } })
     const allowed = join(root!, 'inside.txt')
-    // The workspace's parent exists inside the runner's profile and stays read-only, so writing there is a denial.
-    const denied = join(root!, '..', `${basename(root!)}-denied.txt`)
+    // The denial target must sit outside every writable root. `workspace-write` grants `/tmp` by name and
+    // `os.tmpdir()`; on a host whose temp dir is `/tmp` that covers both, so the fixture lives under the checkout's
+    // own scratch directory instead of posing a temp-dir denial the policy would never refuse.
+    const deniedDirectory = await mkdtemp(join(fileURLToPath(new URL('../../../../tmp', import.meta.url)), 'dsh-denied-'))
+    deniedRoots.push(deniedDirectory)
+    const denied = join(deniedDirectory, 'denied.txt')
     const command = ctx.environments.define(async (paths: { allowed: string; denied: string }, env) => {
       const written = await env.exec(['sh', '-c', 'echo confined > "$0"', paths.allowed])
       const refused = await env.exec(['sh', '-c', 'echo x > "$0"', paths.denied])

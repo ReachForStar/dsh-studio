@@ -461,7 +461,10 @@ fs.openSync = function(file, ...args) {
     const pending = bootstrapDaemon(uploading, config, bundle, release, controller.signal)
     const rejected = expect(pending).rejects.toBe(reason)
     try {
-      await vi.waitFor(async () => { expect(await fs.readFile(ready, 'utf8')).toBe('ready') }, { timeout: 10_000 })
+      // The remote side writes the ready marker after it starts; a not-yet-written file must retry, not fail the wait.
+      await vi.waitFor(async () => {
+        expect(await fs.readFile(ready, 'utf8').catch(() => '')).toBe('ready')
+      }, { timeout: 10_000 })
       controller.abort(reason)
       await rejected
       expect(stopped).toBe(true)

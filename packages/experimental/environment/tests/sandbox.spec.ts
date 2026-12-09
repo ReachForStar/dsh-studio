@@ -82,7 +82,8 @@ describe('run policy resolution', () => {
       policy: { mode: 'workspace-write', workspaceRoot: root, additionalWritableRoots: [extra] },
       workspaceRoot: root,
       additionalWritableRoots: [extra],
-      writableRoots: [root, extra, canonicalPath('/tmp'), canonicalPath(tmpdir())],
+      // Both temp grants are named: a host whose `os.tmpdir()` is `/tmp` grants it once.
+      writableRoots: [...new Set([root, extra, canonicalPath('/tmp'), canonicalPath(tmpdir())])],
     })
   })
 

@@ -20,13 +20,13 @@ import WorkingDirectoryService from '@deepseek-ai/dsh-working-directory'
 
 const execute = promisify(execFile)
 
-/** Git without host configuration or hooks, with a fixed identity for commits. */
+/** Git without host configuration or hooks, with a fixed identity for commits and unlocalized diagnostics. */
 export async function git(cwd: string, ...args: string[]): Promise<string> {
   const result = await execute('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
     cwd,
     env: {
-      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_DIR: undefined, GIT_WORK_TREE: undefined,
-      GIT_INDEX_FILE: undefined,
+      ...process.env, LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_DIR: undefined,
+      GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined,
       GIT_AUTHOR_NAME: 'Grant fixture', GIT_AUTHOR_EMAIL: 'grant@example.invalid',
       GIT_COMMITTER_NAME: 'Grant fixture', GIT_COMMITTER_EMAIL: 'grant@example.invalid',
     },

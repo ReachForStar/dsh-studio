@@ -2,6 +2,7 @@ import { access, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { PassThrough } from 'node:stream'
+import { fileURLToPath } from 'node:url'
 import { serialize } from 'node:v8'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { serveConnection } from '../src/daemon.ts'
@@ -20,6 +21,8 @@ const protocol = ENVIRONMENT_PROTOCOL_VERSION
 /** Whether this host can run bubblewrap here, which decides whether a confined command executes or reports its absence. */
 const bwrapUsable = probeRunner('bwrap')
 let directory: string | undefined
+/** Scratch directories outside every writable root, removed after each test. */
+const scratchDirectories: string[] = []
 const opened: { input: PassThrough; closed: Promise<Error> }[] = []
 
 afterEach(async () => {
@@ -29,6 +32,7 @@ afterEach(async () => {
   await Promise.all(opened.splice(0).map(({ closed }) => closed))
   if (directory !== undefined) await rm(directory, { recursive: true, force: true })
   directory = undefined
+  for (const scratch of scratchDirectories.splice(0)) await rm(scratch, { recursive: true, force: true })
 })
 
 interface Opened { peer: RpcPeer; input: PassThrough; closed: Promise<Error>; limits: Record<string, number> }
@@ -751,9 +755,14 @@ describe('execution environment sandbox', () => {
 
   it.skipIf(!bwrapUsable)('runs a confined command wrapped, reporting its denial and its enforcement', async () => {
     directory = await mkdtemp(join(tmpdir(), 'dsh-environment-sandbox-'))
-    // `writableRoots` grants `/tmp` by name and the platform temp dir from `os.tmpdir()`; a runner whose `TMPDIR` points
-    // elsewhere still grants `/tmp`, so the area the guard must allow is named here rather than inferred.
-    const outside = await mkdtemp(join('/tmp', 'dsh-environment-outside-'))
+    // The denial target sits outside every writable root: `workspace-write` grants `/tmp` and `os.tmpdir()`, which
+    // coincide on some hosts, so the checkout's scratch directory stands in for an area the policy never allows.
+    const scratchRoot = fileURLToPath(new URL('../../../../tmp', import.meta.url))
+    const deniedDirectory = await mkdtemp(join(scratchRoot, 'dsh-environment-denied-'))
+    // The guard must allow the temp area on every host: `workspace-write` grants `/tmp` and `os.tmpdir()` by name, so
+    // the fixture lives under the platform temp dir rather than a path guessed to be outside it.
+    const tempDirectory = await mkdtemp(join(tmpdir(), 'dsh-environment-temp-'))
+    scratchDirectories.push(deniedDirectory, tempDirectory)
     const opened = connection(undefined, bounds, { sandbox: confining })
     await opened.peer.request('auth', authRequest(opened.limits))
     const { peer } = opened
@@ -774,10 +783,12 @@ describe('execution environment sandbox', () => {
       }
     }
     const allowed = join(directory, 'inside.txt')
-    // The workspace's parent exists inside the profile and stays read-only, so writing there is a policy denial.
-    const readOnly = join(directory, '..', 'dsh-environment-denied.txt')
+    // A directory outside the writable roots exists in the profile under the read-only root bind, so a command's write
+    // there is refused by the runner's mounts, and the file guard refuses the same write for the daemon's own filesystem.
+    const readOnly = join(deniedDirectory, 'denied.txt')
+    const tempFile = join(tempDirectory, 'outside.txt')
     await expect(peer.request('run', {
-      run: 7, ...shipped(source.toString(), []), args: { denied: readOnly, allowed, temp: join(outside, 'outside.txt') },
+      run: 7, ...shipped(source.toString(), []), args: { denied: readOnly, allowed, temp: tempFile },
       sandbox: { mode: 'workspace-write', workspaceRoot: directory },
     })).resolves.toEqual({
       policy: 'workspace-write full',
@@ -786,7 +797,6 @@ describe('execution environment sandbox', () => {
       guarded: 'allowed',
     })
     expect(await readFile(allowed, 'utf8')).toBe('confined\n')
-    await rm(outside, { recursive: true, force: true })
   })
 
   it.skipIf(bwrapUsable)('never runs a confined command unconfined when the runner cannot start', async () => {

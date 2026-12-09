@@ -783,7 +783,10 @@ describe('A2A 推送通知配置', () => {
       ...message('b'),
       configuration: { taskPushNotificationConfig: { url: refused.url } },
     }))
-    await waitFor(() => reported.mock.calls.length >= 1)
+    // Each refused delivery reports on its own; the first report can arrive before the later frames are sent, so wait
+    // for all three frames and every report before counting them.
+    await waitFor(() => refused.deliveries.length >= 3)
+    await waitFor(() => reported.mock.calls.length >= 3)
     expect(reported).toHaveBeenCalledWith('A2A push delivery failed', expect.any(Error))
     expect(refused.deliveries).toHaveLength(3)
   })

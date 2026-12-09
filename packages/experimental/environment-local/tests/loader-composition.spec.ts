@@ -109,7 +109,12 @@ describe('local environment through Loader', () => {
     const pending = hold(owner.environments.handle('local-test'), { node: process.execPath, file }, { signal: new AbortController().signal })
     const rejected = expect(pending).rejects.toThrow()
     let pid = 0
-    await vi.waitFor(async () => { pid = Number(await readFile(file, 'utf8')); expect(pid).toBeGreaterThan(0) })
+    // The child writes its pid after it starts; a loaded host can take longer than `waitFor`'s default 1s, so widen it
+    // and let a not-yet-written file retry instead of failing the wait.
+    await vi.waitFor(async () => {
+      pid = Number(await readFile(file, 'utf8').catch(() => '0'))
+      expect(pid).toBeGreaterThan(0)
+    }, { timeout: 30_000, interval: 25 })
     try {
       await owner.fiber.dispose()
       await rejected

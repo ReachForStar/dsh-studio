@@ -50,7 +50,7 @@ async function confined(ctx: Context, agent: Agent, cwd: string, ...argv: string
   await execute(wrapped.argv[0]!, wrapped.argv.slice(1), {
     cwd,
     env: {
-      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_DIR: undefined, GIT_WORK_TREE: undefined,
+      ...process.env, LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_DIR: undefined, GIT_WORK_TREE: undefined,
       GIT_INDEX_FILE: undefined,
       GIT_AUTHOR_NAME: 'Grant fixture', GIT_AUTHOR_EMAIL: 'grant@example.invalid',
       GIT_COMMITTER_NAME: 'Grant fixture', GIT_COMMITTER_EMAIL: 'grant@example.invalid',

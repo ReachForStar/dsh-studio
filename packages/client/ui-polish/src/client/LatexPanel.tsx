@@ -47,6 +47,9 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
   const [notice, setNotice] = useState<string | null>(null)
   const [fontModalOpen, setFontModalOpen] = useState(false)
   const [aiModalOpen, setAiModalOpen] = useState(false)
+  const closeFontModal = useCallback((): void => { setFontModalOpen(false) }, [])
+  const closeAiModal = useCallback((): void => { setAiModalOpen(false) }, [])
+  const openFontModal = useCallback((): void => { setFontModalOpen(true) }, [])
   const [aiSelection, setAiSelection] = useState<string | undefined>(undefined)
 
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
@@ -271,7 +274,7 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
         </label>
         <button className={css.btn} onClick={() => void cleanProject()}>{t('latex.clean')}</button>
         <button className={css.btn} onClick={() => void newFile()}>{t('latex.newFile')}</button>
-        <button className={css.btn} onClick={() => { setFontModalOpen(true) }}>{t('latex.fonts')}</button>
+        <button className={css.btn} onClick={openFontModal}>{t('latex.fonts')}</button>
         <button className={css.btn} disabled={currentFile === null} onClick={openAi}>✦ {t('latex.ai')}</button>
       </header>
 
@@ -390,7 +393,7 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
         <FontModal
           cwd={cwd}
           dir={dir}
-          onClose={() => { setFontModalOpen(false) }}
+          onClose={closeFontModal}
           t={t}
         />
       )}
@@ -402,7 +405,7 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
           path={currentFile}
           selection={aiSelection}
           onResult={applyAiResult}
-          onClose={() => { setAiModalOpen(false) }}
+          onClose={closeAiModal}
           t={t}
         />
       )}

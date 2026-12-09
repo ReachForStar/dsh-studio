@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
-import SessionStore from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { PiLoop, PiLoopAgent } from '@deepseek-ai/dsh-pi-agent-loop'
 import type { PiAgentSessionLike, OpenPiSession } from '@deepseek-ai/dsh-pi-agent-loop'
+
+// Resume opens the stored log through `sessionData`; this provider answers every
+// open with a fresh in-memory log carrying the recorded header fields.
+class ResumableMemoryDataService extends MemorySessionDataService {
+  override open = async (id: SessionId) => await this.create(id, { cwd: process.cwd(), backend: 'pi' })
+}
 
 function stubPiSession() {
   const prompts: string[] = []
@@ -27,8 +34,9 @@ function stubPiSession() {
 describe('PiLoopAgent', () => {
   it('bridges followup and steer to the Pi session and tracks idle', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     const { session, prompts, steers } = stubPiSession()
-    const dshSession = Session.create(SessionId('pi-s'))
+    const dshSession = await createUnpublishedSession(ctx, { id: SessionId('pi-s') })
     const agent = new PiLoopAgent(ctx, SessionId('pi-s'), {}, dshSession, session)
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }))
@@ -44,6 +52,7 @@ describe('PiLoopAgent', () => {
 
   it('exposes running status while a Pi operation is in flight', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     let release: (() => void) | undefined
     const pending = new Promise<void>((resolve) => { release = resolve })
     let streaming = true
@@ -56,7 +65,7 @@ describe('PiLoopAgent', () => {
       dispose() {},
       subscribe() { return () => {} },
     }
-    const agent = new PiLoopAgent(ctx, SessionId('pi-s'), {}, Session.create(SessionId('pi-s')), session)
+    const agent = new PiLoopAgent(ctx, SessionId('pi-s'), {}, await createUnpublishedSession(ctx, { id: SessionId('pi-s') }), session)
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'x' }], source: { kind: 'user' } }))
     // The synchronous followup has already incremented the run counter.
     expect(agent.status).toBe('running')
@@ -71,6 +80,7 @@ describe('PiLoopAgent', () => {
 describe('PiLoop factory', () => {
   it('registers under the pi backend and creates a pi-backed agent', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
@@ -94,21 +104,10 @@ describe('PiLoop factory', () => {
 
   it('routes resume with backend pi to the Pi factory', async () => {
     const ctx = new Context()
+    await ctx.plugin(ResumableMemoryDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
-    // A persisted pi session is required for resume to load its header + history.
-    ctx.provide('sessionPersistence', {
-      async open(_id: SessionId) {
-        return {
-          async read() { return [] },
-          async append() {},
-          async close() {},
-          header: { cwd: process.cwd(), backend: 'pi' },
-          inheritedEventCount: 0,
-        }
-      },
-    })
     await ctx.plugin(PiLoop, { openSession: async () => ({ ...stubPiSession(), dispose() {} }) })
 
     const handle = await ctx.agents.resume({ resumeSessionId: SessionId('pi-resume'), backend: 'pi' })
@@ -118,6 +117,7 @@ describe('PiLoop factory', () => {
 
   it('forwards configured gateway providers to the session opener', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)

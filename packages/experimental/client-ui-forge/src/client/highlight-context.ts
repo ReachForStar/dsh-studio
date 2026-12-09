@@ -144,7 +144,7 @@ function selectsIn(element: HTMLElement | null): boolean {
  */
 export function useContextHighlight(
   runs: readonly SideRun[], sides: FileSides | undefined, change: string, highlighter: CodeHighlighter,
-  root: RefObject<HTMLElement>, selecting: boolean,
+  root: RefObject<HTMLElement | null>, selecting: boolean,
 ): ReadonlyMap<string, LineSpans> {
   const [applied, setApplied] = useState(NO_SPANS)
   const shown = useRef(applied)

@@ -47,7 +47,11 @@ describe('Conversation body end reserve', () => {
       '--dsh-chat-user-width': "syntax: '*'; inherits: false;",
       '--dsh-chat-content-width-resolved': "syntax: '<length>'; inherits: false; initial-value: 0px;",
       '--dsh-chat-end-reserve-max': "syntax: '<length>'; inherits: false; initial-value: 0px;",
+      '--dsh-chat-end-reserve': "syntax: '<length>'; inherits: false; initial-value: 0px;",
       '--dsh-chat-end-inset-resolved': "syntax: '<length>'; inherits: false; initial-value: 0px;",
+      '--dsh-chat-end-inset': "syntax: '<length>'; inherits: true; initial-value: 0px;",
+      '--dsh-composer-height': "syntax: '<length>'; inherits: true; initial-value: 152px;",
+      '--dsh-conversation-viewport-height': "syntax: '*'; inherits: true;",
     })
     // The inherited public names repeat a computed length, whose text changes only with the resolved width.
     expect(body['--dsh-chat-content-width-resolved']).toBe(
@@ -88,8 +92,8 @@ describe('Conversation body end reserve', () => {
 
   it('pads the scrollport end by the inset and makes no room in an embedded occurrence', () => {
     expect(declarationsOf('.scrollBody')['padding-inline-end']).toBe('var(--dsh-chat-end-inset)')
-    // The inset applies at once unless a stylesheet sets the transition for a change it wants animated.
-    expect(declarationsOf('.scrollBody')['transition']).toBe('padding-inline-end var(--dsh-chat-end-reserve-transition, 0s)')
+    // The inset applies at once: only a surface that marks a moving panel declares a transition.
+    expect(declarationsOf('.scrollBody')['transition']).toBeUndefined()
     const embedded = declarationsOf('.embeddedBody')
     expect([embedded['--dsh-chat-end-reserve-max'], embedded['--dsh-chat-end-inset']]).toEqual(['0px', '0px'])
   })

@@ -66,7 +66,7 @@ describe('Session permissions for Git inspection', () => {
     const repo = await repository(await directory())
     const record = sandboxRecord()
     const ctx = await context(record, repo)
-    const current = session(repo)
+    const current = await session(repo)
     setSandboxMode(current, mode)
     const index = join(repo, '.git', 'index')
     const before = await readFile(index)
@@ -88,7 +88,7 @@ describe('Session permissions for Git inspection', () => {
     const failure = new SandboxUnavailableError('read-only')
     record.failure = failure
     const ctx = await context(record, repo)
-    const current = session(repo)
+    const current = await session(repo)
     setSandboxMode(current, mode)
     const spawn = vi.spyOn(ctx.subprocess, 'spawn')
 
@@ -115,7 +115,7 @@ describe('inspectCheckout', () => {
     const record = sandboxRecord()
     const ctx = await context(record, repo)
 
-    const inspection = await inspectCheckout(ctx, CONFIG, session(repo), nested, live())
+    const inspection = await inspectCheckout(ctx, CONFIG, await session(repo), nested, live())
 
     expect(inspection?.checkout).toEqual({ root: repo, branch: 'main', linked: false, commit: await git(repo, 'rev-parse', '--short', 'HEAD') })
     expect(inspection?.commonDir).toBe(join(repo, '.git'))
@@ -148,7 +148,7 @@ describe('inspectCheckout', () => {
     await git(repo, 'worktree', 'add', '-b', 'feat', linked)
     const ctx = await context(sandboxRecord(), repo)
 
-    await expect(inspectCheckout(ctx, CONFIG, session(repo), linked, live())).resolves.toEqual({
+    await expect(inspectCheckout(ctx, CONFIG, await session(repo), linked, live())).resolves.toEqual({
       checkout: { root: linked, branch: 'feat', linked: true, commit: await git(linked, 'rev-parse', '--short', 'HEAD') },
       commonDir: join(repo, '.git'), upstream: null, remotes: [],
     })
@@ -159,8 +159,8 @@ describe('inspectCheckout', () => {
     const repo = await repository(root)
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, CONFIG, session(root), root, live())).resolves.toBeUndefined()
-    await expect(inspectCheckout(ctx, CONFIG, session(root), join(repo, '.git'), live())).resolves.toBeUndefined()
+    await expect(inspectCheckout(ctx, CONFIG, await session(root), root, live())).resolves.toBeUndefined()
+    await expect(inspectCheckout(ctx, CONFIG, await session(root), join(repo, '.git'), live())).resolves.toBeUndefined()
   })
 
   it('reports an unborn branch and a detached HEAD', async () => {
@@ -170,10 +170,10 @@ describe('inspectCheckout', () => {
     await git(repo, 'checkout', '--detach')
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, CONFIG, session(root), join(root, 'empty'), live())).resolves.toEqual({
+    await expect(inspectCheckout(ctx, CONFIG, await session(root), join(root, 'empty'), live())).resolves.toEqual({
       checkout: { root: join(root, 'empty'), branch: 'main', linked: false, commit: null }, commonDir: join(root, 'empty', '.git'), upstream: null, remotes: [],
     })
-    await expect(inspectCheckout(ctx, CONFIG, session(root), repo, live())).resolves.toEqual({
+    await expect(inspectCheckout(ctx, CONFIG, await session(root), repo, live())).resolves.toEqual({
       checkout: { root: repo, branch: null, linked: false, commit: await git(repo, 'rev-parse', '--short', 'HEAD') },
       commonDir: join(repo, '.git'), upstream: null, remotes: [],
     })
@@ -186,10 +186,10 @@ describe('inspectCheckout', () => {
     const ctx = await context(sandboxRecord(), repo)
 
     // `git symbolic-ref --short HEAD` prints `heads/main` here.
-    expect((await inspectCheckout(ctx, CONFIG, session(repo), repo, live()))?.checkout.branch).toBe('main')
+    expect((await inspectCheckout(ctx, CONFIG, await session(repo), repo, live()))?.checkout.branch).toBe('main')
     await git(repo, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
     await git(repo, 'symbolic-ref', 'HEAD', 'refs/remotes/origin/main')
-    expect((await inspectCheckout(ctx, CONFIG, session(repo), repo, live()))?.checkout.branch).toBeNull()
+    expect((await inspectCheckout(ctx, CONFIG, await session(repo), repo, live()))?.checkout.branch).toBeNull()
   })
 
   it('stops when the caller aborts', async () => {
@@ -198,7 +198,7 @@ describe('inspectCheckout', () => {
     const controller = new AbortController()
     controller.abort(new Error('closed'))
 
-    await expect(inspectCheckout(ctx, CONFIG, session(root), root, controller.signal)).rejects.toThrow('closed')
+    await expect(inspectCheckout(ctx, CONFIG, await session(root), root, controller.signal)).rejects.toThrow('closed')
   })
 })
 
@@ -212,7 +212,7 @@ describe.skipIf(!posix)('inspectCheckout with a stand-in Git', () => {
     await writeFile(join(repo, 'tracked.txt'), 'changed\n')
     const ctx = await context(sandboxRecord(), repo)
 
-    const inspection = await inspectCheckout(ctx, CONFIG, session(repo), repo, live())
+    const inspection = await inspectCheckout(ctx, CONFIG, await session(repo), repo, live())
 
     expect(inspection?.checkout).toMatchObject({ root: repo, branch: 'main' })
     await expect(access(marker)).rejects.toThrow()
@@ -236,7 +236,7 @@ describe.skipIf(!posix)('inspectCheckout with a stand-in Git', () => {
     const ctx = await context(sandboxRecord(), root)
 
     try {
-      await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, session(root), root, live())).resolves.toEqual({
+      await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, await session(root), root, live())).resolves.toEqual({
         checkout: { root: '/work/repo', branch: null, linked: false, commit: null }, commonDir: '/work/repo/.git', upstream: null, remotes: [],
       })
     } finally {
@@ -267,7 +267,7 @@ describe.skipIf(!posix)('inspectCheckout with a stand-in Git', () => {
     ].join('\n'))
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, session(root), root, live())).resolves.toEqual({
+    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, await session(root), root, live())).resolves.toEqual({
       checkout: { root: repo, branch: 'main', linked: false, commit: '0a1b2c3' }, commonDir: join(repo, '.git'), upstream: 'origin/main', remotes: [],
     })
   })
@@ -284,14 +284,16 @@ describe.skipIf(!posix)('inspectCheckout with a stand-in Git', () => {
     const fake = await script(join(root, 'git'), body)
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, { ...CONFIG, ...overrides, gitCommand: fake }, session(root), root, live())).rejects.toThrow(message)
+    await expect(inspectCheckout(
+      ctx, { ...CONFIG, ...overrides, gitCommand: fake }, await session(root), root, live(),
+    )).rejects.toThrow(message)
   })
 
   it('fails when the Git executable is missing', async () => {
     const root = await directory()
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: join(root, 'missing-git') }, session(root), root, live())).rejects.toThrow()
+    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: join(root, 'missing-git') }, await session(root), root, live())).rejects.toThrow()
   })
 
   it.each([
@@ -313,7 +315,7 @@ describe.skipIf(!posix)('inspectCheckout with a stand-in Git', () => {
     ].join('\n'))
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, session(root), root, live())).rejects.toThrow(message)
+    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, await session(root), root, live())).rejects.toThrow(message)
   })
 
   it('rejects a shared Git directory that Git does not print', async () => {
@@ -321,7 +323,7 @@ describe.skipIf(!posix)('inspectCheckout with a stand-in Git', () => {
     const fake = await script(join(root, 'git'), ['case "$*" in', '  *--show-toplevel*) echo /work/repo ;;', 'esac'].join('\n'))
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, session(root), root, live())).rejects.toThrow('git rev-parse printed no directory')
+    await expect(inspectCheckout(ctx, { ...CONFIG, gitCommand: fake }, await session(root), root, live())).rejects.toThrow('git rev-parse printed no directory')
   })
 })
 
@@ -332,8 +334,8 @@ describe('hasBranch', () => {
     const record = sandboxRecord()
     const ctx = await context(record, repo)
 
-    await expect(hasBranch(ctx, CONFIG, session(repo), repo, 'newer', live())).resolves.toBe(true)
-    await expect(hasBranch(ctx, CONFIG, session(repo), repo, 'dsh/0a1b2c3d', live())).resolves.toBe(false)
+    await expect(hasBranch(ctx, CONFIG, await session(repo), repo, 'newer', live())).resolves.toBe(true)
+    await expect(hasBranch(ctx, CONFIG, await session(repo), repo, 'dsh/0a1b2c3d', live())).resolves.toBe(false)
 
     expect(record.calls.map(call => call.argv.slice(1 + GIT_PREFIX.length).join(' '))).toEqual([
       'show-ref --verify --quiet refs/heads/newer',
@@ -352,14 +354,14 @@ describe('hasBranch', () => {
     await git(repo, 'worktree', 'add', '-b', 'feat', linked)
     const ctx = await context(sandboxRecord(), repo)
 
-    await expect(hasBranch(ctx, CONFIG, session(repo), linked, 'older', live())).resolves.toBe(true)
+    await expect(hasBranch(ctx, CONFIG, await session(repo), linked, 'older', live())).resolves.toBe(true)
   })
 
   it('fails outside a repository', async () => {
     const root = await directory()
     const ctx = await context(sandboxRecord(), root)
 
-    await expect(hasBranch(ctx, CONFIG, session(root), root, 'main', live()))
+    await expect(hasBranch(ctx, CONFIG, await session(root), root, 'main', live()))
       .rejects.toThrow(/^git show-ref failed \(128\): fatal: not a git repository/)
   })
 
@@ -370,7 +372,7 @@ describe('hasBranch', () => {
     const controller = new AbortController()
     controller.abort(new Error('closed'))
 
-    await expect(hasBranch(ctx, CONFIG, session(repo), repo, 'main', controller.signal)).rejects.toThrow('closed')
+    await expect(hasBranch(ctx, CONFIG, await session(repo), repo, 'main', controller.signal)).rejects.toThrow('closed')
   })
 })
 
@@ -397,7 +399,7 @@ describe.skipIf(!sandboxUsable)('Git inspection under the local sandbox', () => 
     const index = join(repo, '.git', 'index')
     const before = await stat(index)
     const ctx = await context(sandboxRecord(), repo, true)
-    const readOnly = session(repo)
+    const readOnly = await session(repo)
     setSandboxMode(readOnly, 'read-only')
     const confine = vi.spyOn(ctx.sandbox, 'confine')
 
@@ -436,7 +438,7 @@ describe('parallel inspection cleanup', () => {
       return original(argv, policy, signal)
     })
     let settled = false
-    const operation = inspectCheckout(ctx, CONFIG, session(repo), repo, live())
+    const operation = inspectCheckout(ctx, CONFIG, await session(repo), repo, live())
       .then(() => { settled = true; return undefined }, (error: unknown) => { settled = true; return error })
     try {
       await entered.promise

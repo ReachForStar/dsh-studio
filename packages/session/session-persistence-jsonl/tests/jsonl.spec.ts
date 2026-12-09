@@ -22,7 +22,8 @@ import {
 import { runLiveWritePathContract } from '../../session-persistence/tests/live-write-contract.ts'
 import { LIVE_WRITE_BATCH_MAX_DELAY_MS, type JsonlSessionHandle, type JsonlHandleStorage } from '../src/storage.ts'
 import { JsonlGenerationSourceChangedError } from '../src/generation.ts'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 
 const statRace = vi.hoisted(() => ({
   path: undefined as string | undefined,
@@ -42,14 +43,15 @@ const readdirFailure = vi.hoisted(() => ({
 }))
 
 /**
- * While active, every `readdir` and `stat` waits `delayMs`, records how many
- * such calls overlap, and fails with the error registered for its path.
+ * While active, every `readdir` and `stat` waits `delayMs`, records its path
+ * and how many such calls overlap, and fails with the error registered for its path.
  */
 const listingProbe = vi.hoisted(() => ({
   active: false,
   delayMs: 0,
   inFlight: 0,
   maxInFlight: 0,
+  paths: [] as string[],
   failures: new Map<string, Error>(),
 }))
 
@@ -77,6 +79,7 @@ const pausedRead = vi.hoisted(() => ({
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()
   const probeListingRead = async <T>(path: string, read: () => Promise<T>): Promise<T> => {
+    listingProbe.paths.push(path)
     listingProbe.inFlight += 1
     listingProbe.maxInFlight = Math.max(listingProbe.maxInFlight, listingProbe.inFlight)
     try {
@@ -370,6 +373,7 @@ runLiveWritePathContract('jsonl', LIVE_WRITE_BATCH_MAX_DELAY_MS, async () => {
     const ctx = new Context()
     liveContexts.push(ctx)
     await ctx.plugin(SessionStore)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(JsonlSessionPersistence, { root: dir, compression: 'none' })
     return ctx
   }
@@ -467,22 +471,20 @@ describe('JsonlSessionPersistence: format helpers', () => {
     )).meta).toEqual(side)
   })
 
-  it('refuses to write a header field the frozen physical line does not carry', () => {
-    // `backend` is a logical V5 field; the physical line keeps the released V2
-    // shape, so the writer refuses it instead of emitting an unreadable row.
-    const withBackend: SessionHeader = {
+  it('round-trips the V5-only backend field beside the frozen physical keys', () => {
+    // `backend` is a V5 logical field. The V5 physical line carries it beside
+    // the released V2 keys (as V3 does), so a pi-backed Session survives a
+    // write and read.
+    const header: SessionHeader = {
       version: SESSION_FORMAT_VERSION,
       id: brandString<SessionId>('backend-header'),
       createdAt: 5,
       isSeeded: false,
+      backend: 'pi',
     }
-    expect(() => toHeaderLine({ ...withBackend, backend: 'pi' }, SessionLogOffset(0))).toThrow(/unexpected field backend/)
-    for (const backend of ['dsh', 'pi'] as const) {
-      // The shape guard admits the logical field; the released V5 row keeps the
-      // V2 physical keys, so the header cannot be restored from such a line.
-      const crafted = { ...toHeaderLine(withBackend, SessionLogOffset(0)), backend }
-      expect(() => scanLog(Buffer.from(`${JSON.stringify(crafted)}\n`)), backend).toThrow(/not a session header/)
-    }
+    const line = toHeaderLine(header, SessionLogOffset(0))
+    expect(line).toMatchObject({ version: SESSION_FORMAT_VERSION, backend: 'pi' })
+    expect(scanLog(Buffer.from(`${JSON.stringify(line)}\n`)).meta).toMatchObject({ backend: 'pi' })
   })
 
   it('refuses a first line that is valid JSON but no object', () => {
@@ -2967,6 +2969,7 @@ describe('JsonlSessionPersistence listing concurrency', () => {
     listingProbe.delayMs = 0
     listingProbe.inFlight = 0
     listingProbe.maxInFlight = 0
+    listingProbe.paths.length = 0
     listingProbe.failures.clear()
     await listingCtx.fiber.dispose()
     await rm(listingRoot, { recursive: true, force: true })
@@ -3005,6 +3008,24 @@ describe('JsonlSessionPersistence listing concurrency', () => {
 
     expect(listingProbe.maxInFlight).toBe(2)
     for (const listing of listings) expect(listing.map(s => s.header.id).sort()).toEqual(expected)
+  })
+
+  it('reads the root, each project, and each Session directory once in a cold listing', async () => {
+    await seed('/work-a', ['once-a1', 'once-a2'])
+    await seed('/work-b', ['once-b1'])
+    const projects = await directoriesOf(listingRoot)
+    const sessions = (await Promise.all(projects.map(directoriesOf))).flat()
+    const directories = [listingRoot, ...projects, ...sessions]
+    const cold = new Context()
+    try {
+      await cold.plugin(JsonlSessionPersistence, { root: listingRoot, compression: 'none', listConcurrency: 2 })
+      listingProbe.active = true
+      expect((await cold.sessionPersistence.list()).map(s => s.header.id).sort()).toEqual(['once-a1', 'once-a2', 'once-b1'])
+      listingProbe.active = false
+    } finally {
+      await cold.fiber.dispose()
+    }
+    expect(listingProbe.paths.filter(path => directories.includes(path)).sort()).toEqual([...directories].sort())
   })
 
   it('reports the failure a sequential traversal would reach first', async () => {

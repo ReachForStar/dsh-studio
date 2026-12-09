@@ -7,17 +7,21 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import type { Workspace } from '@deepseek-ai/dsh-workspace'
 import {
   WorkspaceActiveSessionError,
+  WorkspaceActiveSessionsError,
   WorkspaceArchivedSessionPinError,
   WorkspaceLiveSessionError,
   WorkspaceMoveInvalidError,
   WorkspaceOrderInvalidError,
   WorkspaceUnknownSessionError,
 } from '@deepseek-ai/dsh-workspace'
+import { errorMessage } from '@deepseek-ai/dsh-error'
 import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import { workspaceView } from './feed.ts'
 import type {
   WorkspaceArchiveSessionRequest,
   WorkspaceArchiveValue,
+  WorkspaceArchiveAllSessionsRequest,
+  WorkspaceArchiveAllSessionsValue,
   WorkspaceCreateRequest,
   WorkspaceCreateValue,
   WorkspaceDeleteRequest,
@@ -179,6 +183,37 @@ export class WorkspaceCommands {
   }
 
   /**
+   * Archive every unarchived Session one Workspace accounts. When any of them
+   * has running work the call is refused as `workspace/sessions-active`
+   * without a write, naming every active Session.
+   * @param request - Workspace identity.
+   * @returns the complete resulting archive set and the Sessions this call archived.
+   */
+  async archiveAllSessions(
+    request: WorkspaceArchiveAllSessionsRequest,
+  ): Promise<WorkspaceArchiveAllSessionsValue> {
+    let archived: readonly SessionId[] | undefined
+    try {
+      archived = await this.ctx.workspaceRegistry.archiveAllSessions(
+        brandString<WorkspaceId>(request.workspaceId),
+      )
+    } catch (error) {
+      if (!(error instanceof WorkspaceActiveSessionsError)) throw error
+      throw new RemoteError(
+        'workspace/sessions-active',
+        error.message,
+        { workspaceId: request.workspaceId, sessions: error.sessions },
+        { cause: error },
+      )
+    }
+    if (archived === undefined) throw workspaceNotFound(request.workspaceId)
+    return {
+      archivedSessionIds: [...this.ctx.workspaceRegistry.archivedSessionIds],
+      newlyArchivedSessionIds: [...archived],
+    }
+  }
+
+  /**
    * Drop one Session from the registry-global archive set. An id that is not
    * archived is not an error: the call is idempotent, so a lost race with
    * another surface resolves as a no-op.
@@ -260,11 +295,6 @@ function workspaceNotFound(workspaceId: WorkspaceId): RemoteError<'workspace/not
     { workspaceId },
   )
 }
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 /**
  * Translate a registry refusal for an unknown Session into the Remote face's coded error.
  * @param error - the registry error.

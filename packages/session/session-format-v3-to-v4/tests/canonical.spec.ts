@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
 import { createSessionFormatCatalogWithChildren, sessionFormatCatalog } from './catalog.ts'
-import { Session, SessionId, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { MemorySessionDataService, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatArtifact, SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
@@ -31,6 +33,15 @@ function migrated() {
   return restore.finish()
 }
 
+let ctx: Context
+beforeEach(async () => {
+  ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+})
+afterEach(async () => {
+  await ctx.fiber.dispose()
+})
+
 function reopen(artifact: SessionFormatArtifact) {
   const physical = sessionFormatCatalog.encodeCurrentHeader(artifact.header, artifact.inheritedEventCount)
   const restore = sessionFormatCatalog.createRestore(physical, {
@@ -45,8 +56,10 @@ function reopen(artifact: SessionFormatArtifact) {
     version: SESSION_FORMAT_VERSION, id: SessionId(header.id), createdAt: header.createdAt,
     isSeeded: header.isSeeded, parentSession: SessionId(header.parentSession), delegationDepth: header.delegationDepth,
   }
-  Session.fromRestore(SessionId(header.id), restored.events as SessionEvent[], adopted,
-    SessionLogOffset(restored.inheritedEventCount), 'detached')
+  replaySessionFixture(ctx, {
+    id: SessionId(header.id), events: restored.events as SessionEvent[], header: adopted,
+    inheritedEventCount: SessionLogOffset(restored.inheritedEventCount), eventState: 'detached',
+  })
   return restored
 }
 

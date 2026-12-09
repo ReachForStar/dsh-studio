@@ -6,7 +6,7 @@
  * when its drafts differ from the text the file holds; the edit mode, the
  * unsaved state and the save barrier behave the same for both.
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { OfficeEditor, type OfficeBlock } from './OfficeEditor.tsx'
 import css from './OfficeEditor.module.css'
@@ -57,6 +57,14 @@ export function OfficeDraftBody<T>({
   // that was written. Comparing against it — not against the document the tab
   // first read — is what makes a committed save read as saved.
   const [baseline, setBaseline] = useState<T>(empty)
+  const onDraft = useCallback((texts: readonly (readonly string[])[]): void => { setDrafts(draft(texts)) }, [draft])
+  // The pane owns the write and its status; this editor only has to know that
+  // the text it sent is what the file now holds.
+  const onSave = useCallback((): void => {
+    if (view.kind !== 'ready') return
+    saveBytes(view.rebuild(drafts))
+    setBaseline(drafts)
+  }, [drafts, saveBytes, view])
   // The draft is the parsed document as it stood when it was read; a reloaded
   // document restarts it rather than merging two versions.
   useEffect(() => {
@@ -73,7 +81,7 @@ export function OfficeDraftBody<T>({
       blocks={blocks(drafts)}
       editing={editing}
       onEditing={setEditing}
-      onDraft={(texts) => { setDrafts(draft(texts)) }}
+      onDraft={onDraft}
       dirty={changed(drafts, baseline)}
       saving={saving}
       failure={failure}
@@ -81,12 +89,7 @@ export function OfficeDraftBody<T>({
         edit: t('edit'), stopEdit: t('stopEdit'), save: t('save'),
         saving: t('saving'), unsaved: t('unsaved'), failed: t('failed'),
       }}
-      onSave={() => {
-        // The pane owns the write and its status; this editor only has to know
-        // that the text it sent is what the file now holds.
-        saveBytes(view.rebuild(drafts))
-        setBaseline(drafts)
-      }}
+      onSave={onSave}
     />
   )
 }

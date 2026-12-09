@@ -27,7 +27,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
     const catalog = await collectToolCatalog()
     const names = catalog.flatMap(entry => entry.schemas.map(s => s.name)).sort()
     expect(names).toEqual([
-      'a2a_peers', 'a2a_send', 'apply_patch', 'ask_user_question', 'bash', 'bash', 'cordis_inspect', 'create_goal',
+      'a2a_peers', 'a2a_send', 'apply_patch', 'ask_user_question', 'bash', 'bash', 'change_host', 'cordis_inspect', 'create_goal',
       'document_convert', 'document_recalculate', 'document_render', 'edit', 'enter_worktree',
       'excalidraw_add_image', 'excalidraw_create_drawing', 'excalidraw_delete_drawing', 'excalidraw_draw',
       'excalidraw_element_create', 'excalidraw_element_delete', 'excalidraw_element_get', 'excalidraw_element_update',

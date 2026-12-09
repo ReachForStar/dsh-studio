@@ -3,6 +3,7 @@
 // SVG thumbnail of the resulting scene when the result carries one. Switching
 // to the canvas tab is user-initiated only (the button), never automatic.
 
+import { useCallback } from 'react'
 import { Button, IconInspectOutlineRegular, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ToolCallViewProps } from '@deepseek-ai/dsh-client-ui-tool/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -91,6 +92,7 @@ export function ExcalidrawToolView(props: ExcalidrawToolViewProps) {
 
   const titleKey = titleKeyOf(toolName)
   const previewSvg = phase === 'result' ? previewSvgOf(block.meta) : null
+  const openInCanvas = useCallback((): void => { openView?.(EXCALIDRAW_VIEW, '') }, [openView])
 
   if (phase === 'preparing') {
     return (
@@ -117,7 +119,7 @@ export function ExcalidrawToolView(props: ExcalidrawToolViewProps) {
           </TextShimmer>
         </div>
         <div className={css.actions}>
-          <Button variant="outline" onClick={() => openView?.(EXCALIDRAW_VIEW, '')}>
+          <Button variant="outline" onClick={openInCanvas}>
             {t('excalidraw.openInCanvas')}
           </Button>
         </div>
@@ -142,7 +144,7 @@ export function ExcalidrawToolView(props: ExcalidrawToolViewProps) {
         />
       )}
       <div className={css.actions}>
-        <Button variant="outline" onClick={() => openView?.(EXCALIDRAW_VIEW, '')}>
+        <Button variant="outline" onClick={openInCanvas}>
           {t('excalidraw.openInCanvas')}
         </Button>
       </div>

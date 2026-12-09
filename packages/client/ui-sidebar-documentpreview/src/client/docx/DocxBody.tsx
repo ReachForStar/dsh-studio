@@ -8,7 +8,7 @@
  * overwritten. Content that is not a complete document, and a document that
  * cannot be parsed, each get their own line instead of an empty body.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { parseDocx } from '../office/docx.ts'
@@ -39,13 +39,19 @@ export function DocxBody({ content, t, saveBytes, saving, saveFailure }: DocxBod
       return { kind: 'failed' }
     }
   }, [data])
+  const blocks = useCallback((drafts: readonly string[]) => drafts.map((text, index) => ({
+    heading: t('paragraph', { index: index + 1 }), texts: [text],
+  })), [t])
+  const changed = useCallback((drafts: readonly string[], baseline: readonly string[]) =>
+    drafts.some((text, index) => text !== baseline[index]), [])
+  const draft = useCallback((texts: readonly (readonly string[])[]) => texts.map(lines => lines.join('')), [])
   return (
     <OfficeDraftBody
       view={view}
       empty={NO_PARAGRAPHS}
-      blocks={drafts => drafts.map((text, index) => ({ heading: t('paragraph', { index: index + 1 }), texts: [text] }))}
-      changed={(drafts, baseline) => drafts.some((text, index) => text !== baseline[index])}
-      draft={texts => texts.map(lines => lines.join(''))}
+      blocks={blocks}
+      changed={changed}
+      draft={draft}
       saveBytes={saveBytes}
       saving={saving}
       failure={saveFailure}

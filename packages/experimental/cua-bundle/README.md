@@ -30,7 +30,7 @@ On macOS, the bundle ships with DSH and updates with it, so enabling it download
 
 On Linux, the provider runs the Cua Driver SDK inside the Host process, so enabling the bundle installs nothing and prepares no helper; the Host needs an X11 graphical session that its process can reach. Linux receives the driver's own tools and loads no permission page.
 
-Native preparation and access requirements belong to the [macOS provider](../cua-macos/README.md) and [Windows provider](../cua-windows/README.md). For source Web, run these commands from the repository root:
+For macOS setup and permissions, see the [macOS provider](../cua-macos/README.md). To use your own Windows helper, see how to [build it and set `helperPath`](../cua-windows/README.md#setup). Start Web from the repository root:
 
 ```sh
 pnpm run build
@@ -91,7 +91,7 @@ CUA activation and removal change tool schemas and system guidance; subsequent r
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- Windows npm installations require a separate native helper. Configure `helperPath` for the matching architecture as described in [Windows setup](../cua-windows/README.md#setup).
+- Windows x64 Desktop and npm installations include the helper. On Windows ARM64, [set `helperPath` to a matching build](../cua-windows/README.md#setup).
 - System permissions require the user’s approval in macOS; enabling the bundle does not grant them.
 - PTC execution is shared by the profile and configured independently of the CUA provider's program runtime. A Host without HMR applies saved changes at restart.
 - Linux needs an X11 graphical session the Host process can reach; windows of a session it cannot reach stay unreadable.

@@ -42,8 +42,8 @@ export function useMenuSubmenu(options: {
   open: boolean
   items: readonly MenuEntry[]
   footer: readonly MenuEntry[] | undefined
-  listRef: RefObject<HTMLDivElement>
-  searchRowsRef: RefObject<HTMLDivElement>
+  listRef: RefObject<HTMLDivElement | null>
+  searchRowsRef: RefObject<HTMLDivElement | null>
   refocusAnchor: () => void
 }): MenuSubmenu {
   const { open, items, footer, listRef, searchRowsRef, refocusAnchor } = options

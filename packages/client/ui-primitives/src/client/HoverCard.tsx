@@ -67,7 +67,7 @@ export function HoverCard({
   disabled?: boolean
   grouped?: boolean
   variant?: 'compact' | 'preview'
-  widthAnchorRef?: RefObject<HTMLElement>
+  widthAnchorRef?: RefObject<HTMLElement | null>
 } & ({ copyText?: string | undefined; copyLabel: string; copiedLabel: string } | {
   copyText?: undefined
   copyLabel?: string

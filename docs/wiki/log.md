@@ -2,6 +2,13 @@
 
 > 只追加、不修改历史。可用 `grep "^## \[" docs/wiki/log.md | tail -5` 看最近记录。前缀格式：`## [YYYY-MM-DD] <init|feat|fix|query|lint|chore> | <简述>`
 
+## [2026-12-09] feat | 合并上游 upstream/master（0.2.3-alpha.4）
+
+- 737 个上游提交合入 `work/upstream-merge-1209`，158 个冲突按来源取舍清零；`typecheck`（5 门禁）、`build`（10 门禁）、`test:docs`（21 门禁）全绿。
+- 结构变更：`Session` 实现拆到 `dsh-session-store`，fork 的 `LogOnlyEventOptions` 与 `ignorable` 检查随实现迁移；`dsh-session/surface` 与 `/fork` 子路径收敛为包根与 `/types`。
+- 修复：V5 编码器剥离再挂回 `backend`（V2 冻结编码器拒收该字段）、`ctx.fs.remove` 补回 `fs-local`、删除指向 React 18 的 `tsconfig` 类型映射、`RefObject<T | null>` 放宽、恢复 fork 的会话宽度滑动条。
+- 新增页面：[本轮合并记录](queries/upstream-merge-2026-12-09.md) 与规格页 `docs/wiki/specs/upstream-merge-2026-12-09.md`。
+
 ## [2026-09-16] init | wiki-memory hook 自动创建知识库骨架
 
 ## [2026-09-17] feat | 合并上游 upstream/master 并沉淀知识

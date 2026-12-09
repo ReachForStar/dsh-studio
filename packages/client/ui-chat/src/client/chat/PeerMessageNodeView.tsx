@@ -3,13 +3,13 @@
 import { memo, useMemo } from 'react'
 import type { AssistantBlock, MessageImagesOwnerProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm/types'
-import type { InjectFace, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { ChatNodeViewProps, PresentationInjected, ReasoningBodyOwnerProps } from '../contract/slots.ts'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ChatNodeViewProps, ReasoningBodyOwnerProps } from '../contract/slots.ts'
 import { AssistantMarkdown } from './AssistantMarkdown.tsx'
 import css from './PeerMessageNodeView.module.css'
 
 type PeerRenderSlot = PropsRenderSlots<'conversation.chat.reasoning.body' | 'conversation.chat.message.images'>['renderSlot']
-type PeerMessageNodeViewProps = ChatNodeViewProps<'peer-message'> & InjectFace<PresentationInjected>
+type PeerMessageNodeViewProps = ChatNodeViewProps<'peer-message'>
 
 /**
  * Render an Assistant child slot's content through the root Content Factories.

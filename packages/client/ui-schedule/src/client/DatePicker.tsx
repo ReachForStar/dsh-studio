@@ -99,7 +99,7 @@ export interface DatePickerProps {
   /** Whether the panel is showing. */
   readonly open: boolean
   /** The row's trigger button, which anchors the panel. */
-  readonly anchorRef: RefObject<HTMLButtonElement>
+  readonly anchorRef: RefObject<HTMLButtonElement | null>
   /** CSS anchor name assigned to the row trigger. */
   readonly anchorName: string
   /** The staged ISO date. */

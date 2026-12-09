@@ -87,7 +87,7 @@ function visibleBounds(root: HTMLElement, source: HTMLElement, view: Window): Bo
  * @returns current owner and area-local selection actions.
  */
 export function useTextInteraction(
-  rootRef: RefObject<HTMLElement>, surfaceRef: RefObject<HTMLElement>,
+  rootRef: RefObject<HTMLElement | null>, surfaceRef: RefObject<HTMLElement | null>,
   dispatchInteraction: (gesture: TextInteractionGesture) => string | null,
   registeredIds: readonly string[],
 ): TextInteractionBinding {
@@ -198,8 +198,7 @@ export function useTextInteraction(
     const insideSurface = (event: Event): boolean => event.composedPath().includes(surface)
     const pointerDown = (event: PointerEvent): void => {
       if (insideSurface(event)) return
-      const selection = document.getSelection()
-      previousRange = selection?.rangeCount === 1 ? selection.getRangeAt(0).cloneRange() : null
+      previousRange = readTextSelection(root, document.getSelection())?.range.cloneRange() ?? null
       dismiss()
       selectionChangedDuringGesture = false
       pointerSelecting = event.button === 0 && root.contains(event.target as Node)

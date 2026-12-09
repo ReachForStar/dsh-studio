@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import ToolResultPruner from '@deepseek-ai/dsh-compaction-tool-result-pruner'
 import { SessionFormatEventCollector, type SessionFormatEvent, type SessionFormatArtifact, type SessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
-import { Session, SessionId, SessionLogOffset, SessionSeq, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
-import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
-import { createMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { SESSION_FORMAT_VERSION, type SessionId, SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
+import type { Session } from '@deepseek-ai/dsh-session-store'
+import { buildForkSeed } from '@deepseek-ai/dsh-session'
+import { createMessage, type ToolCallId } from '@deepseek-ai/dsh-llm'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { releasedV5SessionFormatCodec as codec, assertV5RowAdmission, restoreReleasedV5Artifact } from '../src/index.ts'
 import { assertV5ForkResult } from '../src/fork-result.ts'
 
@@ -18,30 +21,39 @@ type MutableResult = {
   sourceEventSeqs?: number[]
 }
 
-function fork() {
-  const source = Session.create(SessionId('fork-parent'))
+async function fork(ctx: Context): Promise<Session> {
+  const source = await createUnpublishedSession(ctx, { id: brandString<SessionId>('fork-parent') })
   source.append('turn/start', { turn: 1 })
   source.append('step/start', { turn: 1, step: 1 })
   source.append('assistant/message', {
     turn: 1, step: 1, stream: [],
     message: createMessage({ role: 'assistant', source: { kind: 'model', provider: 'mock', model: 'mock' },
-      content: [{ type: 'tool-call', id: ToolCallId('read-one'), name: 'read', arguments: '{}' }] }),
+      content: [{ type: 'tool-call', id: brandString<ToolCallId>('read-one'), name: 'read', arguments: '{}' }] }),
   }, { surfaceOp: 'append' })
   const seed = buildForkSeed(source.snapshotEvents(), SessionSeq(2))
-  return Session.create(SessionId('fork-child'), seed, {
-    version: SESSION_FORMAT_VERSION, id: SessionId('fork-child'), createdAt: 1, delegationDepth: 0, isSeeded: true, parentSession: source.id,
-  }, SessionLogOffset(3))
+  return createUnpublishedSession(ctx, { id: brandString<SessionId>('fork-child'), seed, header: {
+    version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('fork-child'), createdAt: 1, delegationDepth: 0, isSeeded: true, parentSession: source.id,
+  }, inheritedEventCount: SessionLogOffset(3) })
 }
 
-function artifact(session = fork()): SessionFormatArtifact {
+function artifact(subject: Session): SessionFormatArtifact {
   return JSON.parse(JSON.stringify({
     // This edge's fixtures are V5 artifacts; a live Session is already at the writer generation.
-    header: { ...session.header, version: 5 }, events: session.snapshotEvents(), inheritedEventCount: session.inheritedEventCount,
+    header: { ...subject.header, version: 5 }, events: subject.snapshotEvents(), inheritedEventCount: subject.inheritedEventCount,
   })) as SessionFormatArtifact
 }
 
-function restore(events: readonly SessionFormatEvent[]) {
-  return restoreReleasedV5Artifact({ ...artifact(), events }, new Set(events.map(event => event.type)))
+let fixtureCtx: Context
+beforeEach(async () => {
+  fixtureCtx = new Context()
+  await fixtureCtx.plugin(MemorySessionDataService)
+})
+afterEach(async () => {
+  await fixtureCtx.fiber.dispose()
+})
+
+function restore(events: readonly SessionFormatEvent[], subject: Session): SessionFormatArtifact {
+  return restoreReleasedV5Artifact({ ...artifact(subject), events }, new Set(events.map(event => event.type)))
 }
 
 describe('V5 fork results', () => {
@@ -58,8 +70,8 @@ describe('V5 fork results', () => {
     }) }).toThrow('invalid V5 not-started fork result')
   })
 
-  it('persists original fork IDs and wording, restores relationships and retains nested inherited cuts', () => {
-    const child = fork()
+  it('persists original fork IDs and wording, restores relationships and retains nested inherited cuts', async () => {
+    const child = await fork(fixtureCtx)
     const original = artifact(child).events
     const before = JSON.stringify(original)
     const physical = codec.encodeHeader(artifact(child).header, child.inheritedEventCount)
@@ -72,14 +84,16 @@ describe('V5 fork results', () => {
     }
     expect(decoder.finish(output)).toBe(3)
     expect(output.values).toEqual(original)
-    expect(restore(output.values).events).toBe(output.values)
+    expect(restore(output.values, child).events).toBe(output.values)
     expect(JSON.stringify(original)).toBe(before)
     const result = child.snapshotEvents().find(event => event.type === 'tool/result')!
     expect(result.data.message.id).toBe(`forked-tool-result-read-one-${result.seq}`)
     expect(JSON.stringify(result)).toContain('The parent session may have executed it after the fork point.')
-    const nested = Session.create(SessionId('fork-grandchild'), buildForkSeed(child.snapshotEvents(), result.seq), {
-      version: SESSION_FORMAT_VERSION, id: SessionId('fork-grandchild'), createdAt: 1, delegationDepth: 0, isSeeded: true, parentSession: child.id,
-    }, SessionLogOffset(result.seq + 1))
+    const nested = await createUnpublishedSession(fixtureCtx, {
+      id: brandString<SessionId>('fork-grandchild'), seed: buildForkSeed(child.snapshotEvents(), result.seq), header: {
+        version: SESSION_FORMAT_VERSION, id: brandString<SessionId>('fork-grandchild'), createdAt: 1, delegationDepth: 0, isSeeded: true, parentSession: child.id,
+      }, inheritedEventCount: SessionLogOffset(result.seq + 1),
+    })
     expect(restoreReleasedV5Artifact(artifact(nested), new Set(original.map(event => event.type)))).toBeDefined()
   })
 
@@ -89,7 +103,7 @@ describe('V5 fork results', () => {
       new SessionProjectionRegistry(ctx)
       new TokenMeter(ctx)
       const pruner = new ToolResultPruner(ctx, { thresholdChars: 300, headChars: 100, tailChars: 100 })
-      const child = fork()
+      const child = await fork(fixtureCtx)
       const original = child.snapshotEvents().find(event => event.type === 'tool/result')!
       child.append('turn/start', { turn: 2 })
       child.append('step/start', { turn: 2, step: 1 })
@@ -107,7 +121,7 @@ describe('V5 fork results', () => {
       for (const event of events) decoder.decodeRow(codec.encodeEvent(event), output)
       expect(decoder.finish(output)).toBe(child.inheritedEventCount)
       expect(output.values).toEqual(events)
-      expect(restore(output.values).events).toEqual(events)
+      expect(restore(output.values, child).events).toEqual(events)
       const data = replacement.data as SessionFormatJsonObject
       const message = data['message'] as SessionFormatJsonObject
       const invalid = [
@@ -115,15 +129,16 @@ describe('V5 fork results', () => {
         { ...replacement, data: { ...data, message: { ...message, id: `forked-tool-result-read-one-${replacement.seq}` } } },
       ]
       for (const changed of invalid) {
-        expect(() => restore(events.map(event => event === replacement ? changed : event))).toThrow()
+        expect(() => restore(events.map(event => event === replacement ? changed : event), child)).toThrow()
       }
     } finally {
       await ctx.fiber.dispose()
     }
   })
 
-  it('rejects incomplete persisted result fields through V5 restoration', () => {
-    const original = artifact().events
+  it('rejects incomplete persisted result fields through V5 restoration', async () => {
+    const subject = await fork(fixtureCtx)
+    const original = artifact(subject).events
     const result = original.find(event => event.type === 'tool/result')!
     const data = result.data as SessionFormatJsonObject
     const message = data['message'] as SessionFormatJsonObject
@@ -133,7 +148,7 @@ describe('V5 fork results', () => {
     ]
     for (const invalid of variants) {
       const events = original.map(event => event === result ? { ...event, data: invalid } : event)
-      expect(() => restore(events)).toThrow()
+      expect(() => restore(events, subject)).toThrow()
     }
   })
 
@@ -144,11 +159,12 @@ describe('V5 fork results', () => {
     ['error result', (row: MutableResult) => { row.data.message.isError = false }],
     ['source references', (row: MutableResult) => { row.sourceEventSeqs = [2] }],
     ['content', (row: MutableResult) => { row.data.message.content = [] }],
-  ] as const)('rejects malformed fork %s', (_name, mutate) => {
-    const events = structuredClone(artifact().events)
+  ] as const)('rejects malformed fork %s', async (_name, mutate) => {
+    const subject = await fork(fixtureCtx)
+    const events = structuredClone(artifact(subject).events)
     const result = events.find(event => event.type === 'tool/result')!
     mutate(result as unknown as MutableResult)
-    expect(() => restore(events)).toThrow()
+    expect(() => restore(events, subject)).toThrow()
     expect(() => { assertV5RowAdmission(result) }).toThrow()
   })
 

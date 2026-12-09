@@ -1,6 +1,8 @@
 /** Developer surface positions and admission remain distinct from unknown ignorable records. */
-import { describe, expect, it } from 'vitest'
-import { Session, SessionId, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import { MemorySessionDataService, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import { SessionFormatEventCollector } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatArtifact, SessionFormatEvent, SessionFormatJsonValue } from '@deepseek-ai/dsh-session-format'
@@ -38,18 +40,26 @@ function restore(rows: readonly Row[]): SessionFormatArtifact {
   return restoreReleasedV5Artifact(input, new Set(input.events.map(event => event.type)))
 }
 
+let ctx: Context
+beforeEach(async () => {
+  ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+})
+afterEach(async () => {
+  await ctx.fiber.dispose()
+})
+
 describe('V5 developer relationship admission', () => {
   it('retains an empty developer position while replacing the protected system head', () => {
     const replacement: Row = { ...system, surfaceOp: { op: 'replace', startSeq: 2, endSeq: 2 }, sourceEventSeqs: [2], data: {
       ...coordinates, message: { id: 'replacement', role: 'system', source: { kind: 'system-prompt' }, content: [{ type: 'text', text: 'Updated' }] },
     } }
     const input = restore([...begin, system, emptyDeveloper, replacement])
-    const adopted: SessionHeader = {
-      version: SESSION_FORMAT_VERSION, id: SessionId(input.header.id), createdAt: input.header.createdAt,
-      isSeeded: input.header.isSeeded, delegationDepth: input.header.delegationDepth,
-    }
-    const session = Session.fromRestore(SessionId(input.header.id), input.events as SessionEvent[],
-      adopted, SessionLogOffset(0), 'detached')
+    const session = replaySessionFixture(ctx, {
+      id: SessionId(input.header.id), events: input.events as SessionEvent[],
+      header: { ...input.header, version: SESSION_FORMAT_VERSION } as unknown as SessionHeader,
+      inheritedEventCount: SessionLogOffset(0), eventState: 'detached',
+    })
     expect(session.surface.nodes).toEqual([4, 3])
     expect(session.deriveMessages().map(message => message.id)).toEqual(['replacement'])
     expect(input.events[3]?.data).toEqual(emptyDeveloper.data)

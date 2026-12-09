@@ -66,7 +66,7 @@ function rest(text: HTMLElement): void {
  * @param options - whether the marquee is held without the pointer.
  * @returns stable pointer enter and leave handlers for the row.
  */
-export function useHoverMarquee(text: RefObject<HTMLElement>, { hold = false }: HoverMarqueeOptions = {}): HoverMarquee {
+export function useHoverMarquee(text: RefObject<HTMLElement | null>, { hold = false }: HoverMarqueeOptions = {}): HoverMarquee {
   const hovered = useRef(false)
   const held = useRef(hold)
   const sync = useCallback((): void => {

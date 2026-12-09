@@ -14,10 +14,10 @@ import type { RefObject } from 'react'
  * that also counts as inside; omit when the root contains the whole popover.
  */
 export function useDismissOnOutsidePointer(
-  root: RefObject<HTMLElement>,
+  root: RefObject<HTMLElement | null>,
   open: boolean,
   setOpen: (open: boolean) => void,
-  portal?: RefObject<HTMLElement>,
+  portal?: RefObject<HTMLElement | null>,
 ): void {
   useEffect(() => {
     if (!open) return

@@ -38,7 +38,7 @@ export function SearchSettings({ rules, respectGitignore, onRespectGitignore, tr
   readonly rules: readonly ExclusionRule[]
   readonly respectGitignore: boolean
   readonly onRespectGitignore: (respectGitignore: boolean) => void
-  readonly trigger: RefObject<HTMLElement>
+  readonly trigger: RefObject<HTMLElement | null>
   readonly onChange: (rules: readonly ExclusionRule[]) => void
   readonly onClose: (refocus: boolean) => void
   readonly t: TranslateNS<'sidebarFiles'>

@@ -16,37 +16,19 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import type {
   AgentFactory,
   AgentHandle,
+  CreateAgentFromDataOptions,
   CreateAgentOptions,
   ResumeAgentOptions,
 } from '@deepseek-ai/dsh-agent'
 import { modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
 import type { ModelSelectionProjectionState } from '@deepseek-ai/dsh-agent'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
-import { interruptedTurnClosers, SessionPreparation } from '@deepseek-ai/dsh-session'
-import type { SessionEvent, SessionHeader, SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
+import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionData } from '@deepseek-ai/dsh-session-data'
+import { SessionPreparation } from '@deepseek-ai/dsh-session-store'
 import { PiLoopAgent } from './agent.ts'
-import type { PiDurableWrite } from './agent.ts'
 import { openPiSession } from './pi-session.ts'
 import type { OpenedPiSession, PiProviderConfig } from './pi-session.ts'
-
-/** One session's owned durable write handle plus its stored event cursor. */
-interface Durable {
-  readonly handle: PiDurableWrite
-  readonly stored: number
-}
-
-/** Minimal session-persistence service surface PiLoop create/resume needs. */
-interface PiPersistence {
-  create(
-    header: SessionHeader,
-    options?: { readonly inheritedEventCount?: SessionLogOffset },
-  ): Promise<PiDurableWrite>
-  open(id: SessionId, access: 'write'): Promise<PiDurableWrite & {
-    readonly header: { readonly cwd?: string }
-    readonly inheritedEventCount: SessionLogOffset
-    read(offset?: number, length?: number): Promise<readonly SessionEvent[]>
-  }>
-}
 
 /** Factory for opening one Pi session; injectable for tests. */
 export type OpenPiSession = (options: {
@@ -84,7 +66,7 @@ export interface PiLoopConfig {
  * itself under the `pi` backend via {@link AgentRegistry.setFactory}.
  */
 export class PiLoop extends Service implements AgentFactory {
-  static inject = ['agents', 'sessions', 'sessionProjections']
+  static inject = ['agents', 'sessions', 'sessionProjections', 'sessionData']
 
   /** Model-selection projection reader shared by every Pi-driven Session. */
   private modelProjectionHandle!: ProjectionHandle<ModelSelectionProjectionState>
@@ -105,88 +87,60 @@ export class PiLoop extends Service implements AgentFactory {
   }
 
   async createAgent(_ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
-    const persistence = this.ctx.get('sessionPersistence') as PiPersistence | undefined
-    return this.launch(
-      options,
-      'startup',
-      // A fresh session's durable identity is stored before publication; live
-      // events drain through the owned handle (see {@link PiLoopAgent}).
-      persistence === undefined
-        ? undefined
-        : async (session) => {
-          const handle = await persistence.create(session.header, {
-            inheritedEventCount: session.inheritedEventCount,
-          })
-          return { handle, stored: 0 }
-        },
-    )
+    return this.launch(options.sessionId, {
+      ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
+      ...options.setup === undefined ? {} : { setup: options.setup },
+    }, 'startup', () => this.ctx.sessionData.create(options.sessionId, options.meta, {
+      ...options.seed === undefined ? {} : { seed: options.seed },
+      ...options.inheritedEventCount === undefined ? {} : { inheritedEventCount: options.inheritedEventCount },
+      ...options.signal === undefined ? {} : { signal: options.signal },
+    }))
   }
 
   async resume(_ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle> {
     // A pi session's dsh log lives in persistence; resume must rehydrate its
-    // history (and header cwd) exactly like the dsh loop does, otherwise the
-    // reopened session loses every prior message and falls back to process.cwd.
-    const persistence = this.ctx.get('sessionPersistence') as PiPersistence | undefined
-    if (persistence === undefined) {
-      throw new Error('cannot resume a pi session: session persistence is not configured')
-    }
-    const id = options.resumeSessionId
-    const handle = await persistence.open(id, 'write')
-    try {
-      const persisted = await handle.read(0, undefined)
-      const closers = interruptedTurnClosers(persisted)
-      if (closers.length > 0) await handle.append(closers)
-      const cwd = handle.header.cwd
-      return await this.launch({
-        sessionId: id,
-        ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
-        meta: {
-          ...cwd === undefined ? {} : { cwd },
-          backend: 'pi' as const,
-        },
-        seed: [...persisted, ...closers],
-        inheritedEventCount: handle.inheritedEventCount,
-        ...options.setup === undefined ? {} : { setup: options.setup },
-      }, 'resume', {
-        handle,
-        stored: persisted.length + closers.length,
-      })
-    } catch (error: unknown) {
-      await handle.close().catch(() => {})
-      throw error
-    }
+    // history and header cwd like the dsh loop does, otherwise the reopened
+    // session loses every prior message and falls back to process.cwd.
+    return this.launch(options.resumeSessionId, {
+      ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
+      ...options.setup === undefined ? {} : { setup: options.setup },
+    }, 'resume', () => this.ctx.sessionData.open(options.resumeSessionId, { mode: 'write' }))
+  }
+
+  async createFromData(_ownerCtx: Context, data: SessionData, options: CreateAgentFromDataOptions): Promise<AgentHandle> {
+    const source = options.mode === 'create' ? 'startup' : 'resume'
+    return this.launch(data.header.id, {
+      ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
+      ...options.setup === undefined ? {} : { setup: options.setup },
+    }, source, () => Promise.resolve(data))
   }
 
   /**
-   * Prepare the dsh session, open one Pi session, wire the durable handle, and
-   * publish. `durableFactory` stores a fresh session; a resumed session passes
-   * its already-open handle directly.
+   * Prepare the dsh session over caller-owned data, open one Pi session, and
+   * publish. The data provider owns storage: the persistence backend's
+   * `session/event` listener stores live appends, so Pi needs no second sink.
+   * @param sessionId - identity of the Session to prepare.
+   * @param options - agent options and optional setup.
+   * @param source - creation source reported to the agent registry.
+   * @param acquire - opens or creates the writable Session data.
+   * @returns the published handle.
    */
   private async launch(
-    options: CreateAgentOptions,
+    sessionId: SessionId,
+    options: { readonly agentOptions?: CreateAgentOptions['agentOptions']; readonly setup?: CreateAgentOptions['setup'] },
     source: 'startup' | 'resume',
-    durableFactory:
-      | ((session: { readonly header: SessionHeader; readonly inheritedEventCount: SessionLogOffset }) => Promise<Durable>)
-      | Durable
-      | undefined,
+    acquire: () => Promise<SessionData>,
   ): Promise<AgentHandle> {
-    const cwd = options.meta?.cwd ?? process.cwd()
-    const preparation = SessionPreparation.create(this.ctx.sessions.prepare(options.sessionId, {
-      ...options.seed === undefined ? {} : { seed: options.seed },
-      ...options.meta === undefined ? {} : { meta: options.meta },
-      ...options.inheritedEventCount === undefined ? {} : { inheritedEventCount: options.inheritedEventCount },
-    }))
-
-    let durable: Durable | undefined
-    if (typeof durableFactory === 'function') {
-      try {
-        durable = await durableFactory(preparation.session)
-      } catch (error: unknown) {
-        preparation[Symbol.dispose]()
-        throw error
-      }
-    } else if (durableFactory !== undefined) {
-      durable = durableFactory
+    const data = await acquire()
+    const cwd = data.header.cwd ?? process.cwd()
+    let preparation: SessionPreparation
+    try {
+      preparation = SessionPreparation.create(this.ctx.sessions.prepare(data, { mode: source === 'startup' ? 'create' : 'restore' }))
+      // Store the marker the construction appended before the Session enters the store.
+      await data.flush()
+    } catch (error: unknown) {
+      await data.close().catch(() => {})
+      throw error
     }
 
     const agentProvider = options.agentOptions?.provider
@@ -205,18 +159,18 @@ export class PiLoop extends Service implements AgentFactory {
       })
     } catch (error: unknown) {
       preparation[Symbol.dispose]()
-      if (durable !== undefined) await durable.handle.close().catch(() => {})
+      await data.close().catch(() => {})
       throw error
     }
 
     const agent = new PiLoopAgent(
       this.ctx,
-      options.sessionId,
+      sessionId,
       options.agentOptions ?? {},
       preparation.session,
       opened.session,
-      durable?.handle,
-      durable?.stored,
+      undefined,
+      0,
       route,
       () => this.modelProjectionHandle.stateOf(preparation.session),
     )
@@ -225,7 +179,7 @@ export class PiLoop extends Service implements AgentFactory {
       agent.registerDshTools(tools)
       agent.registerPiTools(tools)
     }
-    return this.publish(agent, opened, options.setup, durable, source)
+    return this.publish(agent, opened, options.setup, data, source)
   }
 
   /** Run setup, publish the dsh session + agent, and return the owned handle. */
@@ -233,7 +187,7 @@ export class PiLoop extends Service implements AgentFactory {
     agent: PiLoopAgent,
     opened: OpenedPiSession,
     setup: CreateAgentOptions['setup'],
-    durable?: Durable,
+    data: SessionData,
     source: 'startup' | 'resume' = 'startup',
   ): Promise<AgentHandle> {
     try {
@@ -242,8 +196,7 @@ export class PiLoop extends Service implements AgentFactory {
     } catch (error: unknown) {
       await agent.dispose()
       opened.dispose()
-      await agent.flushDurable().catch(() => {})
-      await durable?.handle.close().catch(() => {})
+      await data.close().catch(() => {})
       throw error
     }
 
@@ -259,12 +212,12 @@ export class PiLoop extends Service implements AgentFactory {
         await agent.whenIdle()
         await agent.dispose()
         // Stopping Pi first guarantees no further appends; then drain the
-        // remaining events and release the durable write path.
+        // remaining events and release the data write path.
         opened.dispose()
-        await agent.flushDurable()
+        await this.ctx.sessions.flush(agent.session)
         detachAgent()
         detachSession()
-        await durable?.handle.close().catch(() => {})
+        await data.close().catch(() => {})
       },
     }
   }

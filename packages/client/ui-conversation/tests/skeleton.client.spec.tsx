@@ -1009,27 +1009,21 @@ describe('ConversationRoot resident composer', () => {
     expect(content.style.getPropertyValue('--dsh-chat-user-width')).toBe('')
   })
 
-  it('width handle drag persists the content width within the window clamp', async () => {
+  it('slider step → persist → window clamp round-trip', () => {
     localStorage.clear()
     const b = mount(sessionSnapshotOf())
     const content = b.view.container.querySelector('[data-conversation-content]') as HTMLElement
     Object.defineProperty(content, 'offsetWidth', { value: 1600, configurable: true })
     act(() => { fireResize(content, 1600) })
-    const handle = b.view.container.querySelector('[data-width-handle="right"]') as HTMLElement
-    expect(handle).not.toBeNull()
-    const captured = new Set<number>()
-    Object.assign(handle, {
-      setPointerCapture: (id: number) => { captured.add(id) },
-      hasPointerCapture: (id: number) => captured.has(id),
-      releasePointerCapture: (id: number) => { captured.delete(id) },
-    })
-    // Adaptive clamp at 1600px: min(1600 * 0.64, 880) = 880; the centered
-    // column grows 2px per pixel of outward travel.
-    fireEvent.pointerDown(handle, { pointerId: 7, button: 0, clientX: 800, clientY: 10 })
-    fireEvent.pointerMove(handle, { pointerId: 7, clientX: 910, clientY: 10 })
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 32)) })
+    const slider = b.view.container.querySelector('input[type="range"]') as HTMLInputElement
+    expect(slider).not.toBeNull()
+    // Adaptive clamp: min(1600 * 0.64, 880) = 880; max = 1600 − 176 = 1424.
+    expect(slider.min).toBe('640')
+    expect(slider.max).toBe('1424')
+    expect(slider.value).toBe('880')
+    expect(slider.getAttribute('aria-label')).toBeTruthy()
+    fireEvent.change(slider, { target: { value: '1100' } })
     expect(content.style.getPropertyValue('--dsh-chat-user-width')).toBe('1100px')
-    fireEvent.pointerUp(handle, { pointerId: 7, clientX: 910, clientY: 10 })
     expect(localStorage.getItem('dsh.conversation.contentWidth')).toBe('1100')
     // Window shrinks: the displayed width re-clamps (900 − 176 = 724) but the
     // stored preference stays, so widening the window restores it.
@@ -1037,26 +1031,26 @@ describe('ConversationRoot resident composer', () => {
     act(() => { fireResize(content, 900) })
     expect(content.style.getPropertyValue('--dsh-chat-user-width')).toBe('724px')
     expect(localStorage.getItem('dsh.conversation.contentWidth')).toBe('1100')
+    expect((b.view.container.querySelector('input[type="range"]') as HTMLInputElement).value).toBe('724')
   })
 
-  it('renders both width handles inside the conversation body before the scrollport', () => {
+  it('renders the width slider above the transcript', () => {
     const b = mount(sessionSnapshotOf())
     const content = b.view.container.querySelector('[data-conversation-content]') as HTMLElement
     act(() => { fireResize(content, 1200) })
+    const slider = b.view.container.querySelector('input[type="range"]') as HTMLElement
     const scroll = b.view.container.querySelector('[data-conversation-scroll]') as HTMLElement
-    for (const side of ['left', 'right'] as const) {
-      const handle = b.view.container.querySelector(`[data-width-handle="${side}"]`) as HTMLElement
-      expect(handle).not.toBeNull()
-      expect(content.contains(handle)).toBe(true)
-      // The handles sit in the body around the scrollport, so they never cover
-      // the transcript they size.
-      expect(handle.compareDocumentPosition(scroll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
+    const wrapper = b.view.container.querySelector('[data-conversation-width-slider]') as HTMLElement
+    expect(wrapper).not.toBeNull()
+    expect(wrapper.contains(slider)).toBe(true)
+    // The strip sits in the flow before the scrollport, so it never covers the
+    // transcript it sizes.
+    expect(wrapper.compareDocumentPosition(scroll) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('hero phase renders no width handle (no transcript to size)', () => {
+  it('hero phase renders no width slider (no transcript to size)', () => {
     const b = mount(sessionSnapshotOf({ blank: true }))
-    expect(b.view.container.querySelector('[data-width-handle]')).toBeNull()
+    expect(b.view.container.querySelector('input[type="range"]')).toBeNull()
   })
 
   it('floors a stored preference on a column narrower than the range floor', () => {

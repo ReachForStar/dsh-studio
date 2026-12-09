@@ -1,10 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { PiEventTranslator } from '@deepseek-ai/dsh-pi-agent-loop'
 
+let ctx: Context
+
 /** A translator wired to a fresh dsh Session with a captured Pi event emitter. */
-function harness() {
-  const session = Session.create(SessionId('pi-s'))
+async function harness() {
+  const session = await createUnpublishedSession(ctx, { id: SessionId('pi-s') })
   const translator = new PiEventTranslator(session)
   let listener: (event: unknown) => void = () => {}
   translator.subscribe({
@@ -13,9 +17,18 @@ function harness() {
   return { session, translator, emit: (event: unknown) => { listener(event) } }
 }
 
+beforeAll(async () => {
+  ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+})
+
+afterAll(async () => {
+  await ctx.fiber.dispose()
+})
+
 describe('PiEventTranslator', () => {
-  it('folds a text-only turn into the dsh log', () => {
-    const { session, emit } = harness()
+  it('folds a text-only turn into the dsh log', async () => {
+    const { session, emit } = await harness()
 
     emit({ type: 'turn_start' })
     emit({ type: 'message_end', message: { role: 'user', content: [{ type: 'text', text: 'hi' }] } })
@@ -36,8 +49,8 @@ describe('PiEventTranslator', () => {
     ])
   })
 
-  it('records tool calls and results inside the step', () => {
-    const { session, emit } = harness()
+  it('records tool calls and results inside the step', async () => {
+    const { session, emit } = await harness()
 
     emit({ type: 'turn_start' })
     emit({ type: 'message_end', message: { role: 'user', content: 'list files' } })
@@ -64,8 +77,8 @@ describe('PiEventTranslator', () => {
     ])
   })
 
-  it('carries the pending dsh request source (rpcId) onto the user message', () => {
-    const { session, translator, emit } = harness()
+  it('carries the pending dsh request source (rpcId) onto the user message', async () => {
+    const { session, translator, emit } = await harness()
     // The browser-prompt source variant (kind 'user' + rpcId) is declared by
     // the api-session-controller layer; assert the type here to model it.
     const source = { kind: 'user' as const, rpcId: 'req-42' }
@@ -78,8 +91,8 @@ describe('PiEventTranslator', () => {
     expect(users[0]?.data.source).toEqual(source)
   })
 
-  it('skips Pi custom injections and keeps only the real user message', () => {
-    const { session, emit } = harness()
+  it('skips Pi custom injections and keeps only the real user message', async () => {
+    const { session, emit } = await harness()
 
     emit({ type: 'turn_start' })
     emit({ type: 'message_end', message: { role: 'user', content: [{ type: 'text', text: 'hi' }] } })
@@ -92,8 +105,8 @@ describe('PiEventTranslator', () => {
     expect(users[0]?.data.content).toEqual([{ type: 'text', text: 'hi' }])
   })
 
-  it('records the pi model route on assistant messages', () => {
-    const session = Session.create(SessionId('pi-model'))
+  it('records the pi model route on assistant messages', async () => {
+    const session = await createUnpublishedSession(ctx, { id: SessionId('pi-model') })
     const translator = new PiEventTranslator(session, { provider: 'amax', modelId: 'qwen-3.8-27B' })
     let listener: (event: unknown) => void = () => {}
     translator.subscribe({

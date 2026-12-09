@@ -13,7 +13,14 @@ import { assertReleasedV5Header } from './validation.ts'
 
 function physicalV2(value: unknown): SessionFormatHeader {
   if (!isSessionFormatJsonObject(value) || value['version'] !== 5) throw new SessionFormatError('expected format v5 physical header')
-  return { ...value, version: 2 } as SessionFormatHeader
+  const { backend: _backend, ...v2Fields } = value
+  return { ...v2Fields, version: 2 } as SessionFormatHeader
+}
+
+/** The V5-only optional `backend` field carried on the physical line, if any. */
+function v5BackendField(value: unknown): { readonly backend?: SessionFormatHeader['backend'] } {
+  if (!isSessionFormatJsonObject(value) || value['backend'] === undefined) return {}
+  return { backend: value['backend'] as SessionFormatHeader['backend'] }
 }
 
 /**
@@ -23,13 +30,13 @@ function physicalV2(value: unknown): SessionFormatHeader {
 export const releasedV5SessionFormatCodec = Object.freeze({
   version: 5,
   decodeHeader(value: unknown) {
-    return { ...releasedV2SessionFormatCodec.decodeHeader(physicalV2(value)), version: 5 }
+    return { ...releasedV2SessionFormatCodec.decodeHeader(physicalV2(value)), ...v5BackendField(value), version: 5 }
   },
   createDecoder(value, recovery) {
     const decoder = releasedV2SessionFormatCodec.createDecoder(physicalV2(value), recovery)
     return {
       ...decoder,
-      header: { ...decoder.header, version: 5 },
+      header: { ...decoder.header, ...v5BackendField(value), version: 5 },
       decodeRow(row, context) {
         assertV5RowAdmission(row)
         decoder.decodeRow(row, {
@@ -41,7 +48,14 @@ export const releasedV5SessionFormatCodec = Object.freeze({
   },
   encodeHeader(header, inheritedEventCount) {
     assertReleasedV5Header(header)
-    return { ...releasedV2SessionFormatCodec.encodeHeader({ ...header, version: 2 }, inheritedEventCount), version: 5 }
+    // The frozen V2 encoder refuses the V5-only `backend` field; it rides the V5 line beside the V2 keys,
+    // as V3 already does. `decodeHeader` strips it back out for the V2 reader.
+    const { backend, ...v2Fields } = header
+    return {
+      ...releasedV2SessionFormatCodec.encodeHeader({ ...v2Fields, version: 2 }, inheritedEventCount),
+      ...backend === undefined ? {} : { backend },
+      version: 5,
+    }
   },
   encodeEvent(event: SessionFormatEvent) {
     if (event.type === 'developer/message' && event['ignorable'] === true) {

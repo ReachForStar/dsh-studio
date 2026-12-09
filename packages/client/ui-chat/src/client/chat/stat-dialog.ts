@@ -9,8 +9,8 @@ import { useDismissOnOutsidePointer } from '@deepseek-ai/dsh-client-ui-primitive
 export interface StatDialogSeat {
   open: boolean
   setOpen: (open: boolean) => void
-  rootRef: RefObject<HTMLSpanElement>
-  panelRef: RefObject<HTMLDivElement>
+  rootRef: RefObject<HTMLSpanElement | null>
+  panelRef: RefObject<HTMLDivElement | null>
   anchorName: string
 }
 

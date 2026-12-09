@@ -690,6 +690,32 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
 
   // --- render ---------------------------------------------------------------
 
+  // Stable handlers: the render passes one reference per action, so a row or
+  // group re-render cannot come from a callback recreated on this render.
+  const stagePaths = useCallback((paths: readonly string[]) => { stage(paths) }, [stage])
+  const unstagePaths = useCallback((paths: readonly string[]) => { unstage(paths) }, [unstage])
+  const deletePaths = useCallback((paths: readonly string[]) => { deleteUntracked(paths) }, [deleteUntracked])
+  const toggleWrap = useCallback(() => { setWrap(v => !v) }, [])
+  const closeDiff = useCallback(() => { setDiff(null) }, [])
+  const closeImageDiff = useCallback(() => { setImageDiff(null) }, [])
+  const closeImageFull = useCallback(() => { setImageFull(null) }, [])
+  const switchImageSide = useCallback(() => { setImageFullWhich(w => (w === 'old' ? 'new' : 'old')) }, [])
+  const openImageFull = useCallback((blob: GitBlob, which: 'old' | 'new') => {
+    setImageFull(blob)
+    setImageFullWhich(which)
+  }, [])
+  const cancelConfirm = useCallback(() => { setConfirm(null) }, [])
+  const closeRuleEditor = useCallback(() => { setRuleEditorOpen(false) }, [])
+  const closeModelModal = useCallback(() => { setModelModalOpen(false) }, [])
+  const saveRules = useCallback((scope: 'global' | 'repo', systemPrompt: string, userContext: string) =>
+    runAction(t('git.savingRules'), () => gitApi.rulesSave(cwd, repo.name, scope, systemPrompt, userContext))
+      .then(() => {
+        setRuleEditorOpen(false)
+        void reloadRules()
+      }), [cwd, reloadRules, repo.name, runAction, t])
+  const resetRules = useCallback(() =>
+    runAction(t('git.savingRules'), () => gitApi.rulesReset(cwd, repo.name, rules?.scope === 'repo' ? 'repo' : 'global')),
+  [cwd, repo.name, rules?.scope, runAction, t])
   const s = status
   const totalChanges = (s?.staged.length ?? 0) + (s?.unstaged.length ?? 0) + (s?.untracked.length ?? 0) + (s?.conflicted.length ?? 0)
   const nodes = layoutGraph(commits)
@@ -701,6 +727,28 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
   const headHash = s?.head ?? ''
   const pushRemote = branches?.upstream?.split('/')[0] ?? 'origin'
   const pushBranch = s?.branch ?? ''
+  // Group and row handlers close over the status this render shows, so they
+  // are rebuilt only when that status or the action they call changes.
+  const bulkStageConflicted = useCallback(() => { stagePaths((s?.conflicted ?? []).map(f => f.path)) },
+    [s?.conflicted, stagePaths])
+  const bulkUnstageStaged = useCallback(() => { unstagePaths((s?.staged ?? []).map(f => f.path)) },
+    [s?.staged, unstagePaths])
+  const bulkStageUnstaged = useCallback(() => { stagePaths((s?.unstaged ?? []).map(f => f.path)) },
+    [s?.unstaged, stagePaths])
+  const bulkStageUntracked = useCallback(() => { stagePaths((s?.untracked ?? []).map(f => f.path)) },
+    [s?.untracked, stagePaths])
+  const onRowOpen = useCallback((f: GitFile) => { void openDiff(f, false, false) }, [openDiff])
+  const onRowOpenStaged = useCallback((f: GitFile) => { void openDiff(f, false, true) }, [openDiff])
+  const onDiffUntracked = useCallback((f: GitFile, untracked: boolean) => { void openDiff(f, untracked, false) }, [openDiff])
+  const onRowStage = useCallback((f: GitFile) => { stagePaths([f.path]) }, [stagePaths])
+  const onRowUnstage = useCallback((f: GitFile) => { unstagePaths([f.path]) }, [unstagePaths])
+  const onRowDiscard = useCallback((f: GitFile) => { confirmDiscard([f.path]) }, [confirmDiscard])
+  const confirmPending = useCallback(() => {
+    if (confirm === 'discard') void doDiscard()
+    else if (confirm === 'reset-hard') void doResetHard()
+    else if (confirm === 'clean') void doClean()
+    else void doMergeAbort()
+  }, [confirm, doClean, doDiscard, doMergeAbort, doResetHard])
 
   return (
     <section className={css.card}>
@@ -897,14 +945,14 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           count={s.conflicted.length}
           tone="conflict"
           bulkLabel={t('git.markResolvedAll')}
-          onBulk={() => { stage(s.conflicted.map(f => f.path)) }}
+          onBulk={bulkStageConflicted}
         >
           {s.conflicted.map(f => (
             <FileRow
               key={f.path}
               file={f}
-              onOpen={() => void openDiff(f, false, false)}
-              onStage={() => { stage([f.path]) }}
+              onOpen={onRowOpen}
+              onStage={onRowStage}
               t={t}
               busy={busy}
             />
@@ -917,15 +965,15 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           count={s.staged.length}
           tone="staged"
           bulkLabel={t('git.unstageAll')}
-          onBulk={() => { unstage(s.staged.map(f => f.path)) }}
+          onBulk={bulkUnstageStaged}
         >
           {s.staged.map(f => (
             <FileRow
               key={f.path}
               file={f}
-              onOpen={() => void openDiff(f, false, true)}
-              onUnstage={() => { unstage([f.path]) }}
-              onDiscard={() => { confirmDiscard([f.path]) }}
+              onOpen={onRowOpenStaged}
+              onUnstage={onRowUnstage}
+              onDiscard={onRowDiscard}
               t={t}
               busy={busy}
             />
@@ -938,15 +986,15 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           count={s.unstaged.length}
           tone="changes"
           bulkLabel={t('git.stageAll')}
-          onBulk={() => { stage(s.unstaged.map(f => f.path)) }}
+          onBulk={bulkStageUnstaged}
         >
           {s.unstaged.map(f => (
             <FileRow
               key={f.path}
               file={f}
-              onOpen={() => void openDiff(f, false, false)}
-              onStage={() => { stage([f.path]) }}
-              onDiscard={() => { confirmDiscard([f.path]) }}
+              onOpen={onRowOpen}
+              onStage={onRowStage}
+              onDiscard={onRowDiscard}
               t={t}
               busy={busy}
             />
@@ -959,13 +1007,13 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           count={s.untracked.length}
           tone="untracked"
           bulkLabel={t('git.stageAll')}
-          onBulk={() => { stage(s.untracked.map(f => f.path)) }}
+          onBulk={bulkStageUntracked}
         >
           <UntrackedTree
             files={s.untracked}
-            onOpen={(f, untracked) => void openDiff(f, untracked, false)}
-            onStage={stage}
-            onDelete={deleteUntracked}
+            onOpen={onDiffUntracked}
+            onStage={stagePaths}
+            onDelete={deletePaths}
             t={t}
             busy={busy}
           />
@@ -1015,8 +1063,8 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           rows={diff.rows}
           staged={diff.staged}
           wrap={wrap}
-          onToggleWrap={() => { setWrap(v => !v) }}
-          onClose={() => { setDiff(null) }}
+          onToggleWrap={toggleWrap}
+          onClose={closeDiff}
           t={t}
         />
       )}
@@ -1027,8 +1075,8 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           oldUrl={imageDiff.oldUrl}
           newUrl={imageDiff.newUrl}
           oldError={imageDiff.oldError}
-          onFullscreen={(blob, which) => { setImageFull(blob); setImageFullWhich(which) }}
-          onClose={() => { setImageDiff(null) }}
+          onFullscreen={openImageFull}
+          onClose={closeImageDiff}
           t={t}
         />
       )}
@@ -1037,8 +1085,8 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
         <ImageFullscreen
           blob={imageFull}
           which={imageFullWhich}
-          onSwitch={() => { setImageFullWhich(w => (w === 'old' ? 'new' : 'old')) }}
-          onClose={() => { setImageFull(null) }}
+          onSwitch={switchImageSide}
+          onClose={closeImageFull}
           t={t}
         />
       )}
@@ -1049,13 +1097,8 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
         <ConfirmModal
           kind={confirm}
           count={confirmPaths.length}
-          onConfirm={() => {
-            if (confirm === 'discard') void doDiscard()
-            else if (confirm === 'reset-hard') void doResetHard()
-            else if (confirm === 'clean') void doClean()
-            else void doMergeAbort()
-          }}
-          onCancel={() => { setConfirm(null) }}
+          onConfirm={confirmPending}
+          onCancel={cancelConfirm}
           t={t}
         />
       )}
@@ -1083,14 +1126,9 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
       {ruleEditorOpen && (
         <RuleEditor
           rules={rules}
-          onSave={(scope, systemPrompt, userContext) =>
-            runAction(t('git.savingRules'), () => gitApi.rulesSave(cwd, repo.name, scope, systemPrompt, userContext))
-              .then(() => {
-                setRuleEditorOpen(false)
-                void reloadRules()
-              })}
-          onReset={() => runAction(t('git.savingRules'), () => gitApi.rulesReset(cwd, repo.name, rules?.scope === 'repo' ? 'repo' : 'global'))}
-          onClose={() => { setRuleEditorOpen(false) }}
+          onSave={saveRules}
+          onReset={resetRules}
+          onClose={closeRuleEditor}
           t={t}
         />
       )}
@@ -1100,7 +1138,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
           models={models}
           current={genModel}
           onPick={saveGenModel}
-          onClose={() => { setModelModalOpen(false) }}
+          onClose={closeModelModal}
           t={t}
         />
       )}
@@ -1141,11 +1179,11 @@ function Group({ title, count, tone, bulkLabel, onBulk, children }: GroupProps) 
 
 interface FileRowProps {
   file: GitFile
-  onOpen: () => void
-  onStage?: () => void
-  onUnstage?: () => void
-  onDiscard?: () => void
-  onDelete?: () => void
+  onOpen: (file: GitFile) => void
+  onStage?: (file: GitFile) => void
+  onUnstage?: (file: GitFile) => void
+  onDiscard?: (file: GitFile) => void
+  onDelete?: (file: GitFile) => void
   t: TFunc
   busy: string | null
 }
@@ -1154,7 +1192,7 @@ interface FileRowProps {
 function FileRow({ file, onOpen, onStage, onUnstage, onDiscard, onDelete, t, busy }: FileRowProps) {
   const letter = statusLetter(file.status, t)
   return (
-    <div className={css.fileRow} onClick={onOpen}>
+    <div className={css.fileRow} onClick={() => { onOpen(file) }}>
       <span className={`${css.statusBadge} ${css[`st-${letter}`]}`}>{letter}</span>
       <span className={css.fileName} title={file.path}>
         {file.renameFrom !== undefined ? `${basename(file.renameFrom)} → ` : ''}{basename(file.path)}
@@ -1162,16 +1200,16 @@ function FileRow({ file, onOpen, onStage, onUnstage, onDiscard, onDelete, t, bus
       {dirname(file.path) !== '' && <span className={css.fileDir}>{dirname(file.path)}</span>}
       <span className={css.fileActions} onClick={(e) => { e.stopPropagation() }}>
         {onStage !== undefined && (
-          <button className={css.rowBtn} title={t('git.stage')} disabled={busy !== null} onClick={onStage}>＋</button>
+          <button className={css.rowBtn} title={t('git.stage')} disabled={busy !== null} onClick={() => { onStage(file) }}>＋</button>
         )}
         {onUnstage !== undefined && (
-          <button className={css.rowBtn} title={t('git.unstage')} disabled={busy !== null} onClick={onUnstage}>－</button>
+          <button className={css.rowBtn} title={t('git.unstage')} disabled={busy !== null} onClick={() => { onUnstage(file) }}>－</button>
         )}
         {onDiscard !== undefined && (
-          <button className={css.rowBtn} title={t('git.discard')} disabled={busy !== null} onClick={onDiscard}>⟲</button>
+          <button className={css.rowBtn} title={t('git.discard')} disabled={busy !== null} onClick={() => { onDiscard(file) }}>⟲</button>
         )}
         {onDelete !== undefined && (
-          <button className={css.rowBtn} title={t('git.deleteFile')} disabled={busy !== null} onClick={onDelete}>✕</button>
+          <button className={css.rowBtn} title={t('git.deleteFile')} disabled={busy !== null} onClick={() => { onDelete(file) }}>✕</button>
         )}
       </span>
     </div>
@@ -1199,6 +1237,9 @@ interface UntrackedTreeProps {
 
 /** Untracked files as a two-level directory tree (root files first). */
 function UntrackedTree({ files, onOpen, onStage, onDelete, t, busy }: UntrackedTreeProps) {
+  const openUntracked = useCallback((f: GitFile): void => { onOpen(f, true) }, [onOpen])
+  const stageOne = useCallback((f: GitFile): void => { onStage([f.path]) }, [onStage])
+  const deleteOne = useCallback((f: GitFile): void => { onDelete([f.path]) }, [onDelete])
   const rootFiles = files.filter(f => dirname(f.path) === '')
   const tree = useMemo(() => buildUntrackedTree(files), [files])
   const shown = files.slice(0, 200)
@@ -1210,9 +1251,9 @@ function UntrackedTree({ files, onOpen, onStage, onDelete, t, busy }: UntrackedT
     <FileRow
       key={f.path}
       file={f}
-      onOpen={() => { onOpen(f, true) }}
-      onStage={() => { onStage([f.path]) }}
-      onDelete={() => { onDelete([f.path]) }}
+      onOpen={openUntracked}
+      onStage={stageOne}
+      onDelete={deleteOne}
       t={t}
       busy={busy}
     />

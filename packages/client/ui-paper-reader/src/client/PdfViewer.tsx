@@ -66,8 +66,8 @@ export function PdfViewer(props: PdfViewerProps): ReactNode {
   const [active, setActive] = useState<{ readonly annotation: PaperAnnotation; readonly x: number; readonly y: number }>()
   const [translation, setTranslation] = useState<TranslationView>()
   // Source text per page, kept so a target switch re-runs without re-extracting.
-  const translationSource = useRef<{ readonly kind: TranslationView['kind']; readonly pages: readonly string[] }>()
-  const translationLife = useRef<AbortController>()
+  const translationSource = useRef<{ readonly kind: TranslationView['kind']; readonly pages: readonly string[] } | undefined>(undefined)
+  const translationLife = useRef<AbortController | undefined>(undefined)
 
   // A closing viewer must also stop the model call it started.
   useEffect(() => () => { translationLife.current?.abort() }, [])
@@ -194,6 +194,14 @@ export function PdfViewer(props: PdfViewerProps): ReactNode {
     if (source === undefined || translation?.target === target) return
     runTranslation(source.kind, source.pages, target)
   }, [runTranslation, translation?.target])
+  const selectAnnotation = useCallback((annotation: PaperAnnotation, x: number, y: number): void => {
+    setActive({ annotation, x, y })
+  }, [])
+  const translateSelection = useCallback((text: string): void => {
+    dismiss()
+    runTranslation('selection', [text], translateTarget)
+  }, [dismiss, runTranslation, translateTarget])
+  const dismissActive = useCallback((): void => { setActive(undefined) }, [])
 
   if (load.kind === 'failed') {
     return <p className={css.status} role="alert">{t('loadFailed')}</p>
@@ -259,7 +267,7 @@ export function PdfViewer(props: PdfViewerProps): ReactNode {
           {Array.from({ length: load.document.numPages }, (_, index) => (
             <PdfPage key={index} document={load.document} page={index + 1} signal={signal} t={t} zoom={zoom}
               annotations={annotations.filter(annotation => annotation.page === index + 1)}
-              onSelectAnnotation={(annotation, x, y) => { setActive({ annotation, x, y }) }} />
+              onSelectAnnotation={selectAnnotation} />
           ))}
         </div>
         <section className={css.notes} aria-label={t('annotations')}>
@@ -286,11 +294,11 @@ export function PdfViewer(props: PdfViewerProps): ReactNode {
       {selection === undefined
         ? undefined
         : <SelectionMenu selection={selection} t={t} ask={ask} onCreate={onCreate} onDismiss={dismiss}
-          onTranslate={(text) => { dismiss(); runTranslation('selection', [text], translateTarget) }} />}
+          onTranslate={translateSelection} />}
       {active === undefined
         ? undefined
         : <AnnotationMenu annotation={active.annotation} x={active.x} y={active.y} t={t}
-          onRemove={onRemove} onDismiss={() => { setActive(undefined) }} />}
+          onRemove={onRemove} onDismiss={dismissActive} />}
       {translation === undefined
         ? undefined
         : <TranslationCard view={translation} t={t} onTarget={changeTarget} onClose={closeTranslation} />}

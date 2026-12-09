@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import { MemorySessionDataService, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SessionFormatEventCollector, type SessionFormatEvent, type SessionFormatJsonObject } from '@deepseek-ai/dsh-session-format'
 import { createSessionFormatCatalogWithChildren, sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
-import { Session, SessionId, SessionLogOffset, type SessionEvent, type SessionHeader, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset, type SessionEvent, type SessionHeader, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { imageOffloadProjection } from '@deepseek-ai/dsh-compaction-image-offload/projection'
 import { createSessionFormatV4ToV5 } from '../src/index.ts'
 import { remapV4References } from '../src/references.ts'
@@ -25,6 +27,15 @@ function restore(rows: readonly SessionFormatEvent[], physical = header) {
   for (const event of rows) reader.decodeRow(event)
   return reader.finish()
 }
+
+let ctx: Context
+beforeEach(async () => {
+  ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+})
+afterEach(async () => {
+  await ctx.fiber.dispose()
+})
 
 describe('V3 interrupted-turn migration', () => {
   it('closes an interrupted turn at the next-turn restart and reopens the resulting V5 unchanged', () => {
@@ -96,7 +107,10 @@ describe('V3 interrupted-turn migration', () => {
     expect(artifact.events[15]).toMatchObject({ data: { source: { kind: 'session-reference', sessionId: 'other', seq: 4, sessionFormatVersion: 3 } } })
     expect(artifact.events[16]).toEqual({ ...source[15], type: 'plugin:external/opaque', seq: 16 })
     expect(artifact.header).toEqual(nativeHeader)
-    const session = Session.fromRestore(nativeHeader.id, artifact.events as SessionEvent[], nativeHeader, SessionLogOffset(0), 'detached')
+    const session = replaySessionFixture(ctx, {
+      id: nativeHeader.id, events: artifact.events as SessionEvent[], header: nativeHeader,
+      inheritedEventCount: SessionLogOffset(0), eventState: 'detached',
+    })
     expect(session.deriveMessages().map(message => message.id)).toEqual(['checkpoint', 'capture'])
     expect(source).toEqual(original)
   })
@@ -109,7 +123,10 @@ describe('V3 interrupted-turn migration', () => {
     ]))
     expect(artifact.events[7]).toMatchObject({ data: { targets: [{ seq: 6, imageIndexes: [0] }] } })
     expect(artifact.header).toEqual(nativeHeader)
-    const session = Session.fromRestore(nativeHeader.id, artifact.events as SessionEvent[], nativeHeader, SessionLogOffset(0), 'detached', [imageOffloadProjection])
+    const session = replaySessionFixture(ctx, {
+      id: nativeHeader.id, events: artifact.events as SessionEvent[], header: nativeHeader,
+      inheritedEventCount: SessionLogOffset(0), eventState: 'detached', projections: [imageOffloadProjection],
+    })
     expect(session.deriveMessages()).toMatchObject([{ id: 'picture', content: [{ type: 'image', attachment: image.attachment, offloaded: true }] }])
   })
 

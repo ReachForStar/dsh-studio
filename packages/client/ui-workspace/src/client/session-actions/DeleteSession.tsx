@@ -3,7 +3,7 @@
  * action and the second removes the log, so a stray click cannot destroy a
  * conversation; cancelling writes nothing.
  */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionDeleteConfirmProps, SessionDeleteConfirmRequest } from '../contract/slots.ts'
 import css from './DeleteSession.module.css'
@@ -40,11 +40,11 @@ function DeleteConfirmForm({ request, deleteSession, onSettle, t }: {
   const [armed, setArmed] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const close = (): void => {
+  const close = useCallback((): void => {
     if (deleting) return
     onSettle()
-  }
-  const confirm = (): void => {
+  }, [deleting, onSettle])
+  const confirm = useCallback((): void => {
     if (!armed) {
       setArmed(true)
       return
@@ -59,7 +59,7 @@ function DeleteConfirmForm({ request, deleteSession, onSettle, t }: {
       setArmed(false)
       setError(deleteFailure(reason, t))
     })
-  }
+  }, [armed, deleteSession, onSettle, request.sessionId, t])
   return (
     <Modal
       open

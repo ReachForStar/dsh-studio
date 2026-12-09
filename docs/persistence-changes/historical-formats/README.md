@@ -34,7 +34,7 @@ The index is generated from validated snapshots and the current writer constant.
 | 3 | PR #4320 | [V3](v3.md) | [JSON](v3.schema.json) | 60 / 467 |
 | 4 | `dsh-session-v4` | [V4](v4.md) | [JSON](v4.schema.json) | 63 / 485 |
 | 5 | `dsh-v0.2.3-alpha.4` | [V5](v5.md) | [JSON](v5.schema.json) | 78 / 782 |
-| 6 | Current checkout | [Current catalog](../../persistence-catalog.md) | [JSON](../../persistence-schema.json) | 78 / 783 |
+| 6 | Current checkout | [Current catalog](../../persistence-catalog.md) | [JSON](../../persistence-schema.json) | 78 / 787 |
 
 <!-- persistence-format-index:end -->
 

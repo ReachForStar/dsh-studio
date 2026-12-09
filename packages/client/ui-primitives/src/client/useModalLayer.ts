@@ -46,7 +46,7 @@ const focusable = 'button:not(:disabled), input:not(:disabled), textarea:not(:di
  * @param open - whether this layer is active.
  * @param onClose - top-layer Escape or application close action.
  */
-export function useModalLayer(dialog: RefObject<HTMLElement>, open: boolean, onClose: () => void): void {
+export function useModalLayer(dialog: RefObject<HTMLElement | null>, open: boolean, onClose: () => void): void {
   const close = useRef(onClose)
   const pendingRestore = useRef<HTMLElement | undefined>(undefined)
   close.current = onClose

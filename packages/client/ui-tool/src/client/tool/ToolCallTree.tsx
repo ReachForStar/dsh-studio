@@ -84,6 +84,7 @@ type SubCallListProps = Pick<ToolTreeProps, 'renderSlot' | 'cwd' | 'openFile' | 
   renderFallback: (owner: ToolCallOwnerProps) => ReactNode
   subCalls: readonly ToolCallBlock[]
   home?: string | undefined
+  programCallsOpen: boolean
 }
 
 /**
@@ -135,20 +136,24 @@ type ProgramCallBranchProps = Pick<ToolTreeProps, 'renderSlot' | 'cwd' | 'openFi
   toolName: string
   block: ToolCallBlock
   home?: string | undefined
+  /** Whether the work-details mode shows the row open without a toggle. */
+  programCallsOpen: boolean
   /** The program's own toolview and its sub-call rows, mounted only while this row is open. */
   children: ReactNode
 }
 
 /**
- * Render a program call's row and, while the program runs and that row is closed, one row for the
- * sub-call it is running or ran last. The row's expanded body is `children`.
- * @param props - The program call, its expanded body, and the props each rendered call forwards.
- * @returns The program call's row, followed by its current sub-call row while it runs closed.
+ * Render a program call's row with its expanded body `children`.
+ * @param props - The program call, its expanded body, and the disclosure and locale seats it reads.
+ * @returns The program call's row.
  */
 const ProgramCallBranch = memo(function ProgramCallBranch({
-  toolName, block, renderSlot, cwd, home, openFile, renderFallback, inspectCall, openView, loadImage, useDisclosure, t, children,
+  toolName, block, renderSlot, cwd, home, openFile, renderFallback, inspectCall, openView, loadImage, useDisclosure,
+  t, programCallsOpen, children,
 }: ProgramCallBranchProps) {
-  const { expanded, toggle } = useDisclosure()
+  // The reader's own choice persists underneath, so leaving Verbose restores rows the reader opened.
+  const { expanded: opened, toggle } = useDisclosure()
+  const expanded = programCallsOpen || opened
   const state = useMemo(() => toolRowModel(toolName, block).state, [toolName, block])
   // The sub-call under a running, closed row: the last one started that has not settled. Between
   // two sub-calls it is the last one started, so the rows below do not shift.
@@ -157,7 +162,7 @@ const ProgramCallBranch = memo(function ProgramCallBranch({
     : undefined
   return (
     <>
-      <ProgramCallRow toolName={toolName} block={block} expanded={expanded} onToggle={toggle} t={t}>
+      <ProgramCallRow toolName={toolName} block={block} expanded={expanded} collapsible={!programCallsOpen} onToggle={toggle} t={t}>
         {children}
       </ProgramCallRow>
       {currentSubCall !== undefined && (
@@ -180,11 +185,12 @@ const ProgramCallBranch = memo(function ProgramCallBranch({
 
 /** One call's rows: its dispatched view and its sub-calls, under a header row when the call runs a program. */
 const ToolCallBranch = memo(function ToolCallBranch({
-  renderSlot, block, cwd, home, openFile, renderFallback, inspectCall, openView, loadImage, useDisclosure, t,
+  renderSlot, block, cwd, home, openFile, renderFallback, inspectCall, openView, loadImage, useDisclosure, t, programCallsOpen,
 }: Pick<ToolTreeProps, 'renderSlot' | 'cwd' | 'openFile' | 'inspectCall' | 'openView' | 'loadImage' | 'useDisclosure' | 't'> & {
   renderFallback: (owner: ToolCallOwnerProps) => ReactNode
   block: ToolCallBlock
   home?: string | undefined
+  programCallsOpen: boolean
 }) {
   const call = useMemo(() => toolCallPhase(block), [block])
   const callId = block.callId
@@ -218,6 +224,7 @@ const ToolCallBranch = memo(function ToolCallBranch({
       useDisclosure={useDisclosure}
       loadImage={loadImage}
       t={t}
+      programCallsOpen={programCallsOpen}
     />
   ) : null
   return (
@@ -240,6 +247,7 @@ const ToolCallBranch = memo(function ToolCallBranch({
           inspectCall={inspectCall}
           openView={openView}
           loadImage={loadImage}
+          programCallsOpen={programCallsOpen}
         >
           <div className={clsx(css.nested, css.rows)}>
             {view}
@@ -263,8 +271,8 @@ const ToolCallBranch = memo(function ToolCallBranch({
  * @returns the Tool call tree.
  */
 export function ToolCallTree({
-  renderSlot, node, cwd, openFile, inspectCall, openView, loadImage, useDisclosure, useHostInfo, t, useContextMenu, sessionId,
-  resolveFilePath,
+  renderSlot, node, cwd, openFile, inspectCall, openView, loadImage, useDisclosure, usePresentation, useHostInfo, t,
+  useContextMenu, sessionId, resolveFilePath,
 }: ToolTreeProps) {
   const { getTriggerProps } = useContextMenu()
   const getFileTriggerProps = useCallback((path: string) => getTriggerProps(() => ({
@@ -273,6 +281,7 @@ export function ToolCallTree({
   const renderFallback = useCallback((owner: ToolCallOwnerProps) =>
     <GenericToolCard {...owner} t={t} getFileTriggerProps={getFileTriggerProps} />, [t, getFileTriggerProps])
   const home = useHostInfo(info => info.home)
+  const programCallsOpen = usePresentation(policy => policy.programCallsOpen)
   return (
     <ToolCallBranch
       renderSlot={renderSlot}
@@ -286,6 +295,7 @@ export function ToolCallTree({
       useDisclosure={useDisclosure}
       loadImage={loadImage}
       t={t}
+      programCallsOpen={programCallsOpen}
     />
   )
 }

@@ -7,7 +7,7 @@
  * and a deck that cannot be parsed, each get their own line instead of an
  * empty body.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useCallback, useMemo, type ReactNode } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { parsePptx } from '../office/pptx.ts'
@@ -38,13 +38,19 @@ export function PptxBody({ content, t, saveBytes, saving, saveFailure }: PptxBod
       return { kind: 'failed' }
     }
   }, [data])
+  const blocks = useCallback((drafts: readonly (readonly string[])[]) => drafts.map((lines, index) => ({
+    heading: t('slide', { index: index + 1 }), texts: lines,
+  })), [t])
+  const changed = useCallback((drafts: readonly (readonly string[])[], baseline: readonly (readonly string[])[]) =>
+    drafts.some((lines, index) => lines.some((line, textIndex) => line !== baseline[index]?.[textIndex])), [])
+  const draft = useCallback((texts: readonly (readonly string[])[]) => texts, [])
   return (
     <OfficeDraftBody
       view={view}
       empty={NO_SLIDES}
-      blocks={drafts => drafts.map((lines, index) => ({ heading: t('slide', { index: index + 1 }), texts: lines }))}
-      changed={(drafts, baseline) => drafts.some((lines, index) => lines.some((line, textIndex) => line !== baseline[index]?.[textIndex]))}
-      draft={texts => texts}
+      blocks={blocks}
+      changed={changed}
+      draft={draft}
       saveBytes={saveBytes}
       saving={saving}
       failure={saveFailure}

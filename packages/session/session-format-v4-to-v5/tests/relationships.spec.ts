@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest'
-import { Session, SessionId, SessionLogOffset, type SessionEvent, type SessionHeader } from '@deepseek-ai/dsh-session'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { Context } from '@deepseek-ai/cordis'
+import { MemorySessionDataService, replaySessionFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId, SessionLogOffset, SESSION_FORMAT_VERSION, type SessionEvent, type SessionHeader } from '@deepseek-ai/dsh-session'
 import { sessionFormatCatalog } from '@deepseek-ai/dsh-session-format-catalog'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 
@@ -31,7 +33,11 @@ function reopen(rows: readonly Row[], inherited = 0, seeded = false) {
   }
   const artifact = restore.finish()
   expect(artifact.inheritedEventCount).toBe(inherited)
-  const session = Session.fromRestore(SessionId(artifact.header.id), artifact.events as SessionEvent[], artifact.header as unknown as SessionHeader, SessionLogOffset(inherited), 'detached')
+  const session = replaySessionFixture(ctx, {
+    id: SessionId(artifact.header.id), events: artifact.events as SessionEvent[],
+    header: { ...artifact.header, version: SESSION_FORMAT_VERSION } as unknown as SessionHeader,
+    inheritedEventCount: SessionLogOffset(inherited), eventState: 'detached',
+  })
   return { artifact, messages: session.deriveMessages() }
 }
 
@@ -50,6 +56,15 @@ const change = (rows: Row[], index: number, data: Record<string, unknown>): Row[
 const retry = (changes: Record<string, unknown> = {}) => row('llm/retry', { ...step, retryId: 'retry', retry: 1, provider: 'mock', policyKey: 'policy', ...changes })
 const retryStart = (changes: Record<string, unknown> = {}) => row('llm/retry-started', { ...step, retryId: 'retry', retry: 1, ...changes })
 const dispatch = (type: 'start' | 'end', changes: Record<string, unknown> = {}) => row(type === 'start' ? 'tool/ptc-dispatch-start' : 'tool/ptc-dispatch', { rootCallId: 'root', parentCallId: 'root', subCallId: 'child', name: 'read', arguments: { a: 1, b: 2 }, ...changes })
+
+let ctx: Context
+beforeEach(async () => {
+  ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
+})
+afterEach(async () => {
+  await ctx.fiber.dispose()
+})
 
 describe('mandatory V5 lifecycle restoration', () => {
   it('retains valid ordinary tool exchanges and open interrupted tails', () => {

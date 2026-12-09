@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SshRemoteDefinition, SshRemoteSaveRequest } from '@reachforstar/dsh-host-ssh-remotes/types'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -117,7 +117,7 @@ export function SshSection({ controller, useSnapshot, t }: SshSectionProps): Rea
     setEditing(draftOf(definition))
   }
 
-  const submit = async (event: FormEvent): Promise<void> => {
+  const submit = async (event: SyntheticEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     if (editing === null || formBusy) return
     const problem = validateDraft(editing, t)

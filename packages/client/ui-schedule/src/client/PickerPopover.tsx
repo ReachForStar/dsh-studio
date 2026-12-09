@@ -11,7 +11,7 @@ export interface PickerPopoverProps {
   /** Whether the panel is mounted. */
   readonly open: boolean
   /** The row's trigger button, which anchors the panel and counts as inside for dismissal. */
-  readonly anchorRef: RefObject<HTMLElement>
+  readonly anchorRef: RefObject<HTMLElement | null>
   /** CSS anchor name assigned to the trigger. */
   readonly anchorName: string
   /** Accessible name of the panel. */

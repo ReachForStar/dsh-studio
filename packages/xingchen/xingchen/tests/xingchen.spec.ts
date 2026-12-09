@@ -6,7 +6,8 @@ import type { Agent, AgentStatus } from '@deepseek-ai/dsh-agent'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import { ManualCompactionError } from '@deepseek-ai/dsh-compaction'
 import { ToolCallId, createUserMessage } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId, SessionStore } from '@deepseek-ai/dsh-session'
+import { type Session, SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import type { UserMessage } from '@deepseek-ai/dsh-session'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -15,7 +16,7 @@ import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import type { A2ABridgeConfig, A2ADispatchRequest, A2APeerReply } from '@reachforstar/dsh-a2a'
 import type { SessionEvent, TurnEndReason } from '@deepseek-ai/dsh-session/types'
-import { createInboxStub } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createInboxStub, createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import * as xingchen from '../src/index.ts'
 import type { XingchenConfig, XingchenUnitState } from '../src/index.ts'
 import * as xingchenClear from '../src/clear.ts'
@@ -79,8 +80,8 @@ const BRIDGE = {
 } as unknown as A2ABridgeConfig
 
 /** One live idle agent with a store-created session, as command handlers expect. */
-function stubAgent(ctx: Context, id: string): { agent: Agent; session: Session } {
-  const session = ctx.sessions.create(SessionId(id))
+async function stubAgent(ctx: Context, id: string): Promise<{ agent: Agent; session: Session }> {
+  const session = await createLiveSession(ctx, { id: SessionId(id) })
   const inbox = createInboxStub()
   let status: AgentStatus = 'idle'
   const agent: Agent = {
@@ -135,6 +136,7 @@ interface Harness {
  */
 async function harness(stub: A2AStub = a2aStub(), mode: 'auto' | 'a2a' = 'a2a', extra: XingchenConfig = {}): Promise<Harness> {
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(CommandRuntime)
@@ -151,7 +153,7 @@ async function harness(stub: A2AStub = a2aStub(), mode: 'auto' | 'a2a' = 'a2a', 
   const plugin = await ctx.plugin(xingchen, config)
   disposers.push(async () => { await plugin.dispose() })
   const projection = await ctx.sessionProjections.register(xingchen.xingchenProjectionDefinition)
-  const { agent, session } = stubAgent(ctx, `xingchen-${Math.random()}`)
+  const { agent, session } = await stubAgent(ctx, `xingchen-${Math.random()}`)
   await ctx.agents.register(agent)
   return { ctx, agent, session, a2a: stub, subagents, plugin, projection }
 }
@@ -389,6 +391,7 @@ describe('本机专家席（默认）', () => {
 
   it('本机席位超时后释放子运行并以错误结果落定，不再无限等待', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(CommandRuntime)
@@ -405,7 +408,7 @@ describe('本机专家席（默认）', () => {
     ctx.provide('subagents', slow as never)
     const plugin = await ctx.plugin(xingchen, { seats: { tianquan: { timeoutMs: 5 } } })
     disposers.push(async () => { await plugin.dispose() })
-    const { agent } = stubAgent(ctx, `xingchen-timeout-${Math.random()}`)
+    const { agent } = await stubAgent(ctx, `xingchen-timeout-${Math.random()}`)
     await ctx.agents.register(agent)
     const execution = await ctx.commands.execute(agent, '/review 评估', [], signal)
     expect(execution?.result.kind).toBe('error')
@@ -415,6 +418,7 @@ describe('本机专家席（默认）', () => {
 
   it('超时释放子运行时忽略释放本身的失败', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(CommandRuntime)
@@ -430,7 +434,7 @@ describe('本机专家席（默认）', () => {
     ctx.provide('subagents', { startActivation: vi.fn(() => Promise.resolve(stuck)) } as never)
     const plugin = await ctx.plugin(xingchen, { seats: { tianquan: { timeoutMs: 5 } } })
     disposers.push(async () => { await plugin.dispose() })
-    const { agent } = stubAgent(ctx, `xingchen-timeout-dispose-${Math.random()}`)
+    const { agent } = await stubAgent(ctx, `xingchen-timeout-dispose-${Math.random()}`)
     await ctx.agents.register(agent)
     const execution = await ctx.commands.execute(agent, '/review 评估', [], signal)
     expect((execution?.result as { text: string }).text).toContain('已释放子运行')
@@ -538,6 +542,7 @@ describe('本机专家席（默认）', () => {
     /** A bare context with the stubs the routing service injects. */
     const bare = async (): Promise<{ ctx: Context; subagents: SubagentStub }> => {
       const ctx = new Context()
+      await ctx.plugin(MemorySessionDataService)
       await ctx.plugin(SessionStore)
       await ctx.plugin(SessionProjectionRegistry)
       await ctx.plugin(CommandRuntime)
@@ -553,7 +558,7 @@ describe('本机专家席（默认）', () => {
     const { ctx, subagents } = await bare()
     const plugin = await ctx.plugin(xingchen, { seats: { tianliang: { model: 'amax/qwen-3.8-27B' } } })
     disposers.push(async () => { await plugin.dispose() })
-    const { agent } = stubAgent(ctx, `xingchen-seat-${Math.random()}`)
+    const { agent } = await stubAgent(ctx, `xingchen-seat-${Math.random()}`)
     await ctx.agents.register(agent)
     await ctx.commands.execute(agent, '/planning 排期', [], signal)
     const spec = subagents.startActivation.mock.calls[0]?.[0] as {
@@ -607,6 +612,7 @@ describe('xingchen_route 委派工具', () => {
 describe('直接构造与工具展示面', () => {
   it('不经插件校验、直接构造时按空配置补齐席位与章程', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(CommandRuntime)
@@ -618,7 +624,7 @@ describe('直接构造与工具展示面', () => {
     const subagents = subagentStub()
     ctx.provide('subagents', subagents as never)
     const service = new xingchen.XingchenService(ctx, {})
-    const { agent } = stubAgent(ctx, `xingchen-direct-${Math.random()}`)
+    const { agent } = await stubAgent(ctx, `xingchen-direct-${Math.random()}`)
     await ctx.agents.register(agent)
     // 空配置下席位留在本机、章程取默认、技能取默认。
     const reply = await service.dispatch('tianquan', '称量架构', agent)
@@ -735,6 +741,7 @@ describe('@reachforstar/dsh-xingchen/clear', () => {
 
   async function clearHarness(compactNow: ReturnType<typeof vi.fn>): Promise<ClearHarness> {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(CommandRuntime)
@@ -742,7 +749,7 @@ describe('@reachforstar/dsh-xingchen/clear', () => {
     ctx.provide('compaction', { compactNow } as never)
     const plugin = await ctx.plugin(xingchenClear)
     disposers.push(async () => { await plugin.dispose() })
-    const { agent } = stubAgent(ctx, `xingchen-clear-${Math.random()}`)
+    const { agent } = await stubAgent(ctx, `xingchen-clear-${Math.random()}`)
     await ctx.agents.register(agent)
     return { ctx, agent, compactNow }
   }
@@ -877,6 +884,7 @@ describe('进度上报 xingchen/dispatch-progress', () => {
 
   it('本机席位不产生进度事件；失败态的命令落定为错误结果', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(CommandRuntime)
@@ -892,7 +900,7 @@ describe('进度上报 xingchen/dispatch-progress', () => {
     ctx.provide('subagents', failed as never)
     const plugin = await ctx.plugin(xingchen, {})
     disposers.push(async () => { await plugin.dispose() })
-    const { agent } = stubAgent(ctx, `xingchen-fail-${Math.random()}`)
+    const { agent } = await stubAgent(ctx, `xingchen-fail-${Math.random()}`)
     await ctx.agents.register(agent)
     const execution = await ctx.commands.execute(agent, '/review 评估一下', [], signal)
     expect(progressEvents(agent.session)).toEqual([])
@@ -1061,6 +1069,7 @@ describe('自动路由：专家消息不经路由代理的工具调用', () => {
 
   it('席位失败时把用户消息留给启明，并记下失败', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(CommandRuntime)
@@ -1077,7 +1086,7 @@ describe('自动路由：专家消息不经路由代理的工具调用', () => {
     } as never)
     const plugin = await ctx.plugin(xingchen, { autoRoute: { enabled: true } })
     disposers.push(async () => { await plugin.dispose() })
-    const { agent, session } = stubAgent(ctx, `xingchen-auto-fail-${Math.random()}`)
+    const { agent, session } = await stubAgent(ctx, `xingchen-auto-fail-${Math.random()}`)
     await ctx.agents.register(agent)
     const admitted = await runStep(ctx, agent, userStep('这个 bug 崩溃了，帮我复现根因'))
     expect(admitted).toHaveLength(1)

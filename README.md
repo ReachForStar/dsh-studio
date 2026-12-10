@@ -10,11 +10,14 @@ Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://de
 
 ## Paper workbench
 
+The workbench is a first-class page in the left navigation, with four stages:
+
 | Stage | What the workbench does | Status |
 |---|---|---|
 | Read | The right Sidebar's paper reader renders an uploaded PDF in its original layout, keeps text highlights and notes, sends a selection into the composer draft as a question, and translates a selection or the whole paper. | Shipped |
-| Experiment | A run panel records each experiment as a workspace directory holding its command, arguments, timing, exit status, logs, and artifacts; logs stream while the run is in flight and image artifacts preview in place. | Shipped |
-| Write | The LaTeX panel discovers a project, edits `.tex` files in place, compiles with xelatex and bibtex in a temporary mirror, previews the PDF, and carries an AI writing assistant over the file or selection. Experiment artifacts referenced by `\includegraphics` are supplied to the compile mirror. | Shipped |
+| Experiment | Experiments are the harness conversation itself: the agent runs training and evaluation in the workspace, writes the artifacts there, and the workbench returns you to that session. | Shipped |
+| Write | The LaTeX panel discovers a project, edits `.tex` files in place, compiles with xelatex and bibtex in a temporary mirror, previews the PDF, and carries an AI writing assistant over the file or selection. Workspace figures referenced by `\includegraphics` are supplied to the compile mirror. | Shipped |
+| Version | The Git panel covers every repository in the workspace: branches, working-tree groups, per-file diffs, commit-message generation, history, and the usual stage/commit/push/pull/reset actions. | Shipped |
 
 ## Customizations over the official release
 

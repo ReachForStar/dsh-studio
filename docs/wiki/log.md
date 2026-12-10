@@ -1581,3 +1581,13 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 验证：`ui-polish` 831 项全过（新增 39 项），`experiment-service.ts`、`ExperimentPanel.tsx`、`experiment-client.ts` 逐文件 100%；`lint`、`build:artifacts`（8 门）、`build:check`（2 门）、`verify-client-ui-i18n`、`verify-locale-metadata`、`verify-client-packages`、`verify-md-links`、`verify-translation-pairing` 通过。`duplication` 的 1 个克隆与 `verify-package-dependencies` 的 `isSurfaceEligibleType` 红项在主干同样存在。
 - 未做：SSH 远端运行、实验台账曲线、TensorBoard/wandb 嵌入、品牌命名（见决策页「后果」）。
 - 详见[论文工作台](entities/paper-workbench.md)、[规格页](specs/paper-workbench-positioning.md)、[决策页](decisions/2026-12-10-paper-workbench-scope.md)。
+
+## [2026-12-10] feat | 论文工作台升为全局面板与左侧一级入口
+
+- 布局：工作台从会话内 `conversation.view` 标签页改为 `main` 根槽的全局面板 `paperWorkbench`，并在 `sidebar.panellist` 注册一级入口（图标 `IconDeliverDocRegular`）。会话内的 `paper` 标签页删除。
+- 四段：阅读（先 `ctx.layout.selectPanel(null)` 回会话，再 `ctx.sidebarRight.openTab('paperReader')`）、实验（harness 会话本身，按钮交还会话）、写作（内嵌同包 `LatexPanel`）、版本（内嵌同包 `GitPanel`）。
+- 作用域适配：根作用域没有 `useSession`，`LatexPanel`/`GitPanel` 的 props 改为可选 `useSession`，缺失时经 `viewedWorkspacePathOf(useSessions(...))` 按 `retainedBy.mainView` 找会话所展示的工作区；新增 `viewedWorkspacePathOf` 与 `PaperWorkbenchIcon`。
+- 删除上一版：`experiment-service.ts`、`/experiment` 六条路由、`ExperimentPanel` 及其客户端、三份实验段测试与全部 `experiment.*` 文案键（共 248 行）。实验段不再有独立运行台账。
+- 依赖：`ui-polish` 新增 `@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar` 的类型/开发依赖与 tsconfig 引用；客户端 `dsh.client.inject` 同步。
+- 验证：`ui-polish` 799 项全过；新增/改动文件（`PaperWorkbenchPage.tsx`、`PaperWorkbenchIcon.tsx`、`panel-workspace.ts`、`index.ts` 接线）逐文件 100%；`typecheck` 通过。`GitPanel`/`ExcalidrawPanel` 的既有分支缺口在主干同样存在。
+- 详见[论文工作台](entities/paper-workbench.md)与[布局决策](decisions/2026-12-10-paper-workbench-layout.md)。

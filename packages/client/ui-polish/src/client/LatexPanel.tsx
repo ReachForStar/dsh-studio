@@ -9,24 +9,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the session/workspace slot hooks (useSession/useWorkspaces).
+import type { SessionSnapshotSelector } from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { latexApi, type LatexFile, type LatexModel, type LatexProject } from './latex-client.ts'
-import { workspacePathOf } from './panel-workspace.ts'
+import { viewedWorkspacePathOf, workspacePathOf } from './panel-workspace.ts'
 import css from './LatexPanel.module.css'
 
-/** Full component props: conversation view share + the ui-polish locale seat. */
-export type LatexPanelProps = PropsRuntime<'conversation.view'> & PropsLocale<'ui-polish'>
+/**
+ * Hosting surfaces share the panel: the session-scoped `conversation.view` tab
+ * (which supplies `useSession`) and the root-scoped paper workbench page (which
+ * has only the global `useSessions` list).
+ */
+export type LatexPanelProps = PropsRuntime<'main'>
+  & PropsLocale<'ui-polish'>
+  & { readonly useSession?: SessionSnapshotSelector }
 
 /**
- * Render the LaTeX panel as a conversation view tab.
+ * Render the LaTeX panel.
  * @param props - composed slot props.
  * @returns the panel.
  */
-export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
-  const sessionId = useSession(s => s.sessionId)
+export function LatexPanel({ useSession, useSessions, useWorkspaces, t }: LatexPanelProps) {
+  // The conversation-view host supplies the bound session; the global page
+  // has only the sessions list and the Conversation's mainView retention.
+  const sessionId = useSession?.(s => s.sessionId)
   const workspaceItems = useWorkspaces(s => s.items)
-  const cwd = workspacePathOf(sessionId, workspaceItems)
+  const cwd = useSession === undefined
+    ? viewedWorkspacePathOf(useSessions(s => s), workspaceItems)
+    : workspacePathOf(sessionId, workspaceItems)
 
   const [projects, setProjects] = useState<readonly LatexProject[]>([])
   const [dir, setDir] = useState<string | null>(null)

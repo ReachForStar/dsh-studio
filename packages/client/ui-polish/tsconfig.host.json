@@ -11,7 +11,6 @@
     "src/child-process.ts",
     "src/compaction-control.ts",
     "src/excalidraw-service.ts",
-    "src/experiment-service.ts",
     "src/git-llm.ts",
     "src/git-service.ts",
     "src/index.ts",

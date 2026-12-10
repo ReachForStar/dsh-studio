@@ -20,6 +20,9 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
 // Type-only: pulls the right-Sidebar service and tab-registry Context merge.
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+// Type-only: pulls the `main` keyed slot and the `sidebar.panellist` slot maps.
+import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 // Type-only: pulls the ui-settings-general SlotMap merge (the settings.general.item entry).
 import type {} from '@deepseek-ai/dsh-client-ui-settings-general/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
@@ -46,7 +49,8 @@ import { StatsFloat } from './StatsFloat.tsx'
 import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
 import { ExcalidrawPanel } from './ExcalidrawPanel.tsx'
-import { PaperWorkbenchPanel } from './PaperWorkbenchPanel.tsx'
+import { PaperWorkbenchIcon } from './PaperWorkbenchIcon.tsx'
+import { PaperWorkbenchPage, type PaperWorkbenchPageInjected } from './PaperWorkbenchPage.tsx'
 
 /** Scene-editing tools that render a dedicated Excalidraw card. */
 const EXCALIDRAW_TOOL_VIEWS = [
@@ -119,6 +123,12 @@ body[data-ds-bg-image] [data-ui-polish-excalidraw] {
   display: none;
 }
 `
+
+/**
+ * The paper workbench's global panel id: its `main` entry and its
+ * `sidebar.panellist` entry share this key.
+ */
+export const PAPER_WORKBENCH_PANEL = 'paperWorkbench' as MainPanelId
 
 /** Required services: settings transport plus slots/locale for the registrations. */
 export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme']
@@ -362,16 +372,29 @@ export function apply(ctx: ClientContext): void {
     }
   }
 
-  ctx.slots.inject('conversation.view', function* () {
-    // Paper workbench: the three stages in one tab, ahead of the tool panels.
+  // Paper workbench as a global panel: a first-class sidebar entry beside the
+  // Plugins page. Reading and experimenting live in the Conversation (the
+  // harness session), so those stages hand control back through ctx.layout.
+  ctx.slots.inject('main', function* () {
     yield ctx.slots.register({
-      name: 'conversation.view',
-      id: 'paper',
-      order: 15,
+      name: 'main',
+      key: PAPER_WORKBENCH_PANEL,
       locale: NS,
-      label: () => t('paper.tab'),
-      inject: () => ({ openPaperReader }),
-    }, PaperWorkbenchPanel)
+      inject: (): PaperWorkbenchPageInjected => ({
+        showConversation: () => { ctx.get('layout')?.selectPanel(null) },
+        openPaperReader,
+      }),
+    }, PaperWorkbenchPage)
+  })
+  ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+    name: 'sidebar.panellist',
+    id: PAPER_WORKBENCH_PANEL,
+    order: -10,
+    label: () => t('paper.workbench'),
+    locale: NS,
+  }, PaperWorkbenchIcon))
+
+  ctx.slots.inject('conversation.view', function* () {
     // Git panel as a conversation view tab: appears in the top tab ring right
     // after the trajectory tab, rendered only when selected. Collapsed state and
     // fetch caching live in the component.

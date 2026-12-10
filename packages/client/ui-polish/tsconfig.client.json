@@ -32,6 +32,12 @@
       "path": "../ui-conversation/tsconfig.client.json"
     },
     {
+      "path": "../ui-layout"
+    },
+    {
+      "path": "../ui-sidebar"
+    },
+    {
       "path": "../ui-chat/tsconfig.client.json"
     },
     {

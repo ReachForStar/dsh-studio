@@ -11,14 +11,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the session/workspace slot hooks (useSession/useWorkspaces).
+import type { SessionSnapshotSelector } from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { gitApi, type GitBranches, type GitBlob, type GitCommit, type GitFile, type GitModel, type GitRepo, type GitRules, type GitStatus } from './git-client.ts'
-import { workspacePathOf } from './panel-workspace.ts'
+import { viewedWorkspacePathOf, workspacePathOf } from './panel-workspace.ts'
 import css from './GitPanel.module.css'
 
-/** Full component props: conversation view share + the ui-polish locale seat. */
-export type GitPanelProps = PropsRuntime<'conversation.view'> & PropsLocale<'ui-polish'>
+/**
+ * Hosting surfaces share the panel: the session-scoped `conversation.view` tab
+ * (which supplies `useSession`) and the root-scoped paper workbench page (which
+ * has only the global `useSessions` list).
+ */
+export type GitPanelProps = PropsRuntime<'main'>
+  & PropsLocale<'ui-polish'>
+  & { readonly useSession?: SessionSnapshotSelector }
 
 type TFunc = TranslateNS<'ui-polish'>
 
@@ -224,12 +231,16 @@ export function buildUntrackedTree(files: readonly GitFile[]): DirNode[] {
  * @param props - composed slot props.
  * @returns the panel.
  */
-export function GitPanel({ useSession, useWorkspaces, t }: GitPanelProps) {
-  const sessionId = useSession(s => s.sessionId)
+export function GitPanel({ useSession, useSessions, useWorkspaces, t }: GitPanelProps) {
+  // The conversation-view host supplies the bound session; the root-scoped
+  // paper workbench page has only the sessions list.
+  const sessionId = useSession?.(s => s.sessionId)
   const workspaceItems = useWorkspaces(s => s.items)
   const cwd = useMemo(
-    () => workspacePathOf(sessionId, workspaceItems),
-    [sessionId, workspaceItems],
+    () => useSession === undefined
+      ? viewedWorkspacePathOf(useSessions(s => s), workspaceItems)
+      : workspacePathOf(sessionId, workspaceItems),
+    [useSession, useSessions, sessionId, workspaceItems],
   )
   const [repos, setRepos] = useState<readonly GitRepo[] | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)

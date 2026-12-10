@@ -21,7 +21,7 @@ updated: 2026-12-10
 - [星域多智能体协作（dsh-xingchen）](entities/xingchen-multi-agent.md) — 四角色划分、本地与 A2A 席位的配置判断、派发入口、会话投影与现有预设接线；2026-10-27 新增 `autoRoute` 自动路由（`enabled` + `holdRole`）接入 `agent/pre-step`。
 - [本地 A2A 联调栈（deploy/a2a）](entities/local-a2a-stack.md) — 一条命令拉起 Kafka + 三网关 + Web；已运行则跳过、Kafka 停了自动重启、配置单一来源（`A2A_CONFIG`）与运行期日志位置；Linux 上 `sg docker` 提权、网关 `npm ci` 前置、9310 双占用让位规则。
 - [论文阅读器（ui-paper-reader）](entities/ui-paper-reader.md) — 右侧栏 PDF 阅读页：宿主 `/paper-reader` 与 `/paper-reader/translate` 路由、PDF.js Worker 与内联资源、归一化高亮几何、选中菜单四项动作（提问填草稿不发送、翻译跟随会话模型路由流式译文）与 8 语言文案。
-- [论文工作台（ui-polish 的全局面板）](entities/paper-workbench.md) — 左侧一级入口的 `main` 全局面板：阅读（回会话开右侧栏阅读器）、实验（harness 会话本身）、写作（内嵌 LaTeX）、版本（内嵌 Git）；根作用域经 `useSessions` 的 `mainView` 保留取工作区。
+- [论文工作台（ui-polish 的全局面板）](entities/paper-workbench.md) — 左侧一级入口的 `main` 全局面板，四段同屏：阅读格内嵌阅读器页面、实验格就地渲染 `conversation.content` Factory、写作内嵌 LaTeX、版本内嵌 Git；根作用域经 `useSessions` 的 `mainView` 保留取工作区。
 - [会话永久删除（SessionPersistence.delete → workspace/deleteSession）](entities/session-permanent-deletion.md) — 持久化接缝删除会话产物、注册表清理记账与归档/置顶引用、宿主命令与两次点击确认对话框；只删日志，不碰工作区文件。
 - [Excalidraw 白板工具（tool-excalidraw 的 17 个模型工具）](entities/tool-excalidraw-whiteboard.md) — 场景/图形/元素/布局/媒体五组工具、`.dsh/excalidraw` 存储与 id 规则、进程内锁与原子写、Chrome 官方渲染接缝与覆盖率豁免。
 
@@ -45,13 +45,14 @@ updated: 2026-12-10
 - [客户端域分层与包元数据门禁（2026-11-13）](decisions/2026-11-13-client-domain-layering-and-package-metadata.md) — 资源导入不计入分层、按包 `layers.json` 声明共享层与无环 DAG、可选 bundle 与 Web 产品包的实验依赖例外、8 语言元数据与 `ConfigInput` 约定。
 - [A2A 对接改用 a2a-bridge 方案（2026-09-20）](decisions/2026-09-20-a2a-bridge-scheme.md) — 双通道（直连 + Kafka 总线）、skill 契约、配置单一来源，以及不依赖跨仓本地包的理由。
 - [启动器改用构建产物面（2026-09-24）](decisions/2026-09-24-launcher-artifact-plane.md) — 三个方案取舍；插件行永远由加载器解析到 `lib/`，故默认 `dsh` 改走产物面（新增 `dsh:source` 保留 tsx 向量），以及门禁与文档的连带更新。
-- [论文工作台布局：全局面板与一级入口（2026-12-10）](decisions/2026-12-10-paper-workbench-layout.md) — 工作台升为 `main` 全局面板 + 左侧一级入口；阅读先回会话再开右侧栏阅读器，实验即 harness 会话，写作/版本复用同包面板；含根作用域无 `useSession`、右侧栏隐藏、跨包纯性三项约束。
+- [论文工作台四段同屏：槽座位与 Factory 复用（2026-12-10）](decisions/2026-12-10-paper-workbench-four-pane.md) — 实验格声明 session-maybe 子座并就地渲染公开的 `conversation.content` Factory；阅读格由 `ui-paper-reader` 注册到 `paper.workbench.read`；零 `ui-conversation` 改动。
+- [论文工作台布局：全局面板与一级入口（2026-12-10，已取代）](decisions/2026-12-10-paper-workbench-layout.md) — 全局面板与一级入口选型仍有效；阅读/实验的跳转门形态已被上一页取代。
 - [论文工作台的壳位置与实验段范围（2026-12-10）](decisions/2026-12-10-paper-workbench-scope.md) — 已被上一页取代；保留顶部标签环壳与「运行+日志+产物」实验段的过程记录。
 
 ## 规格 specs
 
 - [会话快照基线债务清偿（test:snapshot 18 红 → 0 红）](specs/snapshot-baseline-debt-repair.md) — 问题陈述、验收边界、设计决策与验证方式；覆盖出厂禁用 apply_patch、Office 改名、连接器可执行位、侧车共享失效与压缩阈值漂移。
-- [论文工作台定位：阅读 → 实验 → 写作全流程](specs/paper-workbench-positioning.md) — 四段盘点与验收标准：左侧一级入口的全局面板、实验即 harness 会话、写作/版本跟随当前工作区，含成功与失败边界。
+- [论文工作台定位：阅读 → 实验 → 写作全流程](specs/paper-workbench-positioning.md) — 四段盘点与验收标准：左侧一级入口的四段同屏面板、实验即就地渲染的 harness 会话、写作/版本跟随当前工作区，含成功与失败边界。
 
 ## 查询沉淀 queries
 

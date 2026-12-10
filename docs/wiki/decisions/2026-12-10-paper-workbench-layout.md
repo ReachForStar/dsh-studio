@@ -5,10 +5,12 @@ tags: [论文工作台, 布局, 全局面板, main 槽, 会话绑定]
 created: 2026-12-10
 updated: 2026-12-10
 sources: []
-status: active
+status: superseded
 ---
 
 # 论文工作台布局：全局面板与一级入口（2026-12-10）
+
+> 已被 [论文工作台四段同屏：槽座位与 Factory 复用](2026-12-10-paper-workbench-four-pane.md) 取代。全局面板与一级入口的选型仍有效；阅读与实验的「跳转门」形态已废止。
 
 ## 背景（现状与约束）
 

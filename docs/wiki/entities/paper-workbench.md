@@ -1,7 +1,7 @@
 ---
 title: 论文工作台（ui-polish 的全局面板）
 type: entity
-tags: [论文工作台, 全局面板, main 槽, 阅读, 实验, 写作, 版本]
+tags: [论文工作台, 全局面板, main 槽, 阅读, 实验, 写作, 版本, 四段同屏]
 created: 2026-12-10
 updated: 2026-12-10
 sources: []
@@ -12,57 +12,63 @@ status: active
 
 ## 职责
 
-`@reachforstar/dsh-client-ui-polish` 在根作用域的 `main` 键控槽注册全局面板 `paperWorkbench`（与插件页并列），并在 `sidebar.panellist` 提供一级入口。页面把论文的四个阶段收在一处：
+`@reachforstar/dsh-client-ui-polish` 在根作用域的 `main` 键控槽注册全局面板 `paperWorkbench`（与插件页并列），并在 `sidebar.panellist` 提供一级入口。页面把论文的四个阶段放在同一屏：
 
 | 阶段 | 承载物 | 实现 |
 | --- | --- | --- |
-| 阅读 | 右侧栏的论文阅读器 | 先 `ctx.layout.selectPanel(null)` 回到会话，再经 `ctx.sidebarRight.openTab` 打开 `paperReader` |
-| 实验 | harness 会话本身 | 「回到会话」按钮；不另设运行面板 |
-| 写作 | 本包的 `LatexPanel` | 在页面内就地渲染 |
-| 版本 | 本包的 `GitPanel` | 在页面内就地渲染 |
+| 阅读 | 论文阅读器页面 | `ui-paper-reader` 抽出 `PaperReaderPage`，注册到 `paper.workbench.read` 子座，工作台 `renderSlot` 渲染 |
+| 实验 | 当前 harness 会话正文 | 工作台的 `PaperWorkbenchConversation` 在 `paper.workbench.conversation` 子座内按名字渲染公开的 `conversation.content` Factory |
+| 写作 | 本包的 `LatexPanel` | 页面内就地渲染 |
+| 版本 | 本包的 `GitPanel` | 页面内就地渲染 |
 
 ## 关键文件
 
 | 文件 | 职责 |
 | --- | --- |
-| `src/client/PaperWorkbenchPage.tsx` | 全局面板页：四阶段导航、阅读/实验两段跳转、写作/版本两段内嵌 |
+| `src/client/PaperWorkbenchPage.tsx` | 2×2 四格页面、两个子座声明、阅读格回退入口 |
+| `src/client/PaperWorkbenchConversation.tsx` | 实验格：复刻会话阶段判据并调用 `conversation.content` Factory |
 | `src/client/PaperWorkbenchIcon.tsx` | 侧边栏入口图标 |
-| `src/client/PaperWorkbenchPage.module.css` | 页面样式 |
-| `src/client/index.ts` | `main` 与 `sidebar.panellist` 注册；`showConversation` 与 `openPaperReader` 注入 |
+| `src/client/PaperWorkbenchPage.module.css` | 四格网格与窄屏堆叠 |
+| `src/client/index.ts` | `main` 与 `sidebar.panellist` 注册；子座 `children` 声明；`openWorkspace` 注入 |
 | `src/client/panel-workspace.ts` | `workspacePathOf`（会话作用域）与 `viewedWorkspacePathOf`（根作用域，按 `retainedBy.mainView` 找会话） |
 
 ## 布局约束（源码核实）
 
-- 全局面板占 `main` 键控槽（`ui-layout/src/client/index.ts`），作用域是 `root`。
-- 根作用域只有全局标准属性（`useSessions`、`useWorkspaces` 等），没有会话作用域的 `useSession`。因此 `LatexPanel`/`GitPanel` 的 props 把 `useSession` 设为可选，并在缺失时改用 `viewedWorkspacePathOf(useSessions(...))`。
-- 全局面板激活时右侧栏隐藏（`RightbarRoot` 的 `visible = activePanelId === null`），所以阅读段只能「先回会话，再开阅读器」。
-- 客户端跨包值导入被 `dsh-client-bundle-purity` 拒绝；工作台因此落在 `ui-polish` 内，复用同包的写作与版本面板。
+- 全局面板占 `main` 键控槽（`ui-layout/src/client/index.ts`），作用域是 `root`；页面本身没有 `useSession`/`useConversation`。
+- `main` 条目声明 `session-maybe` 子槽后，渲染器为子座合成会话标准属性；根树外层的 `ScopeProvider('session-maybe')` 绑定当前 `mainView` 会话，因此子座拿到的是正在展示的会话，无需 `SessionProvider` 或 `retain`。
+- `conversation.content` 是公开 Factory，每个渲染器创建的组件都收到 `renderFactorySlot`；occurrence 继承渲染位置的作用域绑定，不接受独立寻址的会话。
+- 客户端跨包值导入被 `dsh-client-bundle-purity` 拒绝：`conversationPhase` 不能导入，实验格在本地复刻三段判据；`ui-paper-reader` 只 type-only 引用 `ui-polish/client` 的槽声明。
+- 键控 `main` 槽同一时刻只渲染一个条目：工作台与主 Conversation 不会并发挂载，因此不会争抢草稿的单写者座位。
+- `LatexPanel`/`GitPanel` 同时服务会话座位与 root 座位，两个面板必须无条件调用 `useSessions`：若把它放进 `useMemo` 工厂，缓存命中时该 hook 不再执行，后续 hook 位置错位，React 会拒绝渲染（真实浏览器实测为 React #311）。
 
 ## 行为要点
 
-- **阅读段**：`openPaperReader` 先查 `sidebarRightTabs.entries()` 里的 `@reachforstar/dsh-client-ui-paper-reader`，再查 `sidebarRight` 服务；任一缺失就显示不可用提示，不抛错。
-- **实验段**：明确说明实验就是当前会话；按钮调用 `ctx.layout.selectPanel(null)` 交还会话。没有独立的运行台账、日志面板或命令启动器。
-- **写作段**：`LatexPanel` 在根作用域下经 `viewedWorkspacePathOf` 取会话所展示的工作区；项目发现、编辑、编译、PDF 预览与 AI 写作保持不变。
-- **版本段**：`GitPanel` 用同一方式取工作区；多仓库卡片、diff、提交、历史等保持不变。
-- **文案**：`paper.*` 键在 8 语言字典中维护；四个阶段标签由页面统一渲染。
+- **阅读格**：`renderSlot('paper.workbench.read', …)`；阅读器已挂载时显示完整页面，未挂载时回退为「打开论文阅读器」（先 `selectPanel(null)` 回会话，再经 `ctx.sidebarRight.openTab` 打开右侧栏 tab）。
+- **实验格**：`renderSlot('paper.workbench.conversation', …)`，注册组件计算 `settling` / `hero` / `active` 后调用 `renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero, onWorkspaceSelected })`。无会话时显示 hero；hero 中选工作区走 `ctx.get('uiWorkspace').openWorkspace`，服务缺失时明确报错。
+- **写作格 / 版本格**：`LatexPanel` / `GitPanel` 在根作用域下经 `viewedWorkspacePathOf` 取会话所展示的工作区；项目发现、编辑、编译、PDF 预览、Git 多仓库操作保持不变。
+- **窄屏**：窗口宽度小于 1000px 时四格改为纵向堆叠，每格最小高度 320px；宽屏为 2×2，各格独立滚动。
+- **文案**：`paper.*` 键在 8 语言字典中维护；四格标题由页面统一渲染。
 
 ## 验证
 
-- `tests/paper-workbench-page.client.spec.tsx`：四阶段切换、阅读段两种结果、实验段回到会话、写作段挂载 LaTeX、版本段挂载 Git、`viewedWorkspacePathOf` 三个分支、图标渲染。
-- `tests/apply.client.spec.ts`：`main` 与 `sidebar.panellist` 的注册、面板标签、阅读器打开与 `showConversation` 的 `selectPanel(null)`。
-- `ui-polish` 全量 799 项通过；新增文件逐文件 100%（语句/分支/函数/行）。
-- 手工：`dsh web` 启动后左侧出现「论文工作台」入口，四阶段可切换，实验段回到会话，阅读段打开右侧栏阅读器。
+- `tests/paper-workbench-page.client.spec.tsx`：四格同屏、两个子座渲染、阅读格两种回退、会话格缺失回退、写作/版本按工作区渲染、`viewedWorkspacePathOf` 三个分支、图标。
+- `tests/paper-workbench-conversation.client.spec.tsx`：无会话、未绑定 Conversation、blank/loading、summary blank、promptAttempted、running、activeTargets、awaitingFirstTurn 的阶段判定。
+- `tests/apply.client.spec.ts`：`main`/`sidebar.panellist`/实验子座注册、dispose 回收、`openWorkspace` 成功与缺失服务的失败路径。
+- `ui-paper-reader/tests/apply.client.spec.ts`：右侧栏 tab 与工作台页面两处注册；`paper-reader.client.spec.tsx`：无 `inputActions` 时 `ask` 降级。
+- 新增与改动文件逐文件 100% 覆盖；`ui-polish` + `ui-paper-reader` 1027 项测试通过；`typecheck`、`lint`、`build:artifacts`、`build:check`、`test:docs` 通过。
 
 ## 已知限制
 
-- 阅读器与写作面板不在同一屏并列：阅读器依赖右侧栏，而全局面板激活时右侧栏隐藏。四段同屏需先把阅读器迁成页面内组件（独立决策）。
-- 实验段不提供运行台账；实验记录属于 agent 自己的工具与 harness 会话，不在本页复制。
-- 工作台不持久化阶段选择，刷新后回到默认的阅读段。
+- 未挂载 `@reachforstar/dsh-client-ui-paper-reader` 时，阅读格退回「打开右侧栏阅读器」的跳转门。
+- 实验格沿用会话当前选中的 View，不强制固定 Chat；与主 Conversation 共用 View 与草稿状态。
+- 四格同屏在小屏上会堆叠，不能同时看到全部四段。
+- 工作台不持久化焦点格；刷新后回到默认布局。
 
 ## 关联页面
 
 - [论文阅读器](ui-paper-reader.md)
 - [LaTeX 面板](latex-panel.md)
 - [fork Web 面板](fork-web-panels.md)
-- [论文工作台布局决策](../decisions/2026-12-10-paper-workbench-layout.md)
+- [四段同屏决策](../decisions/2026-12-10-paper-workbench-four-pane.md)
+- [旧布局决策（已取代）](../decisions/2026-12-10-paper-workbench-layout.md)
 - [论文工作台定位规格](../specs/paper-workbench-positioning.md)

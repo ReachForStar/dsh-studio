@@ -3,7 +3,7 @@ title: 论文阅读器（ui-paper-reader）
 type: entity
 tags: [web, sidebar, pdf, 论文, 标注, fork]
 created: 2026-11-09
-updated: 2026-12-02
+updated: 2026-12-10
 sources: []
 status: active
 ---
@@ -25,7 +25,7 @@ status: active
 | `src/translate-service.ts` | `/paper-reader/translate`：请求校验（含可选会话路由）、候选路由解析与 NDJSON 流式输出；`/paper-reader/models`：返回 `listLlmModels` 的提供方/模型/显示名清单 |
 | `src/types.ts` | 论文记录、摘要、注释与归一化矩形类型 |
 | `src/client/definition.ts` | 右侧栏标签页定义（`kind: 'paperReader'`）与引导入口 |
-| `src/client/PaperReader.tsx` | 页面骨架：上传、列表、打开/删除；提问动作经标准 `inputActions` 座位插入；阅读页头部的翻译模型选择器（默认跟随会话路由，选择存 `dsh-paper-translate-model`） |
+| `src/client/PaperReader.tsx` | 页面骨架 `PaperReaderPage`（右侧栏 tab 与工作台阅读格共用）：上传、列表、打开/删除；提问动作经标准 `inputActions` 座位插入；阅读页头部的翻译模型选择器（默认跟随会话路由，选择存 `dsh-paper-translate-model`）。`PaperReaderTab` 是右侧栏座位的薄包装 |
 | `src/client/PdfViewer.tsx` | PDF.js 页面渲染、文本层、高亮覆盖层、选中悬浮菜单与笔记列表 |
 | `src/client/pdf/runtime.ts` | 每篇论文一个真实模块 Worker；启动失败直接报错，不回退主线程解析 |
 | `src/client/pdf/assets.ts` | 构建期内联同版本 PDF.js 的 worker 源码与 cMap/标准字体/wasm 资源，运行期不发网络请求 |
@@ -37,7 +37,8 @@ status: active
 
 ## 行为要点
 
-- **提问不直接发送**：`askPrompt` 按界面语言生成，先经 `inputActions.captureInsertion()` 记录插入点，再 `insertText` 写入模板并用 `insertQuote` 追加选中原文；任一步失败返回 `false`，菜单显示不可用提示。
+- **两个座位**：右侧栏 `sidebar.right.pane.tab`（严格会话作用域）与论文工作台的 `paper.workbench.read`（session-maybe）。后者由 `ui-paper-reader` 通过 `ctx.slots.inject` 注册，`ui-polish` 的 `main` 注册声明该子座；工作台未挂载时注入等待、不报错。
+- **提问不直接发送**：`askPrompt` 按界面语言生成，先经 `inputActions.captureInsertion()` 记录插入点，再 `insertText` 写入模板并用 `insertQuote` 追加选中原文；任一步失败返回 `false`，菜单显示不可用提示。工作台无会话时 `inputActions` 为 `undefined`，`ask` 直接返回 false。
 - **高亮几何**：注释保存归一化矩形，渲染时按当前页尺寸还原，避免缩放漂移。
 - **样式约束**：悬浮菜单用 `ui-primitives` 的 `MenuSurface` 承载材质与阴影，本包只负责定位；圆角走 `--dsw-radius-*`，悬停规则包在 `@media (hover: hover)` 内，边框用 0.5px hairline。
 - **翻译模型可选（2026-11-17）**：阅读页头部的选择器默认项跟随会话 `modelSelection` 的 `next` 路由；选目录中的某一项即固定该 provider/model。目录来自 `GET /paper-reader/models`（`listLlmModels` 扁平清单），选择存浏览器 `dsh-paper-translate-model`；目录不再提供该组合或目录读取失败时回退会话路由，避免请求一个已不存在的模型。请求携带生效路由，宿主仍用 `llmRouteCandidates` 精确选定；未携带时才走部署默认模型与目录顺序回退。
@@ -63,7 +64,7 @@ status: active
 
 ## 关联页面
 
-- [论文工作台](paper-workbench.md)：阅读段由工作台的 `paper` 标签页经 `ctx.sidebarRight.openTab('paperReader')` 打开。
+- [论文工作台](paper-workbench.md)：阅读格直接渲染本包的 `PaperReaderPage`（`paper.workbench.read` 子座）；阅读器未挂载时回退为经 `ctx.sidebarRight.openTab('paperReader')` 打开右侧栏。
 - [fork Web 面板](fork-web-panels.md)：同属 fork 自研的右侧栏/面板族。
 - [文档预览族的重复度收敛](../queries/doc-preview-duplication-convergence.md)：pdf 装配与本包 http 有界读为何保留两份、其余克隆如何抽走，以及渲染用例 flaky 的判定与修法。
 - [CJS 客户端包共享 runtime chunk](../queries/cjs-client-shared-runtime-chunk.md)：客户端包产物与同步 chunk 的装载约束。

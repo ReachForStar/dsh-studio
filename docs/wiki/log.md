@@ -1591,3 +1591,14 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 依赖：`ui-polish` 新增 `@deepseek-ai/dsh-client-ui-layout`、`@deepseek-ai/dsh-client-ui-sidebar` 的类型/开发依赖与 tsconfig 引用；客户端 `dsh.client.inject` 同步。
 - 验证：`ui-polish` 799 项全过；新增/改动文件（`PaperWorkbenchPage.tsx`、`PaperWorkbenchIcon.tsx`、`panel-workspace.ts`、`index.ts` 接线）逐文件 100%；`typecheck` 通过。`GitPanel`/`ExcalidrawPanel` 的既有分支缺口在主干同样存在。
 - 详见[论文工作台](entities/paper-workbench.md)与[布局决策](decisions/2026-12-10-paper-workbench-layout.md)。
+
+## [2026-12-10] feat | 论文工作台改为四段同屏
+
+- 实验格：`ui-polish` 的 `main` 注册声明 `paper.workbench.conversation`（session-maybe，注入 `openWorkspace`），`PaperWorkbenchConversation` 复刻会话阶段判据后调用公开的 `conversation.content` Factory，occurrence 继承根树外层 `session-maybe` 绑定的当前 `mainView` 会话；`ui-conversation` 零改动。
+- 阅读格：`ui-paper-reader` 抽出可嵌入的 `PaperReaderPage`，经 `ctx.slots.inject` 注册到 `paper.workbench.read`；`ui-polish` 的 `main` 注册声明该子座，未挂载阅读器时回退为「打开右侧栏阅读器」。`ask` 在 `inputActions === undefined` 时返回 false。
+- 布局：页面改为 2×2 四格同屏（各格独立滚动，<1000px 纵向堆叠），删除阶段切换状态；写作/版本仍内嵌同包面板。
+- 类型接线：`ui-paper-reader` 仅 type-only 引用 `ui-polish/client` 并补 devDependency 与 tsconfig reference；ui-polish 入口再导出页面 props 类型，保证构建后的 `.d.ts` 携带 SlotMap 合并。
+- 生成物：`slot-catalog.ts` 重新生成（+135 行）。
+- 真实浏览器修复：`GitPanel`/`LatexPanel` 原先把 `useSessions` 放在 `useMemo` 工厂里；root 座位命中缓存后 hook 数量变化，点击工作台即触发 React #311。改为无条件调用，并补 root 座位回归用例（`git-panel.client.spec.tsx` 的 `rootSeat`）。
+- 验证：`ui-polish` + `ui-paper-reader` 1028 项通过；新增/改动文件逐文件 100%（330 语句 / 151 分支 / 123 函数）；`typecheck`、`lint`、`build:artifacts`、`build:check`、`test:docs`（21/21）通过。真实 Web 服务（`dsh --profile web`）走查：四格同屏、阅读格打开 PDF、实验格显示当前会话 composer，控制台零报错。`GitPanel` 与 `ExcalidrawPanel` 的既有分支缺口未在本轮引入。
+- 详见[四段同屏决策](decisions/2026-12-10-paper-workbench-four-pane.md)与[论文工作台](entities/paper-workbench.md)。

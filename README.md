@@ -10,12 +10,12 @@ Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://de
 
 ## Paper workbench
 
-The workbench is a first-class page in the left navigation, with four stages:
+The workbench is a first-class page in the left navigation; its four stages share one screen:
 
 | Stage | What the workbench does | Status |
 |---|---|---|
-| Read | The right Sidebar's paper reader renders an uploaded PDF in its original layout, keeps text highlights and notes, sends a selection into the composer draft as a question, and translates a selection or the whole paper. | Shipped |
-| Experiment | Experiments are the harness conversation itself: the agent runs training and evaluation in the workspace, writes the artifacts there, and the workbench returns you to that session. | Shipped |
+| Read | The workbench embeds the paper reader page: it renders an uploaded PDF in its original layout, keeps text highlights and notes, sends a selection into the composer draft as a question, and translates a selection or the whole paper. | Shipped |
+| Experiment | Experiments are the harness conversation itself: the workbench renders the current session in place while the agent runs training and evaluation in the workspace. | Shipped |
 | Write | The LaTeX panel discovers a project, edits `.tex` files in place, compiles with xelatex and bibtex in a temporary mirror, previews the PDF, and carries an AI writing assistant over the file or selection. Workspace figures referenced by `\includegraphics` are supplied to the compile mirror. | Shipped |
 | Version | The Git panel covers every repository in the workspace: branches, working-tree groups, per-file diffs, commit-message generation, history, and the usual stage/commit/push/pull/reset actions. | Shipped |
 

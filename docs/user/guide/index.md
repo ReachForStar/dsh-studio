@@ -4,7 +4,7 @@ English | [中文](index.zh.md)
 
 Start the Web UI through the [root README](../../../README.md#run); the command prints its URL. This guide begins after that server is running. The `dsh` process uses its invoking directory as the default filesystem location, but a fresh Web UI has no selected workspace until you add one.
 
-This deployment is a paper workbench. The left navigation's **Paper workbench** entry opens a page with four stages: reading in the right Sidebar's paper reader, experimentation in the harness conversation itself, writing in the LaTeX panel, and version control in the Git panel. The agent moves between the stages with you, and the workspace is the shared ground for all of them.
+This deployment is a paper workbench. The left navigation's **Paper workbench** entry opens one page with all four stages on screen: the reading pane embeds the paper reader, the experiment pane renders the harness conversation in place, the writing pane embeds the LaTeX panel, and the version pane embeds the Git panel. The agent shares these stages and the workspace with you.
 
 ## Configure a model
 

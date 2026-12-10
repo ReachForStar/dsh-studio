@@ -62,6 +62,7 @@ describe('ui-polish host routes', () => {
     expect(routes.map(({ route }) => `${route.kind} ${route.path}`)).toEqual([
       'prefix /git',
       'prefix /latex',
+      'prefix /experiment',
       'prefix /bg',
       'prefix /scene',
       'exact /stats/process',
@@ -83,7 +84,7 @@ describe('ui-polish host routes', () => {
       )
       answers[route.path] = `${double.status} ${double.error ?? ''}`
     }
-    for (const path of ['/git', '/latex', '/scene']) {
+    for (const path of ['/git', '/latex', '/experiment', '/scene']) {
       expect(answers[path]).toMatch(/^404 .*unknown route/)
     }
     expect(answers['/bg']).toMatch(/^404 .*unknown route/)

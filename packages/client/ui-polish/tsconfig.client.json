@@ -41,6 +41,9 @@
       "path": "../ui-workspace/tsconfig.client.json"
     },
     {
+      "path": "../ui-sidebar-right"
+    },
+    {
       "path": "../ui-session"
     },
     {

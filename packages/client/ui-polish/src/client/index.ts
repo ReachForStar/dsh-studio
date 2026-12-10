@@ -7,13 +7,19 @@
  *    pins itself to the viewport's top-right via position:fixed),
  *  - automatic-compaction threshold and model rate-card settings rows,
  *  - Git, LaTeX, Excalidraw, and SSH/SFTP conversation.view tabs, talking to
- *    the node half's /git, /latex, and /scene routes and the ssh Remote surface.
+ *    the node half's /git, /latex, /scene, and /experiment routes and the ssh
+ *    Remote surface,
+ *  - the paper workbench tab, which carries reading (right Sidebar), running
+ *    experiments (this package's experiment panel), and writing (this
+ *    package's LaTeX panel) in one place.
  */
 import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 // Type-only: pulls the config forms Context merge (ctx.configForms).
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
+// Type-only: pulls the right-Sidebar service and tab-registry Context merge.
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 // Type-only: pulls the ui-settings-general SlotMap merge (the settings.general.item entry).
 import type {} from '@deepseek-ai/dsh-client-ui-settings-general/client'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
@@ -40,6 +46,7 @@ import { StatsFloat } from './StatsFloat.tsx'
 import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
 import { ExcalidrawPanel } from './ExcalidrawPanel.tsx'
+import { PaperWorkbenchPanel } from './PaperWorkbenchPanel.tsx'
 
 /** Scene-editing tools that render a dedicated Excalidraw card. */
 const EXCALIDRAW_TOOL_VIEWS = [
@@ -122,6 +129,17 @@ export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh',
  * @param ctx - client cordis context.
  */
 export function apply(ctx: ClientContext): void {
+  // The workbench opens the right Sidebar's paper reader through the tab
+  // registry's public identity; the package that owns the page may not be
+  // mounted in this deployment, so the opener reports that instead of throwing.
+  const openPaperReader = (): boolean => {
+    const definition = ctx.get('sidebarRightTabs')?.entries()
+      .find(entry => entry.id === '@reachforstar/dsh-client-ui-paper-reader')
+    const sidebar = ctx.get('sidebarRight')
+    if (definition === undefined || sidebar === undefined) return false
+    sidebar.openTab(definition.kind)
+    return true
+  }
   const host = ctx.configForms.get<PolishSettings>(BACKGROUND_SETTINGS_NAMESPACE)
   const background = new BackgroundRuntime(ctx, host)
   // Model rate card owner: shared by the stats float (pricing) and the
@@ -345,6 +363,15 @@ export function apply(ctx: ClientContext): void {
   }
 
   ctx.slots.inject('conversation.view', function* () {
+    // Paper workbench: the three stages in one tab, ahead of the tool panels.
+    yield ctx.slots.register({
+      name: 'conversation.view',
+      id: 'paper',
+      order: 15,
+      locale: NS,
+      label: () => t('paper.tab'),
+      inject: () => ({ openPaperReader }),
+    }, PaperWorkbenchPanel)
     // Git panel as a conversation view tab: appears in the top tab ring right
     // after the trajectory tab, rendered only when selected. Collapsed state and
     // fetch caching live in the component.

@@ -25,6 +25,7 @@ import { MAX_BACKGROUND_IMAGE_BYTES } from './background-settings.ts'
 import type { Config } from './background-settings.ts'
 import { BACKGROUND_IMAGE_FILE, handleBackgroundRequest } from './background-service.ts'
 import { installCompactionControl } from './compaction-control.ts'
+import { createExperimentRunner, handleExperimentRequest } from './experiment-service.ts'
 import { handleExcalidrawRequest } from './excalidraw-service.ts'
 import { handleGitRequest, type GitCwdResolver, workspaceCwdResolver } from './git-service.ts'
 import { createCommitMessageBridge } from './git-llm.ts'
@@ -42,6 +43,11 @@ export {
   type GitBranchesResult, type GitCwdResolver, type GitCommit, type GitFile, type GitStatusResult,
 } from './git-service.ts'
 export { handleLatexRequest } from './latex-service.ts'
+export {
+  createExperimentRunner, handleExperimentRequest, listRuns, readLog, listArtifacts, readArtifact,
+  type ExperimentRun, type ExperimentStatus, type ExperimentArtifact, type ExperimentLog,
+  type ExperimentRunner,
+} from './experiment-service.ts'
 
 /** Host process working directory: the fallback repository when no workspace matches. */
 const FALLBACK_CWD = process.cwd()
@@ -87,6 +93,21 @@ export function apply(ctx: Context, config: Config): void {
       path: '/latex',
       handler: (req, res) => handleLatexRequest(resolveWorkspaceCwd(), serverCtx, req, res),
     }), 'ui-polish: latex panel route')
+    // Experiments: run registry, live logs, and artifact preview over the
+    // workspace's `experiments/` directory. One runner per webserver fiber
+    // owns the live children and signals them on teardown.
+    const experiments = createExperimentRunner()
+    serverCtx.effect(() => {
+      const disposeRoute = webServer.register({
+        kind: 'prefix',
+        path: '/experiment',
+        handler: (req, res) => handleExperimentRequest(experiments, resolveWorkspaceCwd(), req, res),
+      })
+      return () => {
+        disposeRoute()
+        experiments.dispose()
+      }
+    }, 'ui-polish: experiment panel route')
     // Background image: persisted as a file, served at /bg/current.
     serverCtx.effect(() => webServer.register({
       kind: 'prefix',

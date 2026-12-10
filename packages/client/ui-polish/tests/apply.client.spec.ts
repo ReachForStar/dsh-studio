@@ -139,7 +139,7 @@ describe('ui-polish apply', () => {
     await fiber.await()
     expect(b.slots.entries(GENERAL).map(e => e.options.id)).toEqual(['polish-background', 'polish-compaction', 'polish-pricing', 'polish-budget'])
     expect(b.slots.entries(DOCK).map(e => e.options.id)).toEqual(['polish-stats'])
-    expect(b.slots.entries('conversation.view').map(e => e.options.id)).toEqual(['git', 'excalidraw', 'latex', 'ssh'])
+    expect(b.slots.entries('conversation.view').map(e => e.options.id)).toEqual(['paper', 'git', 'excalidraw', 'latex', 'ssh'])
     expect(b.slots.entries(GENERAL).find(e => e.component === BackgroundRow)!.locale).toBe(NS)
     expect(b.slots.entries(GENERAL).find(e => e.component === CompactionRow)!.locale).toBe(NS)
     expect(b.slots.entries(GENERAL).find(e => e.component === PricingRow)!.locale).toBe(NS)
@@ -216,8 +216,8 @@ describe('ui-polish apply', () => {
       const label = views[index]?.options.label
       return typeof label === 'function' ? label() : label
     }
-    expect([0, 1, 2, 3].map(labelOf)).toEqual([
-      t('git.tab'), t('excalidraw.title'), t('latex.tab'), t('ssh.title'),
+    expect([0, 1, 2, 3, 4].map(labelOf)).toEqual([
+      t('paper.tab'), t('git.tab'), t('excalidraw.title'), t('latex.tab'), t('ssh.title'),
     ])
     expect(b.slots.entries('tool.call.toolview').map(entry => entry.options.key)).toEqual([
       'excalidraw_draw', 'excalidraw_write', 'excalidraw_import', 'excalidraw_export',
@@ -228,6 +228,38 @@ describe('ui-polish apply', () => {
     ])
     expect(b.slots.entries('tool.call.toolview').every(entry => entry.component === ExcalidrawToolView)).toBe(true)
     await fiber.dispose()
+  })
+
+  it('opens the paper reader through its public tab kind when both faces exist', async () => {
+    const b = await bench()
+    const openTab = vi.fn()
+    b.ctx.provide('sidebarRightTabs', { entries: () => [{ id: '@reachforstar/dsh-client-ui-paper-reader', kind: 'paperReader' }] } as never)
+    b.ctx.provide('sidebarRight', { openTab } as never)
+    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    const entry = b.slots.entries('conversation.view').find(candidate => candidate.options.id === 'paper')!
+    const face = (entry.inject as unknown as () => { openPaperReader: () => boolean })()
+
+    expect(face.openPaperReader()).toBe(true)
+    expect(openTab).toHaveBeenCalledWith('paperReader')
+    await fiber.dispose()
+  })
+
+  it('reports the paper reader missing when the registry or sidebar face is absent', async () => {
+    for (const preset of [
+      {},
+      { sidebarRightTabs: { entries: () => [] } },
+      { sidebarRightTabs: { entries: () => [{ id: '@reachforstar/dsh-client-ui-paper-reader', kind: 'paperReader' }] } },
+    ]) {
+      const b = await bench()
+      for (const [name, service] of Object.entries(preset)) b.ctx.provide(name, service as never)
+      const fiber = b.ctx.plugin({ inject: [...inject], apply })
+      await fiber.await()
+      const entry = b.slots.entries('conversation.view').find(candidate => candidate.options.id === 'paper')!
+      const face = (entry.inject as unknown as () => { openPaperReader: () => boolean })()
+      expect(face.openPaperReader()).toBe(false)
+      await fiber.dispose()
+    }
   })
 
   it('bridges the ssh panel to the remote namespace and its forwarded frames', async () => {

@@ -42,6 +42,7 @@
     "@deepseek-ai/dsh-workspace": "workspace:*"
   },
   "dependencies": {
+    "@deepseek-ai/dsh-error": "workspace:*",
     "@reachforstar/excalidraw-export": "npm:@excalidraw/utils@0.1.5",
     "image-size": "^2.2.0",
     "playwright-core": "^1.61.1"

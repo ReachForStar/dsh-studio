@@ -10,7 +10,7 @@ Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://de
 
 ## Paper workbench
 
-The workbench is a first-class page in the left navigation; its four stages share one screen:
+The workbench is a first-class page in the left navigation; its four stages are separate sub-interfaces switched by the top tabs:
 
 | Stage | What the workbench does | Status |
 |---|---|---|

@@ -33,9 +33,9 @@ status: active
 1. **定位一致**：`README.md`、`README.zh.md` 首段与用户指南入口（`docs/user/index.md`、`docs/user/index.zh.md`）以「论文工作台：读论文 → 跑实验 → 写论文」为首要叙述。
    - 成功：首次阅读者在首屏三句内能说出产品用途是论文工作台。
    - 失败：首段仍以「官方定制分支 + 星域/A2A」开场；或为改叙述删除了既有定制说明。
-2. **四段同屏**：左侧导航有「论文工作台」一级入口，打开全局面板后阅读、实验、写作、版本四段同时渲染，写作与版本跟随当前会话所展示的工作区。
-   - 成功：从左侧入口打开工作台，四格同时可见；阅读格显示阅读器页面，实验格显示当前会话正文与 composer，写作与版本的读写发生在当前工作区。
-   - 失败：入口只在某个会话里出现；任一格需要跳转会话才能看到内容；写作或版本落到宿主 cwd；实验格打开独立运行面板而不是会话。
+2. **四段独立子界面**：左侧导航有「论文工作台」一级入口，打开全局面板后顶部四个标签分别打开阅读、实验、写作、版本的整屏子界面，写作与版本跟随当前会话所展示的工作区。
+   - 成功：从左侧入口打开工作台，默认显示阅读子界面；切换标签后每次只有一个子界面占满内容区，其余保持挂载；阅读子界面显示阅读器页面，实验子界面显示当前会话正文与 composer，写作与版本的读写发生在当前工作区。
+   - 失败：入口只在某个会话里出现；任一子界面需要离开工作台才能看到内容；切换标签导致阅读器重新拉取书库或会话重放；写作或版本落到宿主 cwd；实验子界面打开独立运行面板而不是会话。
 3. **阅读段不回归**：上传 PDF、原排版渲染、选中高亮/笔记、提问填草稿、选区与全文翻译（含模型选择器）保持可用；既有 14 个 spec / 197 项测试继续通过。
 4. **写作段不回归**：LaTeX 项目发现、编辑、xelatex + bibtex 编译（含工作区图片补齐）、PDF 预览、AI 写作保持可用；`ui-polish` 现有测试继续通过。
 5. **实验即 harness 会话**（2026-12-10 用户确认）。
@@ -47,7 +47,7 @@ status: active
 
 ## 设计决策
 
-壳位置与首版布局见 [论文工作台的壳位置与实验段范围（2026-12-10）](../decisions/2026-12-10-paper-workbench-scope.md) 与 [论文工作台布局（已取代）](../decisions/2026-12-10-paper-workbench-layout.md)。四段同屏的接缝选择见 [论文工作台四段同屏：槽座位与 Factory 复用](../decisions/2026-12-10-paper-workbench-four-pane.md)：实验格渲染公开的 `conversation.content` Factory，阅读格由 `ui-paper-reader` 注册到 `paper.workbench.read`。
+壳位置与首版布局见 [论文工作台的壳位置与实验段范围（2026-12-10）](../decisions/2026-12-10-paper-workbench-scope.md) 与 [论文工作台布局（已取代）](../decisions/2026-12-10-paper-workbench-layout.md)。四段子界面的接缝选择见 [论文工作台四段子界面：槽座位与 Factory 复用](../decisions/2026-12-10-paper-workbench-sub-interfaces.md)：实验子界面渲染公开的 `conversation.content` Factory，阅读子界面由 `ui-paper-reader` 注册到 `paper.workbench.read`。
 
 ## 验证方式
 
@@ -61,6 +61,6 @@ status: active
 
 - 清单：`task_todo/task-paper-workbench-positioning.md`
 - 决策备选：[论文工作台的壳位置与实验段范围（2026-12-10）](../decisions/2026-12-10-paper-workbench-scope.md)
-- 四段同屏决策：[论文工作台四段同屏：槽座位与 Factory 复用（2026-12-10）](../decisions/2026-12-10-paper-workbench-four-pane.md)
+- 四段子界面决策：[论文工作台四段子界面：槽座位与 Factory 复用（2026-12-10）](../decisions/2026-12-10-paper-workbench-sub-interfaces.md)
 - 实现：[论文工作台](../entities/paper-workbench.md)
 - 相关页面：[论文阅读器](../entities/ui-paper-reader.md)、[LaTeX 面板](../entities/latex-panel.md)、[fork Web 面板](../entities/fork-web-panels.md)、[fork 自研包的门禁红项清单](../queries/fork-gate-debt.md)

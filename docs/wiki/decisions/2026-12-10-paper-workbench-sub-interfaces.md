@@ -1,18 +1,18 @@
 ---
-title: 论文工作台四段同屏：槽座位与 Factory 复用（2026-12-10）
+title: 论文工作台四段子界面：槽座位与 Factory 复用（2026-12-10）
 type: decision
-tags: [论文工作台, 四段同屏, Conversation Factory, session-maybe, 槽座位]
+tags: [论文工作台, 四段子界面, Conversation Factory, session-maybe, 槽座位]
 created: 2026-12-10
 updated: 2026-12-10
 sources: []
 status: active
 ---
 
-# 论文工作台四段同屏：槽座位与 Factory 复用（2026-12-10）
+# 论文工作台四段子界面：槽座位与 Factory 复用（2026-12-10）
 
 ## 背景（现状与约束）
 
-第一版工作台（见[已取代的布局决策](2026-12-10-paper-workbench-layout.md)）把阅读与实验做成「回到会话」的跳转门。用户明确否定了这一形态：跳转门不是工作台内容，要求四段由工作台页面本身渲染。
+第一版工作台（见[已取代的布局决策](2026-12-10-paper-workbench-layout.md)）把阅读与实验做成「回到会话」的跳转门。用户明确否定了这一形态：跳转门不是工作台内容，要求四段由工作台页面本身渲染。用户随后又明确：阅读、写作、实验、版本各自是一个独立的子界面，不是挤在一屏的四个格子。因此最终形态是**顶部标签切换的四个整屏子界面**，四段都由工作台页面渲染。
 
 实现前核实的硬约束（源码为准）：
 
@@ -53,22 +53,22 @@ status: active
 - `ui-polish` 的 `main` 注册声明两个 `session-maybe` 子座：
   - `paper.workbench.read`：由 `ui-paper-reader` 注册 `PaperReaderPage`。
   - `paper.workbench.conversation`：由 `ui-polish` 注册 `PaperWorkbenchConversation`，向 Factory 传入 `variant: 'embedded'`、阶段与 `onWorkspaceSelected`。
-- 工作台页面改为四格同屏（2×2，每格独立滚动，窄屏堆叠），删除阶段切换状态。
+- 工作台页面改为标签式独立子界面：顶部四个标签（阅读 / 实验 / 写作 / 版本），同一时刻只有一个子界面占满内容区；其余子界面保持挂载、用 `hidden` 隐藏，切换不卸载。
 - 阶段判据在 `PaperWorkbenchConversation` 内按 `ui-subagent` 先例复刻（`activeTargets` / `blank` / `awaitingFirstTurn` / `running` / `promptAttempted`），不导入 `conversationPhase`。
 - `ui-paper-reader` 的 `ask` 在 `inputActions === undefined` 时返回 false（工作台无会话时 composer 不在），页面组件与右侧栏 tab 共用。
-- 阅读器未挂载时，阅读格回退为第一版的「打开右侧栏阅读器」入口。
+- 阅读器未挂载时，阅读子界面回退为第一版的「打开右侧栏阅读器」入口。
 
 ## 理由（决策依据）
 
 - Factory 是仓库为跨宿主复用会话正文设计的公开缝：它自带 children 授权，occurrence 继承渲染位置的会话绑定，页面无需重建 store、View 名册或输入面。
 - 根树外层已有 `session-maybe` 绑定，因此 `main` 条目声明子槽后，子组件拿到的是 `mainView` 正在展示的会话，不需要新增 `SessionReferenceSourceMap` 或 `retain` 生命周期。
 - 阅读器只依赖会话标准属性，不依赖右侧栏框架；把它注册成页面座位即可复用，不必改注入链。
-- 四格同屏避免了阶段切换导致的会话卸载重挂、阅读器重复请求。
+- 标签切换只隐藏、不卸载：切回阅读不会重新拉取书库，切回实验不会重放会话正文。这是「独立子界面」与「跳转门」的关键差别——内容始终属于工作台。
 
 ## 后果（影响与后续）
 
 - 新增两个 SlotMap 键与一个 ui-polish 注册者；`slot-catalog.ts` 需重新生成并提交。
 - `ui-paper-reader` 增加对 `@reachforstar/dsh-client-ui-polish` 的 type-only 引用（devDependency + tsconfig reference）；入口通过再导出页面 props 类型让声明文件携带槽键合并。
 - 工作台与主会话共用同一份草稿与 View 状态；键控 `main` 槽同一时刻只挂载一个，因此不会并发写草稿。
-- 窄屏（<1000px）改为纵向堆叠；每格最小高度 320px，由页面滚动。
-- 已知限制：未挂载阅读器包时阅读格退回跳转门；嵌入会话沿用会话当前选中的 View，不强制固定 Chat。
+- 同一时刻只有一个子界面可见；非活动子界面仍挂载并保持各自状态（阅读器打开的论文、滚动的会话、表单输入）。
+- 已知限制：未挂载阅读器包时阅读子界面退回跳转门；嵌入会话沿用会话当前选中的 View，不强制固定 Chat；当前标签不持久化，刷新后回到阅读。

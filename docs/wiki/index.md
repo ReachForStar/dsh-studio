@@ -1,6 +1,6 @@
 ---
 type: index
-updated: 2026-12-02
+updated: 2026-12-10
 ---
 
 # Wiki 索引
@@ -44,10 +44,12 @@ updated: 2026-12-02
 - [客户端域分层与包元数据门禁（2026-11-13）](decisions/2026-11-13-client-domain-layering-and-package-metadata.md) — 资源导入不计入分层、按包 `layers.json` 声明共享层与无环 DAG、可选 bundle 与 Web 产品包的实验依赖例外、8 语言元数据与 `ConfigInput` 约定。
 - [A2A 对接改用 a2a-bridge 方案（2026-09-20）](decisions/2026-09-20-a2a-bridge-scheme.md) — 双通道（直连 + Kafka 总线）、skill 契约、配置单一来源，以及不依赖跨仓本地包的理由。
 - [启动器改用构建产物面（2026-09-24）](decisions/2026-09-24-launcher-artifact-plane.md) — 三个方案取舍；插件行永远由加载器解析到 `lib/`，故默认 `dsh` 改走产物面（新增 `dsh:source` 保留 tsx 向量），以及门禁与文档的连带更新。
+- [论文工作台的壳位置与实验段范围（2026-12-10）](decisions/2026-12-10-paper-workbench-scope.md) — 草案：工作台壳（顶部标签环 / 右侧栏 / 全局页）、实验段最小范围（运行+日志+产物 / +台账曲线 / +TensorBoard·wandb）、既有定制叙述与本轮落地面；推荐项待拍板。
 
 ## 规格 specs
 
 - [会话快照基线债务清偿（test:snapshot 18 红 → 0 红）](specs/snapshot-baseline-debt-repair.md) — 问题陈述、验收边界、设计决策与验证方式；覆盖出厂禁用 apply_patch、Office 改名、连接器可执行位、侧车共享失效与压缩阈值漂移。
+- [论文工作台定位：阅读 → 实验 → 写作全流程](specs/paper-workbench-positioning.md) — 三段盘点（阅读、写作已有，实验空白）、定位与入口的验收标准（含工作区跟随与失败边界）、待拍板决策的链接与验证方式。
 
 ## 查询沉淀 queries
 

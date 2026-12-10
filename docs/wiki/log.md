@@ -1563,3 +1563,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 语料库门禁 `retainedRoles` 33 → 30。
 - 验证：全量 `pnpm run test:snapshot` 321 通过 / 0 失败 / 2 跳过。
 - 详见[会话快照基线债务清偿](queries/snapshot-baseline-debt-repair.md)。
+
+## [2026-12-10] docs | 论文工作台定位：规格页与范围决策备选
+
+- 定位改为「论文工作台：读论文 → 跑实验 → 写论文」。三段盘点：阅读段 `ui-paper-reader`（右侧栏 `sidebarRightTabs`）与写作段 `ui-polish` 的 LaTeX 面板（顶部 `conversation.view`，order 27）已有；实验段空白，只有通用 `jobs`/`terminal`/SSH-SFTP 工作区/`workflow`，没有实验运行入口、台账、日志/曲线/产物视图，也没有实验产物到 LaTeX 图引用的联动。
+- 新增[规格页](specs/paper-workbench-positioning.md)：问题陈述、三段证据表、六条验收标准（含工作区跟随、真实运行、品牌合规的成功/失败边界）与验证方式。
+- 新增[决策草案](decisions/2026-12-10-paper-workbench-scope.md)（status: draft）：工作台壳的三条座位、实验段三档范围、既有定制叙述三案与本轮落地面；推荐项待拍板。
+- 本轮未改 README、用户指南或任何代码；等待四项拍板，任务清单 `task_todo/task-paper-workbench-positioning.md`。

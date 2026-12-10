@@ -99,17 +99,31 @@ describe('panel helpers', () => {
 })
 
 describe('PaperWorkbenchPage', () => {
-  it('mounts all four stages on one screen', async () => {
+  it('opens on the reading stage and keeps every stage mounted', () => {
     const { props } = page()
     render(<PaperWorkbenchPage {...props} />)
-    expect(screen.getByRole('heading', { name: zh['paper.read'] })).toBeDefined()
-    expect(screen.getByRole('heading', { name: zh['paper.experiment'] })).toBeDefined()
-    expect(screen.getByRole('heading', { name: zh['paper.write'] })).toBeDefined()
-    expect(screen.getByRole('heading', { name: zh['paper.version'] })).toBeDefined()
+    expect(screen.getByRole('tab', { name: zh['paper.read'] }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tab', { name: zh['paper.experiment'] }).getAttribute('aria-selected')).toBe('false')
+    // Hidden panes stay mounted, so switching tabs never reloads them.
     expect(screen.getByTestId('reader-page')).toBeDefined()
     expect(screen.getByTestId('conversation-body')).toBeDefined()
-    // Writing and version read the session's workspace from the mainView retention.
+  })
+
+  it('shows one stage sub-interface at a time', async () => {
+    const { props } = page()
+    render(<PaperWorkbenchPage {...props} />)
+    const readPane = document.getElementById('paper-workbench-read')
+    const writePane = document.getElementById('paper-workbench-write')
+    expect(readPane?.hasAttribute('hidden')).toBe(false)
+    expect(writePane?.hasAttribute('hidden')).toBe(true)
+
+    fireEvent.click(screen.getByRole('tab', { name: zh['paper.write'] }))
+    expect(readPane?.hasAttribute('hidden')).toBe(true)
+    expect(writePane?.hasAttribute('hidden')).toBe(false)
+    // Writing reads the session's workspace from the mainView retention.
     expect(await screen.findByTitle(zh['latex.project'])).toBeDefined()
+
+    fireEvent.click(screen.getByRole('tab', { name: zh['paper.version'] }))
     expect(await screen.findByText(zh['git.noRepo'])).toBeDefined()
     expect(screen.queryByText(zh['git.noWorkspace'])).toBeNull()
   })

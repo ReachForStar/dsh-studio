@@ -1,12 +1,16 @@
 // Paper workbench global panel: the first-class entry that carries a paper
 // through reading, experimentation (the harness conversation itself), writing,
-// and version control at the same time. It occupies the root-scoped `main`
-// slot beside the Plugins page and declares the two session-maybe child seats
-// the embedded stages fill: the paper reader page (registered by
-// ui-paper-reader) and the shared Conversation body (registered by this
-// package). Writing and version reuse this package's LaTeX and Git panels.
+// and version control. It occupies the root-scoped `main` slot beside the
+// Plugins page and declares the two session-maybe child seats the embedded
+// stages fill: the paper reader page (registered by ui-paper-reader) and the
+// shared Conversation body (registered by this package). Writing and version
+// reuse this package's LaTeX and Git panels.
+//
+// The four stages are separate sub-interfaces over one content area: a stage
+// tab shows its pane at full size and hides the others without unmounting
+// them, so returning to a stage never re-fetches or replays anything.
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import type {
   PropsLocale, PropsRenderSlots, PropsRuntime,
 } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -35,7 +39,18 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
-/** Callbacks the page uses to reach the session-only reader when it is embedded. */
+/** One stage of the workbench, with the copy key naming it. */
+type Stage = 'read' | 'experiment' | 'write' | 'version'
+
+/** Stage tabs in workbench order. */
+const STAGES: readonly { readonly id: Stage; readonly label: `paper.${Stage}` }[] = [
+  { id: 'read', label: 'paper.read' },
+  { id: 'experiment', label: 'paper.experiment' },
+  { id: 'write', label: 'paper.write' },
+  { id: 'version', label: 'paper.version' },
+]
+
+/** Callbacks the page uses to reach the session-only reader when it is not embedded. */
 export interface PaperWorkbenchPageInjected {
   /**
    * Return the frame to the Conversation without changing the selected Session.
@@ -56,17 +71,17 @@ export type PaperWorkbenchPageProps = PropsRuntime<'main'>
   & PaperWorkbenchPageInjected
 
 /**
- * Render the four-stage paper workbench as one screen.
+ * Render the four-stage paper workbench as a tabbed page.
  *
- * Every stage keeps its own mounted subtree: the reader page and the
- * Conversation body render through their child seats, while writing and
- * version embed this package's panels. Stages never swap through a tab state,
- * so switching focus cannot unmount and reload the Conversation or the reader.
+ * Each stage is a separate sub-interface filling the content area. Every stage
+ * stays mounted and the inactive ones are hidden, so switching tabs cannot
+ * unmount and reload the Conversation body or the reader page.
  * @param props - composed slot props and the injected navigation helpers.
  * @returns the workbench page.
  */
 export function PaperWorkbenchPage(props: PaperWorkbenchPageProps) {
   const { showConversation, openPaperReader, renderSlot, t } = props
+  const [stage, setStage] = useState<Stage>('read')
   const [readerUnavailable, setReaderUnavailable] = useState(false)
 
   const openReader = useCallback((): void => {
@@ -85,38 +100,52 @@ export function PaperWorkbenchPage(props: PaperWorkbenchPageProps) {
     </section>
   )
 
+  const panes: readonly { readonly id: Stage; readonly content: ReactNode }[] = [
+    { id: 'read', content: renderSlot('paper.workbench.read', {}, { fallback: readFallback }) },
+    {
+      id: 'experiment',
+      content: renderSlot('paper.workbench.conversation', {}, {
+        fallback: <p className={css.notice}>{t('paper.conversationUnavailable')}</p>,
+      }),
+    },
+    { id: 'write', content: <LatexPanel {...props} /> },
+    { id: 'version', content: <GitPanel {...props} /> },
+  ]
+
   return (
     <div className={css.page}>
       <header className={css.header}>
         <h1 className={css.title}>{t('paper.workbench')}</h1>
+        <nav className={css.stages} role="tablist" aria-label={t('paper.workbench')}>
+          {STAGES.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              id={`paper-workbench-tab-${item.id}`}
+              aria-controls={`paper-workbench-${item.id}`}
+              aria-selected={item.id === stage}
+              className={css.stage}
+              onClick={() => { setStage(item.id) }}
+            >
+              {t(item.label)}
+            </button>
+          ))}
+        </nav>
       </header>
-      <div className={css.grid}>
-        <section className={css.pane} aria-label={t('paper.read')}>
-          <h2 className={css.paneTitle}>{t('paper.read')}</h2>
-          <div className={css.paneBody}>
-            {renderSlot('paper.workbench.read', {}, { fallback: readFallback })}
-          </div>
-        </section>
-        <section className={css.pane} aria-label={t('paper.experiment')}>
-          <h2 className={css.paneTitle}>{t('paper.experiment')}</h2>
-          <div className={css.paneBody}>
-            {renderSlot('paper.workbench.conversation', {}, {
-              fallback: <p className={css.notice}>{t('paper.conversationUnavailable')}</p>,
-            })}
-          </div>
-        </section>
-        <section className={css.pane} aria-label={t('paper.write')}>
-          <h2 className={css.paneTitle}>{t('paper.write')}</h2>
-          <div className={css.paneBody}>
-            <LatexPanel {...props} />
-          </div>
-        </section>
-        <section className={css.pane} aria-label={t('paper.version')}>
-          <h2 className={css.paneTitle}>{t('paper.version')}</h2>
-          <div className={css.paneBody}>
-            <GitPanel {...props} />
-          </div>
-        </section>
+      <div className={css.body}>
+        {panes.map(item => (
+          <section
+            key={item.id}
+            id={`paper-workbench-${item.id}`}
+            role="tabpanel"
+            aria-labelledby={`paper-workbench-tab-${item.id}`}
+            hidden={item.id !== stage}
+            className={css.pane}
+          >
+            {item.content}
+          </section>
+        ))}
       </div>
     </div>
   )

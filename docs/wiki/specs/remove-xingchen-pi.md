@@ -41,19 +41,26 @@ status: active
 
 ### 会话事件词汇的处置
 
-`xingchen/dispatch-progress` 已登记在**已发布 V5 会话格式的词汇表**中（`docs/persistence-changes/2026-10-03-session-format-v5.schema.json`），且 `packages/session/session-format-v5-to-v6/src/extension-identities.ts` 的 `RELEASED_V5_EVENT_TYPES` 冻结保留它——该文件描述已发布格式，不改。
+`xingchen/dispatch-progress` 已登记在已发布 V5 会话格式的词汇表中（`docs/persistence-changes/2026-10-03-session-format-v5.schema.json`），`packages/session/session-format-v5-to-v6/src/extension-identities.ts` 的 `RELEASED_V5_EVENT_TYPES` 也冻结保留它——该文件描述已发布格式，不改。
 
-当前构建的 `packages/core/session/src/known-event-types.ts` 是**生成物**，从全仓 `SessionEventMap` 声明聚合而来；`packages/session/session-format-v3-to-v4/src/validation.ts:79` 对「不在当前词汇表且未标 `ignorable`」的事件抛 `SessionFormatUnsupportedMigrationError`，而 `xingchen` 的写入点从未传 `ignorable`。
+当前构建的 `packages/core/session/src/known-event-types.ts` 是生成物，从全仓 `SessionEventMap` 声明聚合而来；读取端对「不在当前词汇表且未标 `ignorable`」的事件抛错，而 `xingchen` 的写入点从未传 `ignorable`。
 
-因此采用仓库既有先例 `packages/core/session/src/retained-events.ts` 的做法：**声明保留、生产者删除**。把 `xingchen/dispatch-progress` 与消息来源 `a2a-seat` 的声明迁入该文件，`XingchenSpecialistId` 与 `CommandId` 就地复刻（`CommandId` 不直接从 `@deepseek-ai/dsh-commands` 导入，因为该包依赖 `dsh-session`，会成环）。
+**决定不保留声明。** 该能力的宿主从未使用过（本机 `/home/asus/.dsh/sessions` 的 36 个会话日志解压后实测该事件 0 次、`a2a-seat` 0 次），为不存在的数据背一份词汇没有对象。因此三个包删除后不向 `retained-events.ts` 追加声明，`xingchen/dispatch-progress` 与 `a2a-seat` 随包从当前词汇表消失。
 
-本机 `/home/asus/.dsh/sessions` 的 36 个会话日志解压后实测不含该事件与 `a2a-seat`，但保留声明不以本机数据为条件：读取规则面向所有使用者。
-
-`AgentBackend = 'dsh' | 'pi'` 是持久化头字段的联合类型，同样保留不改——删掉 `'pi'` 会让含该值的头无法通过校验。删除 Pi 循环后这类会话仍可读，但无法按 `pi` 后端恢复。
+代价明确：若别处存在含这些记录的会话日志，读取时会以未知必需事件被拒。这是有意的取舍——不为未使用过的能力维持兼容面。
 
 ### 保留 `llm-pi-ai`
 
 该包是上游的 `dsh-llm-deepseek` 设计验证孪生，删除会在下次合并上游时被带回并产生冲突。用户判据为「上游实现保留」，故保留，包括其内部的 fork 运行期端点目录扩展。
+
+### 删除 `AgentBackend` 的 `'pi'` 取值
+
+`AgentBackend` 是会话头的持久化字段。既然 Pi 循环已不存在，保留 `'pi'` 只会让一个无法实现的取值继续合法。删掉后：
+
+- 当前构建的类型与写入校验只接受 `'dsh'`（`packages/core/session/src/types.ts`、`validation.ts`、`agent-loop` 的配置校验）。
+- 两个存储后端的读取端同步收紧：JSONL 的物理行校验与 SQLite 的 zod schema 都不再接受 `'pi'`。
+- 冻结的格式层（`session-format-v2-to-v3`、`v3-to-v4` 的 `'dsh' | 'pi'`）**保持不动**——它们描述已发布代际，不随当前构建收缩。
+- `agent-loop` 里「委派到非默认后端」的分支随可达性消失而删除，相关三条测试一并移除。
 
 ## 验证方式
 

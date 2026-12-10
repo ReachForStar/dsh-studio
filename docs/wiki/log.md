@@ -5,7 +5,7 @@
 ## [2026-12-10] feat | 下线星辰路由与自研 Pi 后端
 
 - 删除 `packages/xingchen/xingchen`、`packages/core/pi-agent-loop`、`packages/subagent/subagent-pi` 与两个自研预设；保留上游的 `packages/llm/llm-pi-ai`。
-- 数据面：`xingchen/dispatch-progress` 与消息来源 `a2a-seat` 迁入 `packages/core/session/src/retained-events.ts`，读取端词汇表不变；`AgentBackend` 的 `'pi'` 值保留。
+- 数据面：该能力从未被使用过（36 个会话日志实测 0 条记录），故不为 `xingchen/dispatch-progress` 与 `a2a-seat` 保留声明，两者随包从当前词汇表消失；`AgentBackend` 的 `'pi'` 取值一并删除，当前构建只接受 `'dsh'`，冻结格式层不动。
 - 客户端：`ui-chat` 删除事件折叠分支，`ui-conversation` 删除 `DispatchProgress`/`liveProgress`，历史事件由既有 fallback 渲染为 unknown 节点。
 - 新增页面：[下线记录](queries/remove-xingchen-pi.md) 与规格页 `docs/wiki/specs/remove-xingchen-pi.md`；星辰实体页标记 `superseded`。
 

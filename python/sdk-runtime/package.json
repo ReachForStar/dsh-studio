@@ -174,7 +174,6 @@
     "@reachforstar/dsh-subprocess-sftp": "workspace:*",
     "@reachforstar/dsh-tool-a2a": "workspace:*",
     "@reachforstar/dsh-tool-excalidraw": "workspace:*",
-    "@reachforstar/dsh-tool-ssh": "workspace:*",
-    "@reachforstar/dsh-xingchen": "workspace:*"
+    "@reachforstar/dsh-tool-ssh": "workspace:*"
   }
 }

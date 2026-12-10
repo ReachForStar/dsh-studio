@@ -6,9 +6,8 @@ import type { CompactionCheckpointSource } from '@deepseek-ai/dsh-compaction/che
 import type {} from '@deepseek-ai/dsh-compaction/types'
 import type {} from '@deepseek-ai/dsh-commands/types'
 import { isReplacementSurfaceEvent } from '@deepseek-ai/dsh-session/types'
-import type {} from '@reachforstar/dsh-xingchen/client'
 import type { ManualCompactionChatData } from '../contract/chat-nodes.ts'
-import { chatNode, dispatchProgress } from './common.ts'
+import { chatNode } from './common.ts'
 
 declare module '../contract/chat-nodes.ts' {
   interface ChatNodeDataMap {
@@ -174,9 +173,6 @@ export const commandDefinition: ConversationNodeDefinition<CommandState> = {
     if (event.type === 'command/done') {
       return { id: String(event.data.commandId), role: 'update' }
     }
-    if (event.type === 'xingchen/dispatch-progress' && event.data.commandId !== undefined) {
-      return { id: String(event.data.commandId), role: 'update' }
-    }
     const checkpoint = compactSource(event)
     if (checkpoint?.sourceCommandId !== undefined) {
       return { id: String(checkpoint.sourceCommandId), role: 'update' }
@@ -194,9 +190,6 @@ export const commandDefinition: ConversationNodeDefinition<CommandState> = {
   update: (context, match) => {
     if (match.event.type === 'command/done') {
       return { ...context.state, command: commandFromDone(match, context.state.command) }
-    }
-    if (match.event.type === 'xingchen/dispatch-progress') {
-      return { ...context.state, command: { ...context.state.command, liveProgress: dispatchProgress(match) } }
     }
     return updateCompactionState(context.state, match)
   },

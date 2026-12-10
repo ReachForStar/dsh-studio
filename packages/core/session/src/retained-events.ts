@@ -1,16 +1,28 @@
 /**
  * Declarations retained only so sessions written by released builds stay readable.
  *
- * These six event types lost their producers when the fork removed the
- * capabilities it adopted from qwen-code, pi, opencode, and codex. The members
- * stay declared because the reader refuses unknown types unless the record
- * carries `ignorable`, so dropping them would make existing logs unsafe to
- * read. Each was log-only, so no projection in this build folds it.
+ * These event types lost their producers when the fork removed the
+ * capabilities it adopted from qwen-code, pi, opencode, and codex, and when it
+ * removed the Xingchen router. The members stay declared because the reader
+ * refuses unknown types unless the record carries `ignorable`, so dropping them
+ * would make existing logs unsafe to read. Each was log-only, so no projection
+ * in this build folds it.
  *
  * @module @deepseek-ai/dsh-session/retained-events
  */
 
-import type { ContextFormed } from '@deepseek-ai/dsh-llm'
+import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { ContextFormed, ToolCallId } from '@deepseek-ai/dsh-llm'
+
+/** Star-domain seat that reported dispatch progress. Retained with its event below. */
+export type XingchenSpecialistId = 'tianquan' | 'yaoguang' | 'tianliang'
+
+/**
+ * Slash-command dispatch id. Declared here rather than imported from
+ * `@deepseek-ai/dsh-commands`, which depends on this package: the brand is the
+ * same nominal type, and only readers of retained logs need it.
+ */
+type CommandId = Branded<'CommandId'>
 
 /** What became of one predicted tool call. */
 export type SpeculationStepStatus = 'read' | 'overlay-write' | 'failed' | 'boundary'
@@ -99,6 +111,32 @@ declare module '@deepseek-ai/dsh-session/types' {
       /** 路由器保存的 JSON 状态。 */
       state: unknown
     }
+    /**
+     * One progress report from a star-domain seat's A2A dispatch: the peer's
+     * latest state and cumulative answer text. Retained after the Xingchen
+     * router was removed, because released builds wrote it without `ignorable`
+     * and dropping the declaration would make their logs unreadable. Log-only:
+     * the answer itself settled through the driving `tool/result` or
+     * `command/done`, so no projection in this build folds it.
+     */
+    'xingchen/dispatch-progress': {
+      /** Seat the router dispatched to. */
+      role: XingchenSpecialistId
+      /** Route-tool dispatch this report belongs to. */
+      callId?: ToolCallId
+      /** Slash-command dispatch this report belongs to. */
+      commandId?: CommandId
+      /** A2A peer that served the seat. */
+      agent: string
+      /** Skill the seat ran. */
+      skill: string
+      /** Whether the seat ran directly or over the bus. */
+      mode: 'direct' | 'bus'
+      /** Latest peer-reported state, when it named one. */
+      state?: string
+      /** Cumulative answer text reported so far. */
+      text: string
+    }
   }
 }
 /**
@@ -130,5 +168,21 @@ declare module '@deepseek-ai/dsh-llm' {
     'warming': { kind: 'warming' } & ContextFormed
     /** Loop-issued ownership notice on a forked Session's first step. */
     'fork-notice': { kind: 'fork-notice' }
+    /**
+     * A message a star-domain seat produced for this Session through A2A.
+     * Retained after the Xingchen router was removed so stored messages keep
+     * their meaning; it carries no provider/model because the seat ran its own
+     * route, which this log does not own and must not bill to this Session.
+     * @persistenceAttribution
+     */
+    'a2a-seat': {
+      kind: 'a2a-seat'
+      /** Seat that produced the message. */
+      role: XingchenSpecialistId
+      /** A2A peer that served the seat. */
+      agent: string
+      /** Skill the seat ran. */
+      skill: string
+    }
   }
 }

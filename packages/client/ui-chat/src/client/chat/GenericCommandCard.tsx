@@ -2,13 +2,6 @@ import { memo } from 'react'
 import type { ChatViewSlotProps, CommandRowOwnerProps } from '../contract/slots.ts'
 import { CommandStatusRow } from './CommandStatusRow.tsx'
 
-/** Live preview length cap; longer peer text shows its tail, the newest part. */
-const LIVE_PREVIEW_CHARS = 400
-
-function livePreviewOf(text: string): string {
-  return text.length > LIVE_PREVIEW_CHARS ? `…${text.slice(-LIVE_PREVIEW_CHARS)}` : text
-}
-
 /** Card props: the owner payload plus the render site's locale seat (plain prop). */
 export interface GenericCommandCardProps extends CommandRowOwnerProps {
   t: ChatViewSlotProps['t']
@@ -31,7 +24,5 @@ export const GenericCommandCard = memo(function GenericCommandCard({ node, t, ru
   const title = node.name ?? t('command.title')
   const state = node.outcome === null ? 'running' : node.outcome.kind === 'error' ? 'error' : 'ok'
   const body = text !== undefined && text.includes('\n') ? text : null
-  const liveText = node.liveProgress?.text
-  const live = state === 'running' && liveText !== undefined && liveText.trim() !== '' ? livePreviewOf(liveText) : null
-  return <CommandStatusRow title={title} state={state} summary={summary} body={body} live={live} t={t} />
+  return <CommandStatusRow title={title} state={state} summary={summary} body={body} live={null} t={t} />
 })

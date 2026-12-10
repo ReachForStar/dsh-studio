@@ -431,9 +431,7 @@ export function toolRowModel(
   // The empty string is "no text" for both derived result fields: a settled
   // call with blank content has nothing to expand, and a blank first line
   // would erase the collapsed error row's summary slot.
-  const output = done
-    ? (resultText(block, formatImage) || null)
-    : block.liveProgress === undefined ? null : block.liveProgress.text || null
+  const output = done ? (resultText(block, formatImage) || null) : null
   const errorSummary = state === 'error' && output !== null ? firstLine(output) : null
   const bodyRaw = argsRaw === '' ? null : argsRaw
   return {

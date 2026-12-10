@@ -11,8 +11,6 @@ describe('preset display copy', () => {
     ['ptc', 'presetPtcName', 'presetPtcDescription'],
     ['minimal', 'presetMinimalName', 'presetMinimalDescription'],
     ['cordis', 'presetCordisName', 'presetCordisDescription'],
-    ['xingchen-qiming', 'presetXingchenQimingName', 'presetXingchenQimingDescription'],
-    ['pi', 'presetPiName', 'presetPiDescription'],
   ] as const)('localizes the shipped %s preset in English, Chinese, and Japanese', (id, nameKey, descriptionKey) => {
     const preset = { id }
 

@@ -114,18 +114,17 @@ describe('the agent-preset roster store', () => {
     expect(controller.store.getSnapshot().options.map(option => option.id)).toEqual(['standard'])
   })
 
-  it('offers a preset whose specialist seats run locally, without an A2A host status', async () => {
-    // The Xingchen preset's seats default to `local` child agents, so an
-    // absent inbound A2A host says nothing about whether it can run. The
-    // roster read is the only input; no a2aStatus service is provided here.
+  it('offers a preset without an A2A host status', async () => {
+    // An absent inbound A2A host says nothing about whether a preset can run.
+    // The roster read is the only input; no a2aStatus service is provided here.
     const controller = derivedController(fakeApi([
       { id: 'standard', isDefault: true },
-      { id: 'xingchen-qiming', isDefault: false },
+      { id: 'ptc', isDefault: false },
     ]))
 
     await controller.load()
 
-    expect(controller.store.getSnapshot().options.map(option => option.id)).toContain('xingchen-qiming')
+    expect(controller.store.getSnapshot().options.map(option => option.id)).toContain('ptc')
   })
 
   it('carries the display metadata a preset published', async () => {

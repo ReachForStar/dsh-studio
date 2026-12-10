@@ -47,10 +47,8 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   'packages/connector/feishu': { category: 'optional', reason: 'Separately installed app plugin: the Feishu CLI, its skills, and the account operations of a user-authorized Feishu account.' },
   'packages/connector/tencent-meeting': { category: 'optional', reason: 'Separately installed app plugin that requires tmeet and a user-authorized Tencent Meeting account.' },
   'packages/fs/fs-observation-policy': { category: 'optional', reason: 'Read-before-mutation guard that a deployment enables on the disabled dsh-base row.' },
-  'packages/core/pi-agent-loop': { category: 'optional', reason: 'Pi coding-agent loop backend selected by an explicit composition; its live turn is exercised by the gateway e2e lane.' },
   'packages/remote/fs-sftp': { category: 'optional', reason: 'Remote filesystem provider reached only through an explicitly configured SFTP connection.' },
   'packages/remote/subprocess-sftp': { category: 'optional', reason: 'Remote process provider reached only through an explicitly configured SFTP connection.' },
-  'packages/subagent/subagent-pi': { category: 'optional', reason: 'Pi subagent backend selected together with a configured model gateway.' },
   // The shipped compositions mount every telemetry and official-API request-field row `disabled: true`:
   // this build ships with telemetry switched off, so these packages stay explicit opt-ins.
   'packages/telemetry/otel': { category: 'optional', reason: 'OTLP transport for the ordinary-event and Session-log channels, reached only from the disabled telemetry rows.' },

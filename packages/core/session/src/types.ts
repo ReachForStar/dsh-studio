@@ -94,13 +94,12 @@ export const SESSION_FORMAT_VERSION = 6
 
 /**
  * The agent-loop backend that drives a session. `dsh` is the built-in default
- * loop shipped with the harness; `pi` delegates the loop to the Pi
- * coding-agent runtime. Absent means `dsh` — a session written before this
- * field existed, or one created without naming a backend, is driven by the
- * default loop. Durable on the header so a resume routes to the same loop
- * without the caller re-supplying the choice.
+ * loop shipped with the harness; the field stays durable so a resume routes to
+ * the same loop without the caller re-supplying the choice. Absent means
+ * `dsh` — a session written before this field existed, or one created without
+ * naming a backend, is driven by the default loop.
  */
-export type AgentBackend = 'dsh' | 'pi'
+export type AgentBackend = 'dsh'
 
 /**
  * Immutable validated storage metadata, kept outside the conversation event log.

@@ -259,7 +259,7 @@ export interface Config {
     cwd?: string
     /** Persisted session to resume instead of creating a fresh session. */
     resumeSessionId?: SessionId
-    /** Loop backend that drives this agent (`dsh` default, `pi` for Pi). */
+    /** Loop backend that drives this agent (`dsh` is the only installed loop). */
     backend?: AgentBackend
   })[]
 }
@@ -269,8 +269,8 @@ function validateConfiguredAgents(agents: Config['agents']): void {
   const exactIdentities = new Map<SessionId, string>()
   for (const { id, sessionId, resumeSessionId, backend } of agents) {
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- z.string() admits any string at runtime
-    if (backend !== undefined && backend !== 'dsh' && backend !== 'pi') {
-      throw new Error(`agent "${id}": backend must be "dsh" or "pi"`)
+    if (backend !== undefined && backend !== 'dsh') {
+      throw new Error(`agent "${id}": backend must be "dsh"`)
     }
     const hasResumeId = resumeSessionId !== undefined && resumeSessionId !== ''
     if (sessionId !== undefined && hasResumeId) {
@@ -344,16 +344,6 @@ export class AgentLoop extends Service implements AgentFactory {
       }
       if (resumeSessionId === undefined || resumeSessionId === '') {
         const configuredId = sessionId ?? brandString<SessionId>(`${id}-session-${randomUUID()}`)
-        // A non-default backend is a peer loop (e.g. Pi): delegate through the
-        // registry so it routes to that loop's factory instead of this one.
-        if (backend !== undefined && backend !== 'dsh') {
-          const delegated = { ...cwd === undefined ? {} : { cwd }, backend }
-          const startup = this.delegateToRegistry(configuredId, options, delegated).catch((error: unknown) => {
-            this.reportConfiguredStartupFailure(id, 'restore', configuredId, error)
-          })
-          this.ownership.trackStartup(startup)
-          continue
-        }
         const persistence = sessionId === undefined ? undefined : ctx.get('sessionPersistence')
         if (persistence === undefined) {
           const startup = this.create(configuredId, options, meta).then(() => undefined, (error: unknown) => {
@@ -381,23 +371,6 @@ export class AgentLoop extends Service implements AgentFactory {
         return fiber.dispose
       }, `agentLoop.resume(${id})`)
     }
-  }
-
-  /** Create one non-default-backend agent through the registry's factory route. */
-  private async delegateToRegistry(
-    id: SessionId,
-    options: AgentOptions,
-    meta: { cwd?: string; backend: AgentBackend },
-  ): Promise<void> {
-    const handle = await this.runtime.ctx.agents.create({
-      sessionId: id,
-      agentOptions: options,
-      meta: {
-        ...meta.cwd === undefined ? {} : { cwd: meta.cwd },
-        backend: meta.backend,
-      },
-    })
-    this.ownership.track(() => handle.dispose())
   }
 
   private applyConfiguredRoute(agent: Agent, options: AgentOptions): void {

@@ -195,8 +195,6 @@ async function harness(options: HarnessOptions = {}) {
     createFromData: () => Promise.reject(new Error('unexpected createFromData')),
   }
   ctx.agents.setFactory(factory)
-  // A backend-specific preset needs its own registered factory; `pi` mirrors the Pi backend.
-  ctx.agents.setFactory(factory, 'pi')
   const remote = await createSessionTestRemote(ctx, {
     defaultModelSelection: () => ({ provider: 'test', model: 'test-model' }),
     cwd,
@@ -287,30 +285,31 @@ describe('session.create Agent preset identity', () => {
 })
 
 describe('preset loop backend routing', () => {
-  it('records the resolved backend when creating a Session', async () => {
-    const { ctx, remote } = await harness({ presets: ['standard', 'pi-backed'], backendOf: new Map([['pi-backed', 'pi']]) })
+  it('records the backend a preset declares when creating a Session', async () => {
+    const { ctx, remote } = await harness({ presets: ['standard', 'dsh-backed'], backendOf: new Map([['dsh-backed', 'dsh']]) })
 
-    const created = await remote.create({ sessionId: brandString<SessionId>('backend-new'), agentPreset: 'pi-backed' })
+    const created = await remote.create({ sessionId: brandString<SessionId>('backend-new'), agentPreset: 'dsh-backed' })
 
     if (!created.ok) throw created.error
     expect(created).toMatchObject({ ok: true })
 
-    expect(ctx.sessions.get(brandString<SessionId>('backend-new'))?.header.backend).toBe('pi')
+    // The preset named its backend explicitly, so the header carries it rather than leaving it absent.
+    expect(ctx.sessions.get(brandString<SessionId>('backend-new'))?.header.backend).toBe('dsh')
   })
 
-  it('resumes a stored blank Session with the resolved backend', async () => {
+  it('resumes a stored blank Session with the backend its preset declares', async () => {
     const draft = brandString<SessionId>('backend-stored')
     const { ctx, remote, resumedBackends, cwd } = await harness({
-      presets: ['standard', 'pi-backed'], backendOf: new Map([['pi-backed', 'pi']]),
+      presets: ['standard', 'dsh-backed'], backendOf: new Map([['dsh-backed', 'dsh']]),
       workspace: { members: [draft], archived: [] },
     })
     // The harness stores through the real backend before it returns, so write this blank log now.
     await storeSession(ctx, storedHeader(draft, cwd))
 
-    const reused = await remote.create({ sessionId: draft, agentPreset: 'pi-backed' })
+    const reused = await remote.create({ sessionId: draft, agentPreset: 'dsh-backed' })
 
     expect(reused).toMatchObject({ ok: true })
-    expect(resumedBackends).toEqual(['pi'])
+    expect(resumedBackends).toEqual(['dsh'])
     // A resumed Session keeps the header it was stored with; the backend only drives the loop factory.
     expect(ctx.sessions.get(draft)?.header.backend).toBeUndefined()
   })

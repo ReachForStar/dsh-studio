@@ -7615,7 +7615,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'AgentBackend',
-    declaration: 'export type AgentBackend = \'dsh\' | \'pi\';',
+    declaration: 'export type AgentBackend = \'dsh\';',
   },
   {
     name: 'AgentCancelCause',

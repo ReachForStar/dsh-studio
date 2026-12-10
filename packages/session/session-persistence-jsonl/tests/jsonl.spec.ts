@@ -473,18 +473,18 @@ describe('JsonlSessionPersistence: format helpers', () => {
 
   it('round-trips the V5-only backend field beside the frozen physical keys', () => {
     // `backend` is a V5 logical field. The V5 physical line carries it beside
-    // the released V2 keys (as V3 does), so a pi-backed Session survives a
-    // write and read.
+    // the released V2 keys (as V3 does), so an explicitly backed Session
+    // survives a write and read.
     const header: SessionHeader = {
       version: SESSION_FORMAT_VERSION,
       id: brandString<SessionId>('backend-header'),
       createdAt: 5,
       isSeeded: false,
-      backend: 'pi',
+      backend: 'dsh',
     }
     const line = toHeaderLine(header, SessionLogOffset(0))
-    expect(line).toMatchObject({ version: SESSION_FORMAT_VERSION, backend: 'pi' })
-    expect(scanLog(Buffer.from(`${JSON.stringify(line)}\n`)).meta).toMatchObject({ backend: 'pi' })
+    expect(line).toMatchObject({ version: SESSION_FORMAT_VERSION, backend: 'dsh' })
+    expect(scanLog(Buffer.from(`${JSON.stringify(line)}\n`)).meta).toMatchObject({ backend: 'dsh' })
   })
 
   it('refuses a first line that is valid JSON but no object', () => {

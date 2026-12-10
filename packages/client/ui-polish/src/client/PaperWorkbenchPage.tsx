@@ -1,37 +1,41 @@
 // Paper workbench global panel: the first-class entry that carries a paper
 // through reading, experimentation (the harness conversation itself), writing,
-// and version control. It occupies the root-scoped `main` slot beside the
-// Plugins page; the session-scoped stage bodies are reused in place, and the
-// session-only stages hand control back to the Conversation.
+// and version control at the same time. It occupies the root-scoped `main`
+// slot beside the Plugins page and declares the two session-maybe child seats
+// the embedded stages fill: the paper reader page (registered by
+// ui-paper-reader) and the shared Conversation body (registered by this
+// package). Writing and version reuse this package's LaTeX and Git panels.
 
 import { useCallback, useState } from 'react'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type {
+  PropsLocale, PropsRenderSlots, PropsRuntime,
+} from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the layout panel selection face (ctx.layout.selectPanel).
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 // Type-only: pulls the sidebar-right navigation face (ctx.sidebarRight.openTab).
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
-// Type-only: pulls the workspace-session slot hooks (useSession/useWorkspaces).
+// Type-only: pulls the workspace-session slot hooks (useSessions/useWorkspaces).
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { PaperWorkbenchConversationInjected } from './PaperWorkbenchConversation.tsx'
 import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
 import css from './PaperWorkbenchPage.module.css'
 
-/** One stage of the workbench. */
-type Stage = 'read' | 'experiment' | 'write' | 'version'
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface SlotMap {
+    /** Session-optional paper reader page contributed by the mounted reader plugin. */
+    'paper.workbench.read': { kind: 'single'; scope: 'session-maybe' }
+    /** Session-optional Conversation body the workbench renders in place. */
+    'paper.workbench.conversation': {
+      kind: 'single'
+      scope: 'session-maybe'
+      inject: PaperWorkbenchConversationInjected
+    }
+  }
+}
 
-/** Stage labels in workbench order. */
-const STAGES: readonly {
-  readonly id: Stage
-  readonly label: 'paper.read' | 'paper.experiment' | 'paper.write' | 'paper.version'
-}[] = [
-  { id: 'read', label: 'paper.read' },
-  { id: 'experiment', label: 'paper.experiment' },
-  { id: 'write', label: 'paper.write' },
-  { id: 'version', label: 'paper.version' },
-]
-
-/** Callbacks the page uses to reach the session-only surfaces. */
+/** Callbacks the page uses to reach the session-only reader when it is embedded. */
 export interface PaperWorkbenchPageInjected {
   /**
    * Return the frame to the Conversation without changing the selected Session.
@@ -45,69 +49,74 @@ export interface PaperWorkbenchPageInjected {
   readonly openPaperReader: () => boolean
 }
 
-/** Props: the `main` slot share, the ui-polish copy seat, and the injected navigation. */
+/** Props: the `main` slot share, the ui-polish copy seat, the child render share, and the injected navigation. */
 export type PaperWorkbenchPageProps = PropsRuntime<'main'>
   & PropsLocale<'ui-polish'>
+  & PropsRenderSlots<'paper.workbench.read' | 'paper.workbench.conversation'>
   & PaperWorkbenchPageInjected
 
 /**
- * Render the paper workbench global panel.
+ * Render the four-stage paper workbench as one screen.
+ *
+ * Every stage keeps its own mounted subtree: the reader page and the
+ * Conversation body render through their child seats, while writing and
+ * version embed this package's panels. Stages never swap through a tab state,
+ * so switching focus cannot unmount and reload the Conversation or the reader.
  * @param props - composed slot props and the injected navigation helpers.
  * @returns the workbench page.
  */
 export function PaperWorkbenchPage(props: PaperWorkbenchPageProps) {
-  const { showConversation, openPaperReader, t } = props
-  const [stage, setStage] = useState<Stage>('read')
-  const [unavailable, setUnavailable] = useState(false)
+  const { showConversation, openPaperReader, renderSlot, t } = props
+  const [readerUnavailable, setReaderUnavailable] = useState(false)
 
   const openReader = useCallback((): void => {
     showConversation()
-    setUnavailable(!openPaperReader())
+    setReaderUnavailable(!openPaperReader())
   }, [showConversation, openPaperReader])
+
+  const readFallback = (
+    <section className={css.intro}>
+      <h3>{t('paper.readTitle')}</h3>
+      <p>{t('paper.readBody')}</p>
+      <button type="button" className={css.primary} onClick={openReader}>
+        {t('paper.openReader')}
+      </button>
+      {readerUnavailable ? <p className={css.notice}>{t('paper.readerUnavailable')}</p> : null}
+    </section>
+  )
 
   return (
     <div className={css.page}>
       <header className={css.header}>
         <h1 className={css.title}>{t('paper.workbench')}</h1>
-        <nav className={css.stages} aria-label={t('paper.workbench')}>
-          {STAGES.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className={item.id === stage ? css.stageActive : css.stage}
-              onClick={() => { setStage(item.id) }}
-            >
-              {t(item.label)}
-            </button>
-          ))}
-        </nav>
       </header>
-      <div className={css.body}>
-        {stage === 'read'
-          ? (
-            <section className={css.intro}>
-              <h2>{t('paper.readTitle')}</h2>
-              <p>{t('paper.readBody')}</p>
-              <button type="button" className={css.primary} onClick={openReader}>
-                {t('paper.openReader')}
-              </button>
-              {unavailable ? <p className={css.notice}>{t('paper.readerUnavailable')}</p> : null}
-            </section>
-          )
-          : null}
-        {stage === 'experiment'
-          ? (
-            <section className={css.intro}>
-              <h2>{t('paper.experimentTitle')}</h2>
-              <p>{t('paper.experimentBody')}</p>
-              <button type="button" className={css.primary} onClick={() => { showConversation() }}>
-                {t('paper.openConversation')}
-              </button>
-            </section>
-          )
-          : null}
-        {stage === 'write' ? <LatexPanel {...props} /> : null}
-        {stage === 'version' ? <GitPanel {...props} /> : null}
+      <div className={css.grid}>
+        <section className={css.pane} aria-label={t('paper.read')}>
+          <h2 className={css.paneTitle}>{t('paper.read')}</h2>
+          <div className={css.paneBody}>
+            {renderSlot('paper.workbench.read', {}, { fallback: readFallback })}
+          </div>
+        </section>
+        <section className={css.pane} aria-label={t('paper.experiment')}>
+          <h2 className={css.paneTitle}>{t('paper.experiment')}</h2>
+          <div className={css.paneBody}>
+            {renderSlot('paper.workbench.conversation', {}, {
+              fallback: <p className={css.notice}>{t('paper.conversationUnavailable')}</p>,
+            })}
+          </div>
+        </section>
+        <section className={css.pane} aria-label={t('paper.write')}>
+          <h2 className={css.paneTitle}>{t('paper.write')}</h2>
+          <div className={css.paneBody}>
+            <LatexPanel {...props} />
+          </div>
+        </section>
+        <section className={css.pane} aria-label={t('paper.version')}>
+          <h2 className={css.paneTitle}>{t('paper.version')}</h2>
+          <div className={css.paneBody}>
+            <GitPanel {...props} />
+          </div>
+        </section>
       </div>
     </div>
   )

@@ -30,7 +30,12 @@ export type PaperReaderLanguageHooks = {
   readonly language: HostObservable<LocaleSnapshot>
 }
 
-/** Props of the paper reader page. */
+/** Props of the embeddable paper reader page. */
+export type PaperReaderPageProps = PropsRuntime<'paper.workbench.read'>
+  & PropsLocale<'paperReader'>
+  & PropsHooks<PaperReaderLanguageHooks>
+
+/** Props of the right-Sidebar tab body: the same page plus the tab's owner share. */
 export type PaperReaderTabProps = PropsRuntime<'sidebar.right.pane.tab'>
   & PropsLocale<'paperReader'>
   & PropsHooks<PaperReaderLanguageHooks>
@@ -68,10 +73,15 @@ type PaperReaderView =
 
 /**
  * Render the library, or the paper the reader opened from it.
+ *
+ * The page works in both seats it is registered into: the right Sidebar tab
+ * (a strict Session) and the workbench's session-maybe child (no Session
+ * while none is selected). Without composer actions a question cannot be
+ * inserted, so `ask` reports it as unavailable instead of throwing.
  * @param props - localized copy and the Session's composer input actions.
  * @returns the current view.
  */
-export function PaperReaderTab(props: PaperReaderTabProps): ReactNode {
+export function PaperReaderPage(props: PaperReaderPageProps): ReactNode {
   const { t, inputActions, useLanguage, useProjection } = props
   // The recorded session selection is the model the conversation itself uses;
   // null while the Agent's initial options still supply the route.
@@ -86,6 +96,7 @@ export function PaperReaderTab(props: PaperReaderTabProps): ReactNode {
   // Insert at the caret instead of replacing the draft, so an unsent question
   // the user already typed survives.
   const ask = useCallback((text: string): boolean => {
+    if (inputActions === undefined) return false
     const span = inputActions.captureInsertion()
     if (!inputActions.insertText(`${t('askPrompt')}\n\n`, span)) return false
     return inputActions.insertQuote(text)
@@ -98,6 +109,15 @@ export function PaperReaderTab(props: PaperReaderTabProps): ReactNode {
           translateTarget={translateTarget} translateRoute={translateRoute} />}
     </div>
   )
+}
+
+/**
+ * Render the reader inside the right Sidebar tab.
+ * @param props - the tab body's composed props.
+ * @returns the reader page.
+ */
+export function PaperReaderTab(props: PaperReaderTabProps): ReactNode {
+  return <PaperReaderPage {...props} />
 }
 
 /** The stored papers, with upload, refresh, open, and delete. */

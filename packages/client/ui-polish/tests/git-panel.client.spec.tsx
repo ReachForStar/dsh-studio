@@ -159,13 +159,19 @@ function resetApi(): void {
 
 interface MountOptions {
   noSession?: boolean
+  /** Mount in the root-scoped workbench seat, which supplies no `useSession`. */
+  rootSeat?: boolean
   translate?: GitPanelProps['t']
 }
 
 function mount(options: MountOptions = {}) {
   const sessionId = options.noSession === true ? undefined : 's-1'
   const props = {
-    useSession: (select: (state: { sessionId: string | undefined }) => unknown) => select({ sessionId }),
+    ...(options.rootSeat === true
+      ? {}
+      : { useSession: (select: (state: { sessionId: string | undefined }) => unknown) => select({ sessionId }) }),
+    useSessions: (select: (state: { byId: Record<string, unknown> }) => unknown) =>
+      select({ byId: { 's-1': { retainedBy: { mainView: 1 } } } }),
     useWorkspaces: (select: (state: { items: readonly unknown[] }) => unknown) =>
       select({ items: [{ path: '/ws', sessionIds: ['s-1'] }] }),
     t: options.translate ?? t,
@@ -226,6 +232,14 @@ describe('GitPanel workspace states', () => {
     mount({ noSession: true })
     expect(screen.getByText('git.noWorkspace')).toBeDefined()
     expect(api.repos).not.toHaveBeenCalled()
+  })
+
+  it('resolves the workspace from the mainView retention in the root seat', async () => {
+    // The root-scoped workbench supplies no `useSession`; every hook must still
+    // run in the same order or React rejects the second render.
+    mount({ rootSeat: true })
+    expect(await screen.findByText('ws')).toBeDefined()
+    expect(api.repos).toHaveBeenCalledWith('/ws', false)
   })
 
   it('renders an Error thrown by the repository scan', async () => {

@@ -29,6 +29,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings-general/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the ui-conversation SlotMap merge (the composer.dock entry).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+// Type-only: pulls the ui-workspace Context merge (ctx.uiWorkspace).
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 // Type-only: pulls the slot registry Context merge (ctx.slots).
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the SSH Remote methods and forwarded PTY event declarations.
@@ -50,6 +52,9 @@ import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
 import { ExcalidrawPanel } from './ExcalidrawPanel.tsx'
 import { PaperWorkbenchIcon } from './PaperWorkbenchIcon.tsx'
+import {
+  PaperWorkbenchConversation, type PaperWorkbenchConversationInjected,
+} from './PaperWorkbenchConversation.tsx'
 import { PaperWorkbenchPage, type PaperWorkbenchPageInjected } from './PaperWorkbenchPage.tsx'
 
 /** Scene-editing tools that render a dedicated Excalidraw card. */
@@ -78,6 +83,12 @@ export type { BackgroundRowComponentProps, BackgroundRowInjected } from './Backg
 export type { BackgroundRowState } from './settings-store.ts'
 export type { PolishKey } from './locales.ts'
 export type { PolishSettings } from '../background-settings.ts'
+// Re-exported so the declaration entry carries the SlotMap keys the page
+// declares; consumers outside this project resolve the built entry.
+export type {
+  PaperWorkbenchConversationInjected, PaperWorkbenchConversationProps,
+} from './PaperWorkbenchConversation.tsx'
+export type { PaperWorkbenchPageInjected, PaperWorkbenchPageProps } from './PaperWorkbenchPage.tsx'
 
 /** Namespace owning this plugin's copy. */
 export const NS = 'ui-polish'
@@ -372,9 +383,17 @@ export function apply(ctx: ClientContext): void {
     }
   }
 
-  // Paper workbench as a global panel: a first-class sidebar entry beside the
-  // Plugins page. Reading and experimenting live in the Conversation (the
-  // harness session), so those stages hand control back through ctx.layout.
+  // The workbench owns two session-maybe child seats: the reader page (the
+  // mounted reader plugin fills it) and the shared Conversation body (filled
+  // here). The Conversation occurrence inherits the root tree's session-maybe
+  // binding, so it shows the Session the mainView retains.
+  const conversationInjected: PaperWorkbenchConversationInjected = {
+    openWorkspace: async (workspaceId, adopt) => {
+      const workspace = ctx.get('uiWorkspace')
+      if (workspace === undefined) throw new Error('paper workbench: ui-workspace is not mounted')
+      await workspace.openWorkspace(workspaceId, adopt)
+    },
+  }
   ctx.slots.inject('main', function* () {
     yield ctx.slots.register({
       name: 'main',
@@ -384,8 +403,17 @@ export function apply(ctx: ClientContext): void {
         showConversation: () => { ctx.get('layout')?.selectPanel(null) },
         openPaperReader,
       }),
+      children: {
+        'paper.workbench.read': { kind: 'single', scope: 'session-maybe' },
+        'paper.workbench.conversation': {
+          kind: 'single', scope: 'session-maybe', inject: conversationInjected,
+        },
+      },
     }, PaperWorkbenchPage)
   })
+  ctx.slots.inject('paper.workbench.conversation', () => ctx.slots.register({
+    name: 'paper.workbench.conversation',
+  }, PaperWorkbenchConversation))
   ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
     name: 'sidebar.panellist',
     id: PAPER_WORKBENCH_PANEL,

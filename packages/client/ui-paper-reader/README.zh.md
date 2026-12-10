@@ -23,7 +23,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-在 Host 可写入 profile 目录的 Web 组合里挂载它。标签出现在右侧栏引导页；打开后列出已上传的论文，上传 PDF 后立即打开阅读。
+在 Host 可写入 profile 目录的 Web 组合里挂载它。标签出现在右侧栏引导页；打开后列出已上传的论文，上传 PDF 后立即打开阅读。挂载了论文工作台时，同一页面还会注册到工作台的 `paper.workbench.read` 座位，工作台的阅读格因此就地显示完整书库与阅读页。
 
 ### 最小配置
 

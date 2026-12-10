@@ -34,9 +34,12 @@ export function LatexPanel({ useSession, useSessions, useWorkspaces, t }: LatexP
   // The conversation-view host supplies the bound session; the global page
   // has only the sessions list and the Conversation's mainView retention.
   const sessionId = useSession?.(s => s.sessionId)
+  // Hook calls stay unconditional: `useSessions` runs on every render so the
+  // hook positions after it do not depend on which seat mounted the panel.
+  const sessions = useSessions(s => s)
   const workspaceItems = useWorkspaces(s => s.items)
   const cwd = useSession === undefined
-    ? viewedWorkspacePathOf(useSessions(s => s), workspaceItems)
+    ? viewedWorkspacePathOf(sessions, workspaceItems)
     : workspacePathOf(sessionId, workspaceItems)
 
   const [projects, setProjects] = useState<readonly LatexProject[]>([])

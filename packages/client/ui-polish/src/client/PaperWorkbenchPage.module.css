@@ -1,4 +1,4 @@
-/* Paper workbench global panel: title row with the stage tabs, then the stage body. */
+/* Paper workbench global panel: a title row, then the four stage panes in one grid. */
 
 .page {
   display: flex;
@@ -12,9 +12,8 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 24px;
   flex: none;
-  padding: 16px 24px 0;
+  padding: 10px 20px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2);
 }
 
@@ -25,51 +24,64 @@
   color: var(--dsw-alias-label-primary);
 }
 
-.stages {
-  display: flex;
-  gap: 4px;
-}
-
-.stage,
-.stageActive {
-  padding: 7px 14px;
-  border: 0.5px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--dsw-radius-sm) var(--dsw-radius-sm) 0 0;
-  background: transparent;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.stage:hover {
-  color: var(--dsw-alias-label-primary);
-}
-
-.stageActive {
-  border-color: var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
-}
-
-.body {
+/* Four stages stay mounted side by side; each pane scrolls its own body. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1px;
   flex: 1;
+  min-height: 0;
+  background: var(--dsw-alias-border-l2);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+}
+
+.paneTitle {
+  flex: none;
+  margin: 0;
+  padding: 6px 12px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.paneBody {
+  display: flex;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
+.paneBody > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
 .intro {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 10px;
-  max-width: 640px;
-  padding: 28px 24px;
+  min-width: 0;
+  padding: 20px 16px;
+  overflow-y: auto;
   font-size: 13px;
 }
 
-.intro h2 {
+.intro h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--dsw-alias-label-primary);
 }
 
@@ -90,6 +102,17 @@
 }
 
 .notice {
+  padding: 12px 16px;
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
+}
+
+/* Narrow windows stack the four stages and let the page scroll instead of
+   squeezing each pane below a usable width. */
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(4, minmax(320px, auto));
+    overflow-y: auto;
+  }
 }

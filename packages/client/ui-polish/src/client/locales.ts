@@ -286,14 +286,12 @@ export const zh = {
   'paper.readBody': '论文阅读器在右侧栏：上传 PDF 后按原始排版阅读，可高亮、记笔记、翻译，并把选中文字作为提问填入会话草稿。',
   'paper.openReader': '打开论文阅读器',
   'paper.readerUnavailable': '当前部署没有挂载论文阅读器。',
+  'paper.conversationUnavailable': '当前部署没有挂载会话界面。',
   'paper.read': '阅读',
   'paper.experiment': '实验',
   'paper.write': '写作',
   'paper.workbench': '论文工作台',
   'paper.version': '版本',
-  'paper.experimentTitle': '跑实验',
-  'paper.experimentBody': '实验就是当前会话：由 agent 在工作区里执行训练与评测，产物写入工作区；回到会话即可继续。',
-  'paper.openConversation': '回到会话',
 } satisfies Record<string, string>
 
 /** The ui-polish namespace key union. */
@@ -578,14 +576,12 @@ export const en = {
   'paper.readBody': 'The paper reader lives in the right Sidebar: upload a PDF, read it in its original layout, highlight, take notes, translate, and turn a selection into a composer question.',
   'paper.openReader': 'Open the paper reader',
   'paper.readerUnavailable': 'This deployment does not mount the paper reader.',
+  'paper.conversationUnavailable': 'This deployment does not mount the conversation surface.',
   'paper.read': 'Read',
   'paper.experiment': 'Experiment',
   'paper.write': 'Write',
   'paper.workbench': 'Paper workbench',
   'paper.version': 'Version',
-  'paper.experimentTitle': 'Run experiments',
-  'paper.experimentBody': 'Experiments are the current conversation: the agent runs training and evaluation in the workspace and writes artifacts there. Return to the conversation to continue.',
-  'paper.openConversation': 'Return to the conversation',
 } satisfies Record<PolishKey, string>
 
 
@@ -864,14 +860,12 @@ export const ja: Record<PolishKey, string> = {
   'paper.readBody': '論文リーダーは右サイドバーにあります。PDF をアップロードすると元のレイアウトのまま読め、ハイライト、ノート、翻訳ができ、選択した文字を質問として入力欄に挿入できます。',
   'paper.openReader': '論文リーダーを開く',
   'paper.readerUnavailable': 'この配置には論文リーダーがありません。',
+  'paper.conversationUnavailable': 'この配置には会話画面がありません。',
   'paper.read': '読む',
   'paper.experiment': '実験',
   'paper.write': '執筆',
   'paper.workbench': '論文ワークベンチ',
   'paper.version': 'バージョン',
-  'paper.experimentTitle': '実験を実行',
-  'paper.experimentBody': '実験は現在の会話そのものです。エージェントがワークスペースで学習と評価を実行し、成果物をワークスペースに書き出します。続けるには会話に戻ってください。',
-  'paper.openConversation': '会話に戻る',
 }
 
 /** Spanish mirror. */
@@ -1149,14 +1143,12 @@ export const es: Record<PolishKey, string> = {
   'paper.readBody': 'El lector de artículos está en la barra lateral derecha: sube un PDF, léelo con su maquetación original, resalta, toma notas, traduce y convierte una selección en una pregunta para el compositor.',
   'paper.openReader': 'Abrir el lector de artículos',
   'paper.readerUnavailable': 'Esta implementación no incluye el lector de artículos.',
+  'paper.conversationUnavailable': 'Esta implementación no incluye la interfaz de conversación.',
   'paper.read': 'Leer',
   'paper.experiment': 'Experimento',
   'paper.write': 'Escribir',
   'paper.workbench': 'Banco de trabajo de artículos',
   'paper.version': 'Versiones',
-  'paper.experimentTitle': 'Ejecutar experimentos',
-  'paper.experimentBody': 'Los experimentos son la conversación actual: el agente ejecuta el entrenamiento y la evaluación en el espacio de trabajo y escribe allí los artefactos. Vuelve a la conversación para continuar.',
-  'paper.openConversation': 'Volver a la conversación',
 }
 
 /** French mirror. */
@@ -1434,14 +1426,12 @@ export const fr: Record<PolishKey, string> = {
   'paper.readBody': 'Le lecteur d’articles se trouve dans la barre latérale droite : importez un PDF, lisez-le dans sa mise en page d’origine, surlignez, prenez des notes, traduisez et transformez une sélection en question pour le compositeur.',
   'paper.openReader': 'Ouvrir le lecteur d’articles',
   'paper.readerUnavailable': 'Ce déploiement ne monte pas le lecteur d’articles.',
+  'paper.conversationUnavailable': 'Cette installation n’inclut pas l’interface de conversation.',
   'paper.read': 'Lire',
   'paper.experiment': 'Expérience',
   'paper.write': 'Rédiger',
   'paper.workbench': 'Atelier d’articles',
   'paper.version': 'Versions',
-  'paper.experimentTitle': 'Lancer des expériences',
-  'paper.experimentBody': 'Les expériences sont la conversation actuelle : l’agent exécute l’entraînement et l’évaluation dans l’espace de travail et y écrit les artefacts. Revenez à la conversation pour continuer.',
-  'paper.openConversation': 'Revenir à la conversation',
 }
 
 /** German mirror. */
@@ -1719,14 +1709,12 @@ export const de: Record<PolishKey, string> = {
   'paper.readBody': 'Der Paper-Leser liegt in der rechten Seitenleiste: PDF hochladen, im Originallayout lesen, markieren, Notizen machen, übersetzen und eine Auswahl als Frage in den Composer übernehmen.',
   'paper.openReader': 'Paper-Leser öffnen',
   'paper.readerUnavailable': 'Diese Bereitstellung enthält keinen Paper-Leser.',
+  'paper.conversationUnavailable': 'Diese Bereitstellung lädt keine Konversationsoberfläche.',
   'paper.read': 'Lesen',
   'paper.experiment': 'Experiment',
   'paper.write': 'Schreiben',
   'paper.workbench': 'Paper-Werkbank',
   'paper.version': 'Versionen',
-  'paper.experimentTitle': 'Experimente ausführen',
-  'paper.experimentBody': 'Experimente sind die aktuelle Unterhaltung: Der Agent führt Training und Evaluation im Arbeitsbereich aus und schreibt Artefakte dorthin. Kehren Sie zur Unterhaltung zurück, um fortzufahren.',
-  'paper.openConversation': 'Zur Unterhaltung zurückkehren',
 }
 
 /** Russian mirror. */
@@ -2004,14 +1992,12 @@ export const ru: Record<PolishKey, string> = {
   'paper.readBody': 'Средство чтения статей находится на правой боковой панели: загрузите PDF, читайте его в исходной вёрстке, выделяйте текст, делайте заметки, переводите и вставляйте выделенное как вопрос в поле ввода.',
   'paper.openReader': 'Открыть средство чтения статей',
   'paper.readerUnavailable': 'В этой конфигурации средство чтения статей не подключено.',
+  'paper.conversationUnavailable': 'В этой конфигурации нет интерфейса беседы.',
   'paper.read': 'Читать',
   'paper.experiment': 'Эксперимент',
   'paper.write': 'Писать',
   'paper.workbench': 'Мастерская статей',
   'paper.version': 'Версии',
-  'paper.experimentTitle': 'Запуск экспериментов',
-  'paper.experimentBody': 'Эксперименты — это текущий диалог: агент выполняет обучение и оценку в рабочей области и записывает туда артефакты. Вернитесь в диалог, чтобы продолжить.',
-  'paper.openConversation': 'Вернуться в диалог',
 }
 
 /** Portuguese mirror. */
@@ -2289,12 +2275,10 @@ export const pt: Record<PolishKey, string> = {
   'paper.readBody': 'O leitor de artigos fica na barra lateral direita: envie um PDF, leia na disposição original, destaque, faça anotações, traduza e transforme uma seleção em pergunta para o compositor.',
   'paper.openReader': 'Abrir o leitor de artigos',
   'paper.readerUnavailable': 'Esta implantação não inclui o leitor de artigos.',
+  'paper.conversationUnavailable': 'Esta instalação não inclui a interface de conversa.',
   'paper.read': 'Ler',
   'paper.experiment': 'Experimento',
   'paper.write': 'Escrever',
   'paper.workbench': 'Bancada de artigos',
   'paper.version': 'Versões',
-  'paper.experimentTitle': 'Executar experimentos',
-  'paper.experimentBody': 'Os experimentos são a conversa atual: o agente executa o treinamento e a avaliação no espaço de trabalho e grava os artefatos ali. Volte à conversa para continuar.',
-  'paper.openConversation': 'Voltar à conversa',
 }

@@ -235,13 +235,13 @@ export function GitPanel({ useSession, useSessions, useWorkspaces, t }: GitPanel
   // The conversation-view host supplies the bound session; the root-scoped
   // paper workbench page has only the sessions list.
   const sessionId = useSession?.(s => s.sessionId)
+  // Hook calls stay unconditional: `useSessions` must run on every render so
+  // the hook positions after it never shift when a memo would have cached.
+  const sessions = useSessions(s => s)
   const workspaceItems = useWorkspaces(s => s.items)
-  const cwd = useMemo(
-    () => useSession === undefined
-      ? viewedWorkspacePathOf(useSessions(s => s), workspaceItems)
-      : workspacePathOf(sessionId, workspaceItems),
-    [useSession, useSessions, sessionId, workspaceItems],
-  )
+  const cwd = useSession === undefined
+    ? viewedWorkspacePathOf(sessions, workspaceItems)
+    : workspacePathOf(sessionId, workspaceItems)
   const [repos, setRepos] = useState<readonly GitRepo[] | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)

@@ -26,6 +26,10 @@ import { CompactionRow, type CompactionRowInjected } from '../src/client/Compact
 import { PricingRow, type PricingRowInjected } from '../src/client/PricingRow.tsx'
 import { SshPanel, type SshPanelInjected } from '../src/client/SshPanel.tsx'
 import { StatsFloat } from '../src/client/StatsFloat.tsx'
+import { PaperWorkbenchConversation } from '../src/client/PaperWorkbenchConversation.tsx'
+import type { PaperWorkbenchConversationInjected } from '../src/client/PaperWorkbenchConversation.tsx'
+import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { WorkspaceSessionAdopter } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { ExcalidrawToolView } from '../src/client/ExcalidrawToolView.tsx'
 import type {
   createBackgroundRowStore, createBudgetRowStore, createCompactionRowStore, createPricingRowStore,
@@ -33,6 +37,15 @@ import type {
 
 const GENERAL = 'settings.general.item'
 const DOCK = 'conversation.composer.dock'
+
+/** The Conversation seat's injected navigation, as the workbench registered it. */
+function managedConversation(slots: SlotRegistry): PaperWorkbenchConversationInjected {
+  const entry = slots.entries('main').find(candidate => candidate.options.key === 'paperWorkbench')
+  const seat = entry?.children?.['paper.workbench.conversation'] as
+    { readonly inject: PaperWorkbenchConversationInjected } | undefined
+  if (seat === undefined) throw new Error('workbench Conversation seat is not declared')
+  return seat.inject
+}
 
 async function bench(initial: { modelPricing?: string } = {}) {
   const ctx = new Context()
@@ -144,6 +157,8 @@ describe('ui-polish apply', () => {
     expect(b.slots.entries('conversation.view').map(e => e.options.id)).toEqual(['git', 'excalidraw', 'latex', 'ssh'])
     expect(b.slots.entries('main').map(e => e.options.key)).toEqual(['paperWorkbench'])
     expect(b.slots.entries('sidebar.panellist').map(e => e.options.id)).toEqual(['paperWorkbench'])
+    // The workbench's experiment stage fills its own session-maybe child seat.
+    expect(b.slots.entries('paper.workbench.conversation').map(e => e.component)).toEqual([PaperWorkbenchConversation])
     const panelLabel = b.slots.entries('sidebar.panellist')[0]!.options.label
     expect(typeof panelLabel === 'function' ? panelLabel() : panelLabel).toBe(b.locale.bind(NS)('paper.workbench'))
     expect(b.slots.entries(GENERAL).find(e => e.component === BackgroundRow)!.locale).toBe(NS)
@@ -154,7 +169,29 @@ describe('ui-polish apply', () => {
     await fiber.dispose()
     expect(b.slots.entries(GENERAL)).toHaveLength(0)
     expect(b.slots.entries(DOCK)).toHaveLength(0)
+    expect(b.slots.entries('paper.workbench.conversation')).toHaveLength(0)
     expect(document.head.querySelector('style[data-ui-polish-ambient]')).toBeNull()
+  })
+
+  it('opens a Workspace for the embedded Conversation and fails loud without the service', async () => {
+    const withoutWorkspace = await bench()
+    const first = withoutWorkspace.ctx.plugin({ inject: [...inject], apply })
+    await first.await()
+    const workspaceId = 'w-1' as WorkspaceId
+    const adopt: WorkspaceSessionAdopter = () => {}
+    const injected = managedConversation(withoutWorkspace.slots)
+    await expect(injected.openWorkspace(workspaceId, adopt))
+      .rejects.toThrow('ui-workspace is not mounted')
+    await first.dispose()
+
+    const withWorkspace = await bench()
+    const openWorkspace = vi.fn(async () => {})
+    withWorkspace.ctx.provide('uiWorkspace', { openWorkspace } as never)
+    const second = withWorkspace.ctx.plugin({ inject: [...inject], apply })
+    await second.await()
+    await managedConversation(withWorkspace.slots).openWorkspace(workspaceId, adopt)
+    expect(openWorkspace).toHaveBeenCalledWith(workspaceId, adopt)
+    await second.dispose()
   })
 
   it('the background row inject writes through the runtime and syncs the store', async () => {

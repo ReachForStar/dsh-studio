@@ -23,7 +23,7 @@ Use this package to read uploaded papers in a right-Sidebar tab. The browser hal
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount it in a Web composition whose Host can write the profile directory. The tab appears in the right Sidebar guide; opening it lists the papers already uploaded, and uploading a PDF opens it at once.
+Mount it in a Web composition whose Host can write the profile directory. The tab appears in the right Sidebar guide; opening it lists the papers already uploaded, and uploading a PDF opens it at once. The same page also registers into the paper workbench's `paper.workbench.read` seat when that plugin is mounted, so the workbench's reading pane carries the full library and reader in place.
 
 ### Minimal configuration
 

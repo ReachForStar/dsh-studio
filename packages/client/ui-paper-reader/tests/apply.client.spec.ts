@@ -12,7 +12,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { PAPER_READER_ID, PAPER_READER_KIND, paperReaderDefinition } from '../src/client/definition.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
-import { PaperReaderTab } from '../src/client/PaperReader.tsx'
+import { PaperReaderPage, PaperReaderTab } from '../src/client/PaperReader.tsx'
 
 interface Recorded {
   readonly name: string
@@ -64,6 +64,12 @@ describe('ui-paper-reader apply', () => {
     })
     // The page reads the active interface language for its first translation target.
     expect(entry.inject?.()).toEqual({ hooks: { language: ctx.locale } })
+    // The workbench's reading pane gets the same page and language hook.
+    const workbench = registered[1] as Recorded
+    expect(workbench).toMatchObject({
+      name: 'paper.workbench.read', locale: 'paperReader', component: PaperReaderPage,
+    })
+    expect(workbench.inject?.()).toEqual({ hooks: { language: ctx.locale } })
   })
 
   it('takes every registration back when the plugin is disposed', async () => {

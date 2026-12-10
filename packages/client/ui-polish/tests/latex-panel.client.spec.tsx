@@ -29,6 +29,8 @@ function panel(sessionId: string | undefined, workspacePath: string | undefined,
     : [{ workspaceId: 'w-1', title: 'workspace', path: workspacePath, sessionIds: [owner ?? SESSION] }]
   const props = {
     useSession: (selector: (state: { sessionId: string | undefined }) => unknown) => selector({ sessionId }),
+    useSessions: (selector: (state: { byId: Record<string, unknown> }) => unknown) =>
+      selector({ byId: { [SESSION]: { retainedBy: { mainView: 1 } } } }),
     useWorkspaces: (selector: (state: { items: unknown[] }) => unknown) => selector({ items }),
     t,
   } as unknown as LatexPanelProps

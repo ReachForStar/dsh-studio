@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-/** PaperWorkbenchPage: the four-stage global page, its reader/conversation
- * navigation, and the embedded writing and version panels reading the
- * mainView-retained session through the global sessions list. */
+/** PaperWorkbenchPage: the four stages mounted together, the child seats the
+ * reader page and the Conversation body fill, their fallbacks, and the embedded
+ * writing and version panels reading the mainView-retained session. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -29,18 +29,40 @@ function workspaceView(): WorkspaceView {
   }
 }
 
-/** Props of the page with one mainView-retained session and its workspace. */
-function page(showConversation = vi.fn(), openPaperReader = vi.fn(() => true)) {
+/**
+ * Page props with one mainView-retained session and stubbed child seats.
+ * `reader`/`conversation` decide whether each child seat renders its entry or
+ * shows the owner fallback, mirroring an unmounted contributing plugin.
+ */
+function page(options: {
+  readonly reader?: boolean
+  readonly conversation?: boolean
+  readonly openPaperReader?: () => boolean
+} = {}) {
   const sessions = {
     byId: { [SESSION]: { retainedBy: { mainView: 1 } } },
   }
   const items = [workspaceView()]
+  const showConversation = vi.fn()
+  const openPaperReader = vi.fn(options.openPaperReader ?? (() => true))
+  const reader = options.reader ?? true
+  const conversation = options.conversation ?? true
+  const renderSlot: PaperWorkbenchPageProps['renderSlot'] = (key, _owner, opts) => {
+    if (key === 'paper.workbench.read') {
+      return reader ? <div data-testid="reader-page" /> : opts?.fallback
+    }
+    if (key === 'paper.workbench.conversation') {
+      return conversation ? <div data-testid="conversation-body" /> : opts?.fallback
+    }
+    throw new Error(`unexpected child slot ${key}`)
+  }
   const props = {
     useSessions: (selector: (state: unknown) => unknown) => selector(sessions),
     useWorkspaces: (selector: (state: { items: unknown[] }) => unknown) => selector({ items }),
     t,
     showConversation,
     openPaperReader,
+    renderSlot,
   } as unknown as PaperWorkbenchPageProps
   return { props, showConversation, openPaperReader }
 }
@@ -77,45 +99,42 @@ describe('panel helpers', () => {
 })
 
 describe('PaperWorkbenchPage', () => {
-  it('opens on reading and hands the reader request to the conversation', () => {
-    const { props, showConversation, openPaperReader } = page()
+  it('mounts all four stages on one screen', async () => {
+    const { props } = page()
+    render(<PaperWorkbenchPage {...props} />)
+    expect(screen.getByRole('heading', { name: zh['paper.read'] })).toBeDefined()
+    expect(screen.getByRole('heading', { name: zh['paper.experiment'] })).toBeDefined()
+    expect(screen.getByRole('heading', { name: zh['paper.write'] })).toBeDefined()
+    expect(screen.getByRole('heading', { name: zh['paper.version'] })).toBeDefined()
+    expect(screen.getByTestId('reader-page')).toBeDefined()
+    expect(screen.getByTestId('conversation-body')).toBeDefined()
+    // Writing and version read the session's workspace from the mainView retention.
+    expect(await screen.findByTitle(zh['latex.project'])).toBeDefined()
+    expect(await screen.findByText(zh['git.noRepo'])).toBeDefined()
+    expect(screen.queryByText(zh['git.noWorkspace'])).toBeNull()
+  })
+
+  it('shows the reader door when no reader page is registered', () => {
+    const { props, showConversation, openPaperReader } = page({ reader: false })
     render(<PaperWorkbenchPage {...props} />)
     expect(screen.getByText(zh['paper.readTitle'])).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: zh['paper.openReader'] }))
     expect(showConversation).toHaveBeenCalledOnce()
     expect(openPaperReader).toHaveBeenCalledOnce()
+    expect(screen.queryByText(zh['paper.readerUnavailable'])).toBeNull()
   })
 
   it('reports a missing paper reader after returning to the conversation', () => {
-    const { props } = page(vi.fn(), vi.fn(() => false))
+    const { props } = page({ reader: false, openPaperReader: () => false })
     render(<PaperWorkbenchPage {...props} />)
     fireEvent.click(screen.getByRole('button', { name: zh['paper.openReader'] }))
     expect(screen.getByText(zh['paper.readerUnavailable'])).toBeDefined()
   })
 
-  it('returns to the harness conversation from the experiment stage', () => {
-    const { props, showConversation } = page()
+  it('shows the conversation fallback when no Conversation surface is mounted', () => {
+    const { props } = page({ conversation: false })
     render(<PaperWorkbenchPage {...props} />)
-    fireEvent.click(screen.getByRole('button', { name: zh['paper.experiment'] }))
-    expect(screen.getByText(zh['paper.experimentTitle'])).toBeDefined()
-    fireEvent.click(screen.getByRole('button', { name: zh['paper.openConversation'] }))
-    expect(showConversation).toHaveBeenCalledOnce()
-  })
-
-  it('mounts the LaTeX panel on the writing stage with the viewed workspace', async () => {
-    const { props } = page()
-    render(<PaperWorkbenchPage {...props} />)
-    fireEvent.click(screen.getByRole('button', { name: zh['paper.write'] }))
-    expect(await screen.findByTitle(zh['latex.project'])).toBeDefined()
-  })
-
-  it('mounts the Git panel on the version stage with the viewed workspace', async () => {
-    const { props } = page()
-    render(<PaperWorkbenchPage {...props} />)
-    fireEvent.click(screen.getByRole('button', { name: zh['paper.version'] }))
-    // The workspace resolved from the mainView retention, so the panel shows
-    // its repository-empty state instead of the no-workspace message.
-    expect(await screen.findByText(zh['git.noRepo'])).toBeDefined()
-    expect(screen.queryByText(zh['git.noWorkspace'])).toBeNull()
+    expect(screen.getByText(zh['paper.conversationUnavailable'])).toBeDefined()
+    expect(screen.queryByTestId('conversation-body')).toBeNull()
   })
 })

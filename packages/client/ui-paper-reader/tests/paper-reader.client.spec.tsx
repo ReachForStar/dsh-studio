@@ -44,8 +44,8 @@ vi.mock('../src/client/PdfViewer.tsx', () => ({
     </div>
   ),
 }))
-import { PaperReaderTab } from '../src/client/PaperReader.tsx'
-import type { PaperReaderTabProps } from '../src/client/PaperReader.tsx'
+import { PaperReaderPage, PaperReaderTab } from '../src/client/PaperReader.tsx'
+import type { PaperReaderPageProps, PaperReaderTabProps } from '../src/client/PaperReader.tsx'
 
 const NEW_ANNOTATION: PaperAnnotation = {
   id: 'new', page: 1, rects: [{ x: 0, y: 0, width: 1, height: 1 }], text: 'selected',
@@ -79,6 +79,18 @@ function renderTab(
     useProjection: (key: string) => key === 'modelSelection' ? selection : undefined,
   } as unknown as PaperReaderTabProps
   return render(<PaperReaderTab {...props} />)
+}
+
+/** Mount the page in the workbench seat, where no Session means no composer actions. */
+function renderEmbedded(language = 'en') {
+  const props = {
+    t,
+    inputActions: undefined,
+    useLanguage: (selector: (snapshot: { active: string; locales: []; revision: number }) => unknown) =>
+      selector({ active: language, locales: [], revision: 0 }),
+    useProjection: () => undefined,
+  } as unknown as PaperReaderPageProps
+  return render(<PaperReaderPage {...props} />)
 }
 
 /** Wait for the library list to finish its first load. */
@@ -467,6 +479,18 @@ describe('open paper', () => {
     await openPaper()
     fireEvent.click(screen.getByText('ask'))
     expect(inputActions.insertQuote).not.toHaveBeenCalled()
+  })
+
+  it('declines a question when the embedded page has no composer', async () => {
+    api.listPapers.mockResolvedValue([SUMMARY])
+    api.readPaper.mockResolvedValue(RECORD)
+    api.readPaperBytes.mockResolvedValue(new Uint8Array([1]))
+    renderEmbedded()
+    await libraryReady()
+    fireEvent.click(screen.getByLabelText('openPaper:{"name":"attention.pdf"}'))
+    await waitFor(() => { expect(screen.getByText('ask')).toBeDefined() })
+    fireEvent.click(screen.getByText('ask'))
+    expect(inputActions.captureInsertion).not.toHaveBeenCalled()
   })
 
   it('ignores a paper that loads after the page closed', async () => {

@@ -1570,3 +1570,14 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 新增[规格页](specs/paper-workbench-positioning.md)：问题陈述、三段证据表、六条验收标准（含工作区跟随、真实运行、品牌合规的成功/失败边界）与验证方式。
 - 新增[决策草案](decisions/2026-12-10-paper-workbench-scope.md)（status: draft）：工作台壳的三条座位、实验段三档范围、既有定制叙述三案与本轮落地面；推荐项待拍板。
 - 本轮未改 README、用户指南或任何代码；等待四项拍板，任务清单 `task_todo/task-paper-workbench-positioning.md`。
+
+## [2026-12-10] feat | 论文工作台落地：paper 标签页与实验面板
+
+- 定位落地为「论文工作台：读论文 → 跑实验 → 写论文」。`README` 双语首段改写为论文工作台开场并给出三阶段能力表，既有定制保留在下一节；`docs/user/guide/index.{md,zh.md}` 加入定位段。
+- 新增 `ui-polish` 的 `paper` 标签页（`conversation.view`，order 15，Git 之前）：阅读段经 `ctx.sidebarRight.openTab('paperReader')` 打开右侧栏阅读器（未挂载时报不可用），写作段就地复用同包 `LatexPanel`，实验段是新面板。
+- 新增宿主 `src/experiment-service.ts` 与 `/experiment` 六条路由：`list`/`start`/`stop`/`log`/`artifacts`/`artifact`。工作区约定 `experiments/<run-id>/`（`run.json` 原子写、`stdout.log`/`stderr.log`、`artifacts/`），命令经 `DSH_EXPERIMENT_DIR` 取运行目录。
+- 关键实现：POSIX 上子进程 `detached` 成独立进程组、停止用 `process.kill(-pid)`，Windows 走 `taskkill /T`；日志按尾部有界读取；产物限 `<run>/artifacts/` 下、单文件 ≤20 MiB、深度 ≤4、条目 ≤200；宿主重启后仍记 `running` 的运行显示为未知而非已完成。
+- 文案：`paper.*` 与 `experiment.*` 共 41 键 × 8 语言，中文键集为准，其余字典按 `Record<PolishKey, string>` 校验。
+- 验证：`ui-polish` 831 项全过（新增 39 项），`experiment-service.ts`、`ExperimentPanel.tsx`、`experiment-client.ts` 逐文件 100%；`lint`、`build:artifacts`（8 门）、`build:check`（2 门）、`verify-client-ui-i18n`、`verify-locale-metadata`、`verify-client-packages`、`verify-md-links`、`verify-translation-pairing` 通过。`duplication` 的 1 个克隆与 `verify-package-dependencies` 的 `isSurfaceEligibleType` 红项在主干同样存在。
+- 未做：SSH 远端运行、实验台账曲线、TensorBoard/wandb 嵌入、品牌命名（见决策页「后果」）。
+- 详见[论文工作台](entities/paper-workbench.md)、[规格页](specs/paper-workbench-positioning.md)、[决策页](decisions/2026-12-10-paper-workbench-scope.md)。

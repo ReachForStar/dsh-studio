@@ -34,5 +34,5 @@ fork（`ReachForStar/dsh-studio`）与上游 `deepseek-ai/deepseek-harness` 自 
 
 ## 关联
 
-- 修复清单：[task-fix-env-tests.md](../../../task_todo/task-fix-env-tests.md)
+- 修复清单：当时的本地任务清单（`task_todo/` 为会话工作文件，不随仓库提交）
 - 决策：[2026-09-upstream-sync.md](../decisions/2026-09-upstream-sync.md)

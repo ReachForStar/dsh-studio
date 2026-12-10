@@ -63,6 +63,7 @@ status: active
 
 ## 关联页面
 
+- [论文工作台](paper-workbench.md)：阅读段由工作台的 `paper` 标签页经 `ctx.sidebarRight.openTab('paperReader')` 打开。
 - [fork Web 面板](fork-web-panels.md)：同属 fork 自研的右侧栏/面板族。
 - [文档预览族的重复度收敛](../queries/doc-preview-duplication-convergence.md)：pdf 装配与本包 http 有界读为何保留两份、其余克隆如何抽走，以及渲染用例 flaky 的判定与修法。
 - [CJS 客户端包共享 runtime chunk](../queries/cjs-client-shared-runtime-chunk.md)：客户端包产物与同步 chunk 的装载约束。

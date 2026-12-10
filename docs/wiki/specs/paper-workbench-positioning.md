@@ -5,7 +5,7 @@ tags: [定位, 论文工作台, 阅读, 实验, 写作, latex, 待审阅]
 created: 2026-12-10
 updated: 2026-12-10
 sources: []
-status: draft
+status: active
 ---
 
 # 论文工作台定位：阅读 → 实验 → 写作全流程
@@ -38,14 +38,17 @@ status: draft
    - 失败：实验入口回落到宿主 cwd（`ui-polish` 的 `/git`、`/latex` 路由在未知 cwd 时的现有回退行为不得被复制到新入口）。
 3. **阅读段不回归**：上传 PDF、原排版渲染、选中高亮/笔记、提问填草稿、选区与全文翻译（含模型选择器）保持可用；既有 14 个 spec / 197 项测试继续通过。
 4. **写作段不回归**：LaTeX 项目发现、编辑、xelatex + bibtex 编译（含工作区图片补齐）、PDF 预览、AI 写作保持可用；`ui-polish` 现有测试继续通过。
-5. **实验段最小闭环**（范围由决策页给出）：一次实验运行可登记（命令、参数、起止时间、退出码、输出目录），运行中可查看日志，结束后可浏览产物（至少图片），产物可被 LaTeX 项目的 `\includegraphics` 引用并在编译时补齐。
-   - 成功：在工作区运行一个真实脚本，台账出现 `completed` 记录，产物图在面板可见，LaTeX 引用该图后编译成功。
-   - 失败：命令非零退出时台账仍标 `completed`；日志被截断且无取回路径；工作区外路径被接受。
+5. **实验段对准论文对象**（2026-12-10 复核后修订，第一版「面板启动命令」被否定，见决策页「复核」）。
+   - 台账的记录来源是 agent 自己的执行（会话日志的运行记录，或 agent 写入的实验清单），不是面板另起的一本账。
+   - 每条记录至少带：运行标识、命令或配置、起止时间、退出状态、指标、产物路径、可复现性来源（配置指纹与 git 提交）。
+   - 面板可把一次运行对到论文里的表与图，并能生成 LaTeX 表格；图仍走 `\includegraphics` 与编译期补齐。
+   - 成功：agent 跑完一次实验后，台账出现该记录并带指标；在面板把它标为「表 2」，写作段的 LaTeX 表格由该记录生成；图被 `\includegraphics` 引用后编译成功。
+   - 失败：只有面板手动启动的运行才入账；非零退出被标为成功；记录缺少超参与种子；表/图与运行之间没有可追溯的对应。
 6. **文案与品牌合规**：新增界面文案全部走 locale（8 语言）；子产品命名不得直接使用「DeepSeek Harness」商标（`BRAND_GUIDELINES.zh.md` 要求使用「DSH」缩写或自有名）。
 
 ## 设计决策
 
-开放项与备选方案见 [论文工作台的壳位置与实验段范围（2026-12-10）](../decisions/2026-12-10-paper-workbench-scope.md)（`status: draft`，等待拍板）。该页覆盖：工作台壳的座位、实验段的最小范围、既有定制的叙述方式、本轮落地面、阅读器是否迁移到顶部标签环。
+决策与备选见 [论文工作台的壳位置与实验段范围（2026-12-10）](../decisions/2026-12-10-paper-workbench-scope.md)（已落地）。选定：工作台壳在顶部标签环（order 15），实验段取「运行 + 日志 + 产物」最小闭环，既有定制保留，本轮同时改 README 与用户指南。
 
 ## 验证方式
 
@@ -59,4 +62,5 @@ status: draft
 
 - 清单：`task_todo/task-paper-workbench-positioning.md`
 - 决策备选：[论文工作台的壳位置与实验段范围（2026-12-10）](../decisions/2026-12-10-paper-workbench-scope.md)
+- 实现：[论文工作台](../entities/paper-workbench.md)
 - 相关页面：[论文阅读器](../entities/ui-paper-reader.md)、[LaTeX 面板](../entities/latex-panel.md)、[fork Web 面板](../entities/fork-web-panels.md)、[fork 自研包的门禁红项清单](../queries/fork-gate-debt.md)

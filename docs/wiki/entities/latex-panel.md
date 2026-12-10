@@ -104,5 +104,6 @@ status: active
 ## 关联页面
 
 - 同包其他面板与 `/git` 路由：[fork Web 面板](fork-web-panels.md)
+- 写作段在论文工作台中就地复用本面板：[论文工作台](paper-workbench.md)
 - 本次修复的缺陷清单：[Git/LaTeX 面板重写的缺陷与修复](../queries/ui-polish-git-latex-defects.md)
 - 面板包契约：`packages/client/ui-polish/README.md`

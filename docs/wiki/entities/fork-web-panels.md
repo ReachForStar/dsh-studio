@@ -12,7 +12,7 @@ status: active
 
 ## 职责
 
-`@reachforstar/dsh-client-ui-polish` 在会话视图（`conversation.view`）里注册四个标签页——**Git**、**LaTeX**、**画布**（Excalidraw）、**SSH/SFTP**，另有设置行（背景图 / 自动压缩阈值 / 模型费率卡）与统计浮层。这是 fork 自研的 Web 面板族。
+`@reachforstar/dsh-client-ui-polish` 在会话视图（`conversation.view`）里注册五个标签页——**论文工作台**（`paper`，order 15，见 [论文工作台](paper-workbench.md)）、**Git**、**LaTeX**、**画布**（Excalidraw）、**SSH/SFTP**，另有设置行（背景图 / 自动压缩阈值 / 模型费率卡）与统计浮层。这是 fork 自研的 Web 面板族。
 
 文件浏览**不在**这里：右侧栏的内置「工作区文件」树（`ui-sidebar-files`）与文档预览面板负责浏览、预览与编辑，本包不再提供重复的文件标签页（2026-09-18 去重，见下）。LaTeX 面板自带项目文件树与编辑器，那是 TeX 项目工作流的一部分，不构成重复。
 
@@ -92,6 +92,7 @@ fork 的「文件」标签页（`MutationDiffPanel`，id `files`）与右侧栏�
 
 - 决策记录：[移除重复的文件面板（Agent Note）](../../../.agents/notes/implemented/simplification/2026-09-18-remove-duplicate-file-panel.md)
 - LaTeX 面板：[LaTeX 面板](latex-panel.md)
+- 论文工作台：[论文工作台](paper-workbench.md)
 - 上游文件树与文档编辑：[文档面板的编辑与保存](document-panel-editing.md)
 - 远端工作区对 fs 接缝的影响：[远端工作区 provider](remote-workspace-providers.md)
 - 面板包契约：`packages/client/ui-polish/README.md`

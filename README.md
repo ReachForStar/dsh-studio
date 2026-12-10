@@ -8,27 +8,18 @@ It is built on an **everything-is-a-plugin** architecture and powered by [Cordis
 
 Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
-**This repository is a customized fork** of the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): it tracks the official release as its base and layers the star-domain multi-agent routing, the A2A gateways and their local stack, the Web GUI polish, the model-facing whiteboard tools, and the Pi backends described in the next section on top. Everything stays a Cordis plugin, so the additions mount by composition and the official core remains intact.
+**This repository is a customized fork** of the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): it tracks the official release as its base and layers the A2A gateways and their local stack, the Web GUI polish, and the model-facing whiteboard tools described in the next section on top. Everything stays a Cordis plugin, so the additions mount by composition and the official core remains intact.
 
 ## Customizations over the official release
 
-### Star-domain multi-agent (启明 + 天权 / 瑶光 / 天梁)
+### A2A gateways and peer tools
 
 | Package | What this fork adds |
 |---|---|
-| [`@deepseek-ai/dsh-xingchen`](packages/xingchen/xingchen/README.md) | 启明 (Qiming) routes a session to three specialist seats — 天权 (architecture and code review), 瑶光 (bug reproduction), 天梁 (delivery planning) — through `/review`, `/bug` and `/planning`, as delegated child agents or over A2A peers; the seats' answers enter the transcript as assistant-role messages. See [star-domain routing](docs/subsystems/xingchen.md). |
 | [`@deepseek-ai/dsh-a2a`](packages/a2a/a2a/README.md) | The A2A client: protocol types, direct HTTP dispatch, and the Kafka bus channel that carries tasks and replays events. |
 | [`@deepseek-ai/dsh-a2a-host`](packages/a2a/a2a-host/README.md) | The A2A host endpoint this deployment publishes for inbound peers. |
 | [`@deepseek-ai/dsh-tool-a2a`](packages/a2a/tool-a2a/README.md) | Model-facing peer tools (`a2a_peers`, `a2a_send`) for conversational dispatch. |
 | [`deploy/a2a/`](deploy/a2a/README.md) | The local stack: a 3-broker Kafka cluster, the three A2A gateways vendored into this repository, and the Web app, started by one command with skip-if-running semantics. |
-
-### Pi backends
-
-| Package | What this fork adds |
-|---|---|
-| [`@deepseek-ai/dsh-pi-agent-loop`](packages/core/pi-agent-loop/README.md) | The Pi coding agent as a second session backend beside the native loop, selected per session. |
-| [`@deepseek-ai/dsh-subagent-pi`](packages/subagent/subagent-pi/README.md) | A subagent provider that delegates a task to the [Pi coding agent](https://github.com/earendil-works/pi) over its RPC mode. |
-| [`@deepseek-ai/dsh-llm-pi-ai`](packages/llm/llm-pi-ai/README.md) | The provider routing and model-catalog resolution the Pi backends use. |
 
 ### Web GUI, workspace, and tools
 

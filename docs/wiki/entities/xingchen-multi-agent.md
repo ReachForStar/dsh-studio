@@ -3,14 +3,16 @@ title: 星域多智能体协作（dsh-xingchen）
 type: entity
 tags: [星域, 多智能体, 路由, a2a, preset, 会话投影, fork 扩展]
 created: 2026-09-19
-updated: 2026-10-27
+updated: 2026-12-10
 sources: []
-status: active
+status: superseded
 ---
 
 # 星域多智能体协作（dsh-xingchen）
 
-fork 自研的四角色协作系统，位于 [`packages/xingchen/xingchen`](../../../packages/xingchen/xingchen/README.zh.md)（包名 `@reachforstar/dsh-xingchen`）。当前专家席支持本地子代理与 A2A 对等端；早期外部席位取舍见[专家席经 A2A 抵达的决策](../decisions/2026-09-19-xingchen-external-specialist-seats.md)，实现期缺陷与门禁接线见[排查页](../queries/xingchen-review-fixes.md)，界面可用性与普通消息失败见[本次排查](../queries/xingchen-usability.md)。[子系统参考页](../../subsystems/xingchen.md)含生成的 `ctx.xingchen` API。
+> **已下线（2026-12-10）。** `@reachforstar/dsh-xingchen` 已从仓库删除，本页仅保留设计历史。下线范围、保留 `llm-pi-ai` 的判据与历史会话事件词汇的处置见[下线记录](../queries/remove-xingchen-pi.md)。下面描述的是删除前的实现。
+
+fork 自研的四角色协作系统，原位于 `packages/xingchen/xingchen`（包名 `@reachforstar/dsh-xingchen`）。当前专家席支持本地子代理与 A2A 对等端；早期外部席位取舍见[专家席经 A2A 抵达的决策](../decisions/2026-09-19-xingchen-external-specialist-seats.md)，实现期缺陷与门禁接线见[排查页](../queries/xingchen-review-fixes.md)，界面可用性与普通消息失败见[本次排查](../queries/xingchen-usability.md)。子系统参考页随包一并删除。
 
 ## 四个角色
 
@@ -75,7 +77,7 @@ A2A 席位派发期间，对端的流式输出会实时写入会话，页面不�
 
 ## 接线位置
 
-- 预设：[`standard.patch.yml`](../../../packages/bundle/web-app/presets/standard.patch.yml)与 [`xingchen-qiming.patch.yml`](../../../packages/bundle/web-app/presets/xingchen-qiming.patch.yml)随 web-app bundle 发布；两者都加入星域行、`skill-xingchen` 与 `/clear`，后者使用启明人设。旧 `packages/preset/agent-presets/presets/` 路径已不存在。星域行包在 `cordis:group` + `isolate: { xingchen: true }` 里：该行提供 `ctx.xingchen`，发布到根 isolate 会被预设挂载检查判为进程级服务泄漏而拒给会话用（详见[排查页](../queries/xingchen-review-fixes.md#预设激活失败服务未在-isolate-域内网页冒烟才发现)）。
+- 预设：`xingchen-qiming.patch.yml` 随 web-app bundle 发布，加入星域行、`skill-xingchen` 与 `/clear`，并使用启明人设（两者均已随包删除）。星域行包在 `cordis:group` + `isolate: { xingchen: true }` 里：该行提供 `ctx.xingchen`，发布到根 isolate 会被预设挂载检查判为进程级服务泄漏而拒给会话用（详见[排查页](../queries/xingchen-review-fixes.md#预设激活失败服务未在-isolate-域内网页冒烟才发现)）。
 - 宿主 A2A：[`base/cordis.patch.yml`](../../../packages/bundle/base/cordis.patch.yml)提供出站 `a2a` 服务；[`web-app/cordis.patch.yml`](../../../packages/bundle/web-app/cordis.patch.yml)的 `a2a-host` 提供入站监听。入站监听状态不能用于判定本地星域席位是否可用。
 - 解析清单：`apps/cli/package.json`、`packages/bundle/web-app/package.json`（预设挂载在 web-app bundle，插件按该清单解析）。
 - 类型项目：`tsconfig.host.json` 引用；`tsconfig.base.json` 手写 `@reachforstar/dsh-xingchen` 别名（生成器只覆盖 `@deepseek-ai/dsh-` 前缀）。

@@ -3,17 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /deepseek-harness:
-  en: 3718c67949eb9e3f
-  zh: 1393949817a0fefb
+  en: 4721ae6be893d4e4
+  zh: 97141b3710d4733d
 /deepseek-harness/customizations-over-the-official-release:
   en: 682b4620a1806d7c
   zh: f422d63296a797d7
-/deepseek-harness/customizations-over-the-official-release/star-domain-multi-agent:
-  en: 152cdf9bda1b9908
-  zh: 954406f7d233a2d3
-/deepseek-harness/customizations-over-the-official-release/pi-backends:
-  en: 5dbce748881e7766
-  zh: cab765f572f0e1db
+/deepseek-harness/customizations-over-the-official-release/a2a-gateways-and-peer-tools:
+  en: f867b60387300f31
+  zh: 2e89f53012e8e4d8
 /deepseek-harness/customizations-over-the-official-release/web-gui-workspace-and-tools:
   en: 5e45b22bbba7dcb6
   zh: 28b8f5e1f44cac0d

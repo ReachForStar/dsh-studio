@@ -2,6 +2,13 @@
 
 > 只追加、不修改历史。可用 `grep "^## \[" docs/wiki/log.md | tail -5` 看最近记录。前缀格式：`## [YYYY-MM-DD] <init|feat|fix|query|lint|chore> | <简述>`
 
+## [2026-12-10] feat | 下线星辰路由与自研 Pi 后端
+
+- 删除 `packages/xingchen/xingchen`、`packages/core/pi-agent-loop`、`packages/subagent/subagent-pi` 与两个自研预设；保留上游的 `packages/llm/llm-pi-ai`。
+- 数据面：`xingchen/dispatch-progress` 与消息来源 `a2a-seat` 迁入 `packages/core/session/src/retained-events.ts`，读取端词汇表不变；`AgentBackend` 的 `'pi'` 值保留。
+- 客户端：`ui-chat` 删除事件折叠分支，`ui-conversation` 删除 `DispatchProgress`/`liveProgress`，历史事件由既有 fallback 渲染为 unknown 节点。
+- 新增页面：[下线记录](queries/remove-xingchen-pi.md) 与规格页 `docs/wiki/specs/remove-xingchen-pi.md`；星辰实体页标记 `superseded`。
+
 ## [2026-12-09] fix | 修复合并后全量测试的九项失败
 
 - 环境依赖四类：`os.tmpdir()` 与 `/tmp` 重合导致可写根去重、`new URL(...).pathname` 不解码中文路径、Git 诊断文案被调用者 locale 本地化、`NoDefaultCurrentDirectoryInExePath` 改变 Windows 候选枚举。

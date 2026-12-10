@@ -632,7 +632,7 @@ Source: [`packages/feedback/command-feedback/src/types.ts:40`](../packages/feedb
 }
 ```
 
-Source: [`packages/core/session/src/retained-events.ts:52`](../packages/core/session/src/retained-events.ts)
+Source: [`packages/core/session/src/retained-events.ts:64`](../packages/core/session/src/retained-events.ts)
 
 ### `goal/*`
 
@@ -954,7 +954,7 @@ Source: [`packages/core/session/src/types.ts:449`](../packages/core/session/src/
 }
 ```
 
-Source: [`packages/core/session/src/retained-events.ts:62`](../packages/core/session/src/retained-events.ts)
+Source: [`packages/core/session/src/retained-events.ts:74`](../packages/core/session/src/retained-events.ts)
 
 <a id="sessiontitle--log-only"></a>
 
@@ -1036,7 +1036,7 @@ Source: [`packages/session/session-log-deepseek/src/types.ts:119`](../packages/s
 'speculation/outcome': SpeculationOutcomeEventData
 ```
 
-Source: [`packages/core/session/src/retained-events.ts:74`](../packages/core/session/src/retained-events.ts)
+Source: [`packages/core/session/src/retained-events.ts:86`](../packages/core/session/src/retained-events.ts)
 
 <a id="speculationproposal--log-only"></a>
 
@@ -1050,7 +1050,7 @@ Source: [`packages/core/session/src/retained-events.ts:74`](../packages/core/ses
 'speculation/proposal': SpeculationProposalEventData
 ```
 
-Source: [`packages/core/session/src/retained-events.ts:72`](../packages/core/session/src/retained-events.ts)
+Source: [`packages/core/session/src/retained-events.ts:84`](../packages/core/session/src/retained-events.ts)
 
 ### `step/*`
 
@@ -1259,7 +1259,7 @@ Source: [`packages/todo/tool-todo/src/types.ts:33`](../packages/todo/tool-todo/s
 }
 ```
 
-Source: [`packages/core/session/src/retained-events.ts:80`](../packages/core/session/src/retained-events.ts)
+Source: [`packages/core/session/src/retained-events.ts:92`](../packages/core/session/src/retained-events.ts)
 
 <a id="toolcall--log-only"></a>
 
@@ -1495,7 +1495,7 @@ Source: [`packages/core/session/src/types.ts:323`](../packages/core/session/src/
 }
 ```
 
-Source: [`packages/core/session/src/retained-events.ts:94`](../packages/core/session/src/retained-events.ts)
+Source: [`packages/core/session/src/retained-events.ts:106`](../packages/core/session/src/retained-events.ts)
 
 ### `web/*`
 
@@ -1588,27 +1588,35 @@ Source: [`packages/session/working-directory/src/index.ts:71`](../packages/sessi
 ```ts persistence-catalog
 /**
  * One progress report from a star-domain seat's A2A dispatch: the peer's
- * latest state and cumulative answer text, as its stream or bus events
- * arrive. Log-only: the answer still settles through the driving
- * `tool/result` or `command/done`. `callId` marks the route-tool dispatch,
- * `commandId` the slash-command dispatch; the matching card folds the
- * latest report into its live view.
+ * latest state and cumulative answer text. Retained after the Xingchen
+ * router was removed, because released builds wrote it without `ignorable`
+ * and dropping the declaration would make their logs unreadable. Log-only:
+ * the answer itself settled through the driving `tool/result` or
+ * `command/done`, so no projection in this build folds it.
  */
 'xingchen/dispatch-progress': {
+  /** Seat the router dispatched to. */
   role: XingchenSpecialistId
+  /** Route-tool dispatch this report belongs to. */
   callId?: ToolCallId
+  /** Slash-command dispatch this report belongs to. */
   commandId?: CommandId
+  /** A2A peer that served the seat. */
   agent: string
+  /** Skill the seat ran. */
   skill: string
+  /** Whether the seat ran directly or over the bus. */
   mode: 'direct' | 'bus'
+  /** Latest peer-reported state, when it named one. */
   state?: string
+  /** Cumulative answer text reported so far. */
   text: string
 }
 ```
 
 Types: [ToolCallId](subsystems/core.md)
 
-Source: [`packages/xingchen/xingchen/src/types.ts:90`](../packages/xingchen/xingchen/src/types.ts)
+Source: [`packages/core/session/src/retained-events.ts:122`](../packages/core/session/src/retained-events.ts)
 
 ## Resolved persistence types
 
@@ -5664,7 +5672,7 @@ Sources: [`packages/skill/skill/src/index.ts:155`](../packages/skill/skill/src/i
 
 SHA-256: `95306443447729e9e601daf8a77a3db9ede1d9dfcf0d51978d24dd96184a0978`
 
-Sources: [`packages/core/session/src/retained-events.ts:37`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:49`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -5682,7 +5690,7 @@ Sources: [`packages/core/session/src/retained-events.ts:37`](../packages/core/se
 
 SHA-256: `5bfbf22dc23259182bf86b0366b173663519439e66d8873d7dce1092fba77b3a`
 
-Sources: [`packages/core/session/src/retained-events.ts:27`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:39`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -5700,7 +5708,7 @@ Sources: [`packages/core/session/src/retained-events.ts:27`](../packages/core/se
 
 SHA-256: `2f567e9cc8a9296ea6510fef4e9a0210c56266678bd8fe15967d710a115e5a09`
 
-Sources: [`packages/core/session/src/retained-events.ts:19`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:31`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -5725,7 +5733,7 @@ Array of [`SpeculationStepRecord`](#persistence-type-sha256-2f567e9cc8a9296ea651
 
 SHA-256: `80152b16d4f74e27736ac6594d0324bbfb7340fc33aed3982998885cf096ce04`
 
-Sources: [`packages/core/session/src/retained-events.ts:16`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:28`](../packages/core/session/src/retained-events.ts)
 
 One of:
 
@@ -6401,7 +6409,7 @@ One of:
 
 <a id="persistence-type-sha256-bc3fac88f647ace3af77572179b658f1a231577120159f834bfa6d04561eb9db"></a>
 
-<a id="persistence-type-packagesxingchenxingchensrctypestsxingchenspecialistid"></a>
+<a id="persistence-type-packagescoresessionsrcretained-eventstsxingchenspecialistid"></a>
 
 <a id="persistence-type-xingchenspecialistid"></a>
 
@@ -6409,7 +6417,7 @@ One of:
 
 SHA-256: `bc3fac88f647ace3af77572179b658f1a231577120159f834bfa6d04561eb9db`
 
-Sources: [`packages/xingchen/xingchen/src/types.ts:21`](../packages/xingchen/xingchen/src/types.ts)
+Sources: [`packages/core/session/src/retained-events.ts:18`](../packages/core/session/src/retained-events.ts)
 
 One of:
 
@@ -6497,6 +6505,8 @@ Array of `number`.
 
 <a id="persistence-type-packagescompactioncompactionsrcbrandtscompactionid"></a>
 
+<a id="persistence-type-packagescoresessionsrcretained-eventstscommandid"></a>
+
 <a id="persistence-type-packagescoresessionsrctypestssessionid"></a>
 
 <a id="persistence-type-packagesexperimentalwebhooksrcbrandtswebhookdeliveryid"></a>
@@ -6573,7 +6583,7 @@ Array of `number`.
 
 SHA-256: `4cd48f3e5108bd6ebedf7301c3638839b8b2b9db8dbd493974177fbdeb91a01b`
 
-Sources: [`packages/api/session-controller/src/types.ts:321`](../packages/api/session-controller/src/types.ts) · [`packages/attachment/attachment/src/brand.ts:6`](../packages/attachment/attachment/src/brand.ts) · [`packages/compaction/compaction/src/brand.ts:4`](../packages/compaction/compaction/src/brand.ts) · [`packages/core/session/src/types.ts:24`](../packages/core/session/src/types.ts) · [`packages/experimental/webhook/src/brand.ts:12`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:6`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:9`](../packages/experimental/webhook/src/brand.ts) · [`packages/feedback/message-feedback/src/types.ts:14`](../packages/feedback/message-feedback/src/types.ts) · [`packages/goal/goal/src/types.ts:17`](../packages/goal/goal/src/types.ts) · [`packages/interaction/action-cards/src/types.ts:12`](../packages/interaction/action-cards/src/types.ts) · [`packages/interaction/commands/src/brand.ts:22`](../packages/interaction/commands/src/brand.ts) · [`packages/interaction/user-approval/src/types.ts:17`](../packages/interaction/user-approval/src/types.ts) · [`packages/jobs/jobs/src/brand.ts:9`](../packages/jobs/jobs/src/brand.ts) · [`packages/llm/llm-retry/src/brand.ts:4`](../packages/llm/llm-retry/src/brand.ts) · [`packages/llm/llm/src/brand.ts:16`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:31`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:43`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:67`](../packages/llm/llm/src/brand.ts) · [`packages/schedule/schedule/src/types.ts:14`](../packages/schedule/schedule/src/types.ts) · [`packages/session/session-title/src/types.ts:17`](../packages/session/session-title/src/types.ts) · [`packages/team/agent-team/src/types.ts:20`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:32`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:8`](../packages/team/agent-team/src/types.ts) · [`packages/workflow/workflow/src/types.ts:14`](../packages/workflow/workflow/src/types.ts)
+Sources: [`packages/api/session-controller/src/types.ts:321`](../packages/api/session-controller/src/types.ts) · [`packages/attachment/attachment/src/brand.ts:6`](../packages/attachment/attachment/src/brand.ts) · [`packages/compaction/compaction/src/brand.ts:4`](../packages/compaction/compaction/src/brand.ts) · [`packages/core/session/src/retained-events.ts:25`](../packages/core/session/src/retained-events.ts) · [`packages/core/session/src/types.ts:24`](../packages/core/session/src/types.ts) · [`packages/experimental/webhook/src/brand.ts:12`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:6`](../packages/experimental/webhook/src/brand.ts) · [`packages/experimental/webhook/src/brand.ts:9`](../packages/experimental/webhook/src/brand.ts) · [`packages/feedback/message-feedback/src/types.ts:14`](../packages/feedback/message-feedback/src/types.ts) · [`packages/goal/goal/src/types.ts:17`](../packages/goal/goal/src/types.ts) · [`packages/interaction/action-cards/src/types.ts:12`](../packages/interaction/action-cards/src/types.ts) · [`packages/interaction/commands/src/brand.ts:22`](../packages/interaction/commands/src/brand.ts) · [`packages/interaction/user-approval/src/types.ts:17`](../packages/interaction/user-approval/src/types.ts) · [`packages/jobs/jobs/src/brand.ts:9`](../packages/jobs/jobs/src/brand.ts) · [`packages/llm/llm-retry/src/brand.ts:4`](../packages/llm/llm-retry/src/brand.ts) · [`packages/llm/llm/src/brand.ts:16`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:31`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:43`](../packages/llm/llm/src/brand.ts) · [`packages/llm/llm/src/brand.ts:67`](../packages/llm/llm/src/brand.ts) · [`packages/schedule/schedule/src/types.ts:14`](../packages/schedule/schedule/src/types.ts) · [`packages/session/session-title/src/types.ts:17`](../packages/session/session-title/src/types.ts) · [`packages/team/agent-team/src/types.ts:20`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:32`](../packages/team/agent-team/src/types.ts) · [`packages/team/agent-team/src/types.ts:8`](../packages/team/agent-team/src/types.ts) · [`packages/workflow/workflow/src/types.ts:14`](../packages/workflow/workflow/src/types.ts)
 
 `string`
 
@@ -7041,7 +7051,7 @@ Sources: [`packages/plan/plan-mode/src/index.ts:59`](../packages/plan/plan-mode/
 
 SHA-256: `72a89d5f39f0203f5b0f951173c4c8b9d275fcf07fac3540e0840de922ec3926`
 
-Sources: [`packages/xingchen/xingchen/src/types.ts:90`](../packages/xingchen/xingchen/src/types.ts)
+Sources: [`packages/core/session/src/retained-events.ts:122`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7115,7 +7125,7 @@ Sources: [`packages/core/session/src/types.ts:383`](../packages/core/session/src
 
 SHA-256: `1fc2eb19b0e5d2174419afc5cdae1ae537c2a34ee983ba5c4ca9c109c5ef3324`
 
-Sources: [`packages/core/session/src/retained-events.ts:80`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:92`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -7829,7 +7839,7 @@ Sources: [`packages/core/session/src/types.ts:354`](../packages/core/session/src
 
 SHA-256: `889119cb3d222f022dd97c4fbdac367f0c9afb24fe4cb9791a638f4762c92d34`
 
-Sources: [`packages/xingchen/xingchen/src/types.ts:71`](../packages/xingchen/xingchen/src/types.ts)
+Sources: [`packages/core/session/src/retained-events.ts:178`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8352,7 +8362,7 @@ SHA-256: `8289864d577dbd5aa43e1eec69ee9234964a1e80e979e408ac0130d36f320a7e`
 
 SHA-256: `3c44a679498665c2bb728e7d5789982aabe299f68b70294ce916739376fe989a`
 
-Sources: [`packages/core/session/src/retained-events.ts:132`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:170`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8376,7 +8386,7 @@ Sources: [`packages/core/session/src/types.ts:242`](../packages/core/session/src
 
 SHA-256: `79b3a956edd57d477d3614bccba98cbb719f52160c03c37168c7db8fd69ad0ac`
 
-Sources: [`packages/core/session/src/retained-events.ts:120`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:158`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8671,7 +8681,7 @@ Sources: [`packages/core/session/src/types.ts:228`](../packages/core/session/src
 
 SHA-256: `cf0c062dcae7f77329a62c599558210a8bc1d08dd140edab3a392880933e3f1f`
 
-Sources: [`packages/core/session/src/retained-events.ts:126`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:164`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -8875,7 +8885,7 @@ SHA-256: `8c1c4f72755a78ea163523a46565316e36e9b644382eb48e6635c71a6f412dd2`
 
 SHA-256: `dde9c788e1ea3138a06ed23e333efd19e67dc3b2fbbf6c40e163e48d78c0a104`
 
-Sources: [`packages/core/session/src/retained-events.ts:128`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:166`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -9926,7 +9936,7 @@ Array of [`{ label, packageName }`](#persistence-type-sha256-0b9e308d7aefb1a32dc
 
 SHA-256: `82c199b76788dd4ada0db79d4ccc3ba4b46e60570221ba3e65c3215f1754aaee`
 
-Sources: [`packages/core/session/src/retained-events.ts:62`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:74`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -10037,7 +10047,7 @@ Sources: [`packages/sandbox/sandbox-policy/src/session-mode.ts:33`](../packages/
 
 SHA-256: `2549678449e235296f72eb95a39c49cead5a2c944fdc050ee73eeeccf2a41610`
 
-Sources: [`packages/core/session/src/retained-events.ts:94`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:106`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|
@@ -10182,7 +10192,7 @@ Sources: [`packages/core/session/src/types.ts:313`](../packages/core/session/src
 
 SHA-256: `e3f99535198ff2b49e0025cd4fbbf23bfd78d4644b427ec3d9e27e1fb147697a`
 
-Sources: [`packages/core/session/src/retained-events.ts:52`](../packages/core/session/src/retained-events.ts)
+Sources: [`packages/core/session/src/retained-events.ts:64`](../packages/core/session/src/retained-events.ts)
 
 | Property | Presence | Type |
 |---|---|---|

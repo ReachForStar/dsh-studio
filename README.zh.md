@@ -8,27 +8,18 @@ DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的�
 
 文档：[https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
-**本仓库是基于官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的自定义分支**：它以官方发布版为基础，并在其上叠加了下一节所述的星域多智能体路由、A2A 网关与本地联调栈、Web GUI 打磨、模型面向的白板工具与 Pi 后端。所有新增仍以 Cordis 插件形态交付，通过组合挂载，官方核心保持不变。
+**本仓库是基于官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的自定义分支**：它以官方发布版为基础，并在其上叠加了下一节所述的 A2A 网关与本地联调栈、Web GUI 打磨与模型面向的白板工具。所有新增仍以 Cordis 插件形态交付，通过组合挂载，官方核心保持不变。
 
 ## 相对官方版本的定制
 
-### 星域多智能体（启明 + 天权 / 瑶光 / 天梁）
+### A2A 网关与对等端工具
 
 | 包 | 本分支新增 |
 |---|---|
-| [`@deepseek-ai/dsh-xingchen`](packages/xingchen/xingchen/README.zh.md) | 启明把会话路由到三个专家席——天权（架构与代码评审）、瑶光（缺陷复现）、天梁（交付计划）——经 `/review`、`/bug`、`/planning` 触发，在进程内作为子代理或经 A2A 对等端执行；席位答复以 assistant 角色进入转录。详见[星域路由](docs/subsystems/xingchen.zh.md)。 |
 | [`@deepseek-ai/dsh-a2a`](packages/a2a/a2a/README.zh.md) | A2A 客户端：协议类型、直连 HTTP 派发，以及承载任务与事件回放的 Kafka 总线通道。 |
 | [`@deepseek-ai/dsh-a2a-host`](packages/a2a/a2a-host/README.zh.md) | 本部署对外发布的 A2A 宿主端点，用于接收对等端请求。 |
 | [`@deepseek-ai/dsh-tool-a2a`](packages/a2a/tool-a2a/README.zh.md) | 模型面向的对等端工具（`a2a_peers`、`a2a_send`），用于对话内派发。 |
 | [`deploy/a2a/`](deploy/a2a/README.zh.md) | 本地联调栈：三 broker Kafka 集群、已迁入本仓库的三台 A2A 网关与 Web 应用，一条命令拉起且已运行则跳过。 |
-
-### Pi 后端
-
-| 包 | 本分支新增 |
-|---|---|
-| [`@deepseek-ai/dsh-pi-agent-loop`](packages/core/pi-agent-loop/README.zh.md) | 把 Pi 编码 agent 作为原生循环之外的第二会话后端，按会话选择。 |
-| [`@deepseek-ai/dsh-subagent-pi`](packages/subagent/subagent-pi/README.zh.md) | 通过 RPC 模式把任务委派给 [Pi 编码 agent](https://github.com/earendil-works/pi) 的子代理提供方。 |
-| [`@deepseek-ai/dsh-llm-pi-ai`](packages/llm/llm-pi-ai/README.zh.md) | Pi 后端使用的提供方路由与模型目录解析。 |
 
 ### Web GUI、工作区与工具
 

@@ -2,13 +2,19 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
+本仓库是一个**论文工作台**：在同一会话里，把一篇论文从阅读、跑实验一直带到写作成稿。
 
-它构建于**一切皆插件**的架构之上，由 [Cordis](https://github.com/cordiverse/cordis) 驱动，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
+它构建于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）之上。DeepSeek Harness 是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架），提供**一切皆插件**的架构与 [Cordis](https://github.com/cordiverse/cordis)，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
 文档：[https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
-**本仓库是基于官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的自定义分支**：它以官方发布版为基础，并在其上叠加了下一节所述的星域多智能体路由、A2A 网关与本地联调栈、Web GUI 打磨、模型面向的白板工具与 Pi 后端。所有新增仍以 Cordis 插件形态交付，通过组合挂载，官方核心保持不变。
+## 论文工作台
+
+| 阶段 | 工作台提供的能力 | 状态 |
+|---|---|---|
+| 阅读 | 右侧栏论文阅读器按原始排版渲染上传的 PDF，保存文字高亮与笔记，把选中文字作为提问填入会话草稿，并可翻译选区或整篇论文。 | 已交付 |
+| 实验 | 运行面板把每次实验记为一个工作区目录，保存命令、参数、起止时间、退出状态、日志与产物；运行中实时看日志，图片产物就地预览。 | 已交付 |
+| 写作 | LaTeX 面板发现项目、就地编辑 `.tex`、在临时镜像里用 xelatex 与 bibtex 编译、预览 PDF，并带一个作用于文件或选区的 AI 写作助手；被 `\includegraphics` 引用的实验产物会补齐到编译镜像。 | 已交付 |
 
 ## 相对官方版本的定制
 

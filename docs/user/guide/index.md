@@ -4,6 +4,8 @@ English | [中文](index.zh.md)
 
 Start the Web UI through the [root README](../../../README.md#run); the command prints its URL. This guide begins after that server is running. The `dsh` process uses its invoking directory as the default filesystem location, but a fresh Web UI has no selected workspace until you add one.
 
+This deployment is a paper workbench. The same session carries a paper through three stages: read it in the right Sidebar's paper reader, run its experiments from the experiment panel, and write the manuscript in the LaTeX panel. The agent can move between the stages with you, and the workspace is the shared ground for all three.
+
 ## Configure a model
 
 Open **Settings → Models**, enter a [DeepSeek API key](https://platform.deepseek.com/), and save it. The model route becomes usable immediately without restarting the server.

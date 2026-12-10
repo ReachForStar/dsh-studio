@@ -2,13 +2,19 @@
 
 English | [中文](README.zh.md)
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+This repository is a **paper workbench**: one session carries a research paper from reading, through running experiments, to writing the manuscript.
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+It is built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`), an open-source agent harness developed by [DeepSeek AI](https://deepseek.com). The harness provides the **everything-is-a-plugin** architecture and [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
 Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
-**This repository is a customized fork** of the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): it tracks the official release as its base and layers the star-domain multi-agent routing, the A2A gateways and their local stack, the Web GUI polish, the model-facing whiteboard tools, and the Pi backends described in the next section on top. Everything stays a Cordis plugin, so the additions mount by composition and the official core remains intact.
+## Paper workbench
+
+| Stage | What the workbench does | Status |
+|---|---|---|
+| Read | The right Sidebar's paper reader renders an uploaded PDF in its original layout, keeps text highlights and notes, sends a selection into the composer draft as a question, and translates a selection or the whole paper. | Shipped |
+| Experiment | A run panel records each experiment as a workspace directory holding its command, arguments, timing, exit status, logs, and artifacts; logs stream while the run is in flight and image artifacts preview in place. | Shipped |
+| Write | The LaTeX panel discovers a project, edits `.tex` files in place, compiles with xelatex and bibtex in a temporary mirror, previews the PDF, and carries an AI writing assistant over the file or selection. Experiment artifacts referenced by `\includegraphics` are supplied to the compile mirror. | Shipped |
 
 ## Customizations over the official release
 

@@ -292,6 +292,7 @@ export const zh = {
   'paper.write': '写作',
   'paper.workbench': '论文工作台',
   'paper.version': '版本',
+  'paper.draw': '绘图',
 } satisfies Record<string, string>
 
 /** The ui-polish namespace key union. */
@@ -582,6 +583,7 @@ export const en = {
   'paper.write': 'Write',
   'paper.workbench': 'Paper workbench',
   'paper.version': 'Version',
+  'paper.draw': 'Draw',
 } satisfies Record<PolishKey, string>
 
 
@@ -866,6 +868,7 @@ export const ja: Record<PolishKey, string> = {
   'paper.write': '執筆',
   'paper.workbench': '論文ワークベンチ',
   'paper.version': 'バージョン',
+  'paper.draw': '描画',
 }
 
 /** Spanish mirror. */
@@ -1149,6 +1152,7 @@ export const es: Record<PolishKey, string> = {
   'paper.write': 'Escribir',
   'paper.workbench': 'Banco de trabajo de artículos',
   'paper.version': 'Versiones',
+  'paper.draw': 'Dibujo',
 }
 
 /** French mirror. */
@@ -1432,6 +1436,7 @@ export const fr: Record<PolishKey, string> = {
   'paper.write': 'Rédiger',
   'paper.workbench': 'Atelier d’articles',
   'paper.version': 'Versions',
+  'paper.draw': 'Dessin',
 }
 
 /** German mirror. */
@@ -1715,6 +1720,7 @@ export const de: Record<PolishKey, string> = {
   'paper.write': 'Schreiben',
   'paper.workbench': 'Paper-Werkbank',
   'paper.version': 'Versionen',
+  'paper.draw': 'Zeichnen',
 }
 
 /** Russian mirror. */
@@ -1998,6 +2004,7 @@ export const ru: Record<PolishKey, string> = {
   'paper.write': 'Писать',
   'paper.workbench': 'Мастерская статей',
   'paper.version': 'Версии',
+  'paper.draw': 'Рисование',
 }
 
 /** Portuguese mirror. */
@@ -2281,4 +2288,5 @@ export const pt: Record<PolishKey, string> = {
   'paper.write': 'Escrever',
   'paper.workbench': 'Bancada de artigos',
   'paper.version': 'Versões',
+  'paper.draw': 'Desenho',
 }

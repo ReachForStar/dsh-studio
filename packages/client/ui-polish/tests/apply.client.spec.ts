@@ -154,7 +154,7 @@ describe('ui-polish apply', () => {
     await fiber.await()
     expect(b.slots.entries(GENERAL).map(e => e.options.id)).toEqual(['polish-background', 'polish-compaction', 'polish-pricing', 'polish-budget'])
     expect(b.slots.entries(DOCK).map(e => e.options.id)).toEqual(['polish-stats'])
-    expect(b.slots.entries('conversation.view').map(e => e.options.id)).toEqual(['git', 'excalidraw', 'latex', 'ssh'])
+    expect(b.slots.entries('conversation.view').map(e => e.options.id)).toEqual(['git', 'latex', 'ssh'])
     expect(b.slots.entries('main').map(e => e.options.key)).toEqual(['paperWorkbench'])
     expect(b.slots.entries('sidebar.panellist').map(e => e.options.id)).toEqual(['paperWorkbench'])
     // The workbench's experiment stage fills its own session-maybe child seat.
@@ -259,8 +259,8 @@ describe('ui-polish apply', () => {
       const label = views[index]?.options.label
       return typeof label === 'function' ? label() : label
     }
-    expect([0, 1, 2, 3].map(labelOf)).toEqual([
-      t('git.tab'), t('excalidraw.title'), t('latex.tab'), t('ssh.title'),
+    expect([0, 1, 2].map(labelOf)).toEqual([
+      t('git.tab'), t('latex.tab'), t('ssh.title'),
     ])
     expect(b.slots.entries('tool.call.toolview').map(entry => entry.options.key)).toEqual([
       'excalidraw_draw', 'excalidraw_write', 'excalidraw_import', 'excalidraw_export',

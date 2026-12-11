@@ -1,12 +1,12 @@
 // Paper workbench global panel: the first-class entry that carries a paper
 // through reading, experimentation (the harness conversation itself), writing,
-// and version control. It occupies the root-scoped `main` slot beside the
-// Plugins page and declares the two session-maybe child seats the embedded
+// version control, and drawing. It occupies the root-scoped `main` slot beside
+// the Plugins page and declares the two session-maybe child seats the embedded
 // stages fill: the paper reader page (registered by ui-paper-reader) and the
-// shared Conversation body (registered by this package). Writing and version
-// reuse this package's LaTeX and Git panels.
+// shared Conversation body (registered by this package). Writing, version, and
+// drawing reuse this package's LaTeX, Git, and Excalidraw panels.
 //
-// The four stages are separate sub-interfaces over one content area: a stage
+// The five stages are separate sub-interfaces over one content area: a stage
 // tab shows its pane at full size and hides the others without unmounting
 // them, so returning to a stage never re-fetches or replays anything.
 
@@ -22,6 +22,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { PaperWorkbenchConversationInjected } from './PaperWorkbenchConversation.tsx'
+import { ExcalidrawPanel } from './ExcalidrawPanel.tsx'
 import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
 import css from './PaperWorkbenchPage.module.css'
@@ -40,7 +41,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 /** One stage of the workbench, with the copy key naming it. */
-type Stage = 'read' | 'experiment' | 'write' | 'version'
+type Stage = 'read' | 'experiment' | 'write' | 'version' | 'draw'
 
 /** Stage tabs in workbench order. */
 const STAGES: readonly { readonly id: Stage; readonly label: `paper.${Stage}` }[] = [
@@ -48,6 +49,7 @@ const STAGES: readonly { readonly id: Stage; readonly label: `paper.${Stage}` }[
   { id: 'experiment', label: 'paper.experiment' },
   { id: 'write', label: 'paper.write' },
   { id: 'version', label: 'paper.version' },
+  { id: 'draw', label: 'paper.draw' },
 ]
 
 /** Callbacks the page uses to reach the session-only reader when it is not embedded. */
@@ -110,6 +112,7 @@ export function PaperWorkbenchPage(props: PaperWorkbenchPageProps) {
     },
     { id: 'write', content: <LatexPanel {...props} /> },
     { id: 'version', content: <GitPanel {...props} /> },
+    { id: 'draw', content: <ExcalidrawPanel {...props} /> },
   ]
 
   return (

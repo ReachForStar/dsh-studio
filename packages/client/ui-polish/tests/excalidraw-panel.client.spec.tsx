@@ -113,6 +113,8 @@ function panel(options: { items?: Array<Record<string, unknown>> } = {}) {
   let scheme: 'light' | 'dark' = 'light'
   const props = {
     useSession: (selector: (snapshot: { sessionId: string }) => unknown): unknown => selector({ sessionId: SESSION_ID }),
+    useSessions: (selector: (snapshot: { byId: Record<string, unknown> }) => unknown): unknown =>
+      selector({ byId: { [SESSION_ID]: { retainedBy: { mainView: 1 } } } }),
     useWorkspaces: (selector: (snapshot: { items: unknown }) => unknown): unknown => selector({ items }),
     useTheme: (selector: (snapshot: { active: { colorScheme: string } }) => unknown): unknown =>
       selector({ active: { colorScheme: scheme } }),

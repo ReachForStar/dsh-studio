@@ -50,7 +50,6 @@ import { SEED_RATE_CARD } from './cost.ts'
 import { StatsFloat } from './StatsFloat.tsx'
 import { GitPanel } from './GitPanel.tsx'
 import { LatexPanel } from './LatexPanel.tsx'
-import { ExcalidrawPanel } from './ExcalidrawPanel.tsx'
 import { PaperWorkbenchIcon } from './PaperWorkbenchIcon.tsx'
 import {
   PaperWorkbenchConversation, type PaperWorkbenchConversationInjected,
@@ -433,15 +432,6 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
       label: () => t('git.tab'),
     }, GitPanel)
-    // Excalidraw canvas: a full whiteboard editor tab after Git, persisting
-    // scene files into the workspace directory.
-    yield ctx.slots.register({
-      name: 'conversation.view',
-      id: 'excalidraw',
-      order: 25,
-      locale: NS,
-      label: () => t('excalidraw.title'),
-    }, ExcalidrawPanel)
     // LaTeX editor: Overleaf-style project/edit/compile/PDF-preview over the
     // local TeX distribution (xelatex, bibtex, fonts, AI writing).
     yield ctx.slots.register({

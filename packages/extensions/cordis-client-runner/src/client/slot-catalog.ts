@@ -3288,7 +3288,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [
       'client-ui-chat ChatView id \'chat\'',
       '@reachforstar/dsh-client-ui-polish GitPanel id \'git\'',
-      '@reachforstar/dsh-client-ui-polish ExcalidrawPanel id \'excalidraw\'',
       '@reachforstar/dsh-client-ui-polish LatexPanel id \'latex\'',
       '@reachforstar/dsh-client-ui-polish SshPanel id \'ssh\'',
       'client-ui-trajectory TrajectoryView id \'trajectory\'',
@@ -3946,7 +3945,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'paper.workbench.conversation\', () => ctx.slots.register(\n      { name: \'paper.workbench.conversation\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-polish/src/client/PaperWorkbenchPage.tsx:30',
+    source: 'packages/client/ui-polish/src/client/PaperWorkbenchPage.tsx:35',
   },
   {
     key: 'paper.workbench.read',
@@ -3990,7 +3989,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'paper.workbench.read\', () => ctx.slots.register(\n      { name: \'paper.workbench.read\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-polish/src/client/PaperWorkbenchPage.tsx:28',
+    source: 'packages/client/ui-polish/src/client/PaperWorkbenchPage.tsx:33',
   },
   {
     key: 'plugins.add.actions',

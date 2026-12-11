@@ -22,13 +22,20 @@ import type { BinaryFileData, ExcalidrawImperativeAPI } from '@excalidraw/excali
 import '@excalidraw/excalidraw/dist/prod/index.css'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 // Type-only: pulls the session/workspace slot hooks (useSession/useWorkspaces).
+import type { SessionSnapshotSelector } from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { workspacePathOf } from './panel-workspace.ts'
+import { viewedWorkspacePathOf, workspacePathOf } from './panel-workspace.ts'
 import css from './ExcalidrawPanel.module.css'
 
-/** Full component props: conversation view share + the ui-polish locale seat. */
-export type ExcalidrawPanelProps = PropsRuntime<'conversation.view'> & PropsLocale<'ui-polish'>
+/**
+ * Hosting surfaces share the panel: the session-scoped host (if any) supplies
+ * `useSession`; the root-scoped paper workbench page has only the global
+ * `useSessions` list.
+ */
+export type ExcalidrawPanelProps = PropsRuntime<'main'>
+  & PropsLocale<'ui-polish'>
+  & { readonly useSession?: SessionSnapshotSelector }
 
 /**
  * A scene payload: the serializable Excalidraw scene. `files` carries embedded
@@ -154,14 +161,19 @@ export function binaryFilesOf(files: unknown): BinaryFileData[] {
 }
 
 /**
- * Render the Excalidraw canvas as a conversation view tab, embedded directly.
+ * Render the Excalidraw canvas, embedded directly.
  * @param props - composed slot props.
  * @returns the panel element tree.
  */
-export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: ExcalidrawPanelProps) {
-  const sessionId = useSession(s => s.sessionId)
+export function ExcalidrawPanel({ useSession, useSessions, useWorkspaces, useTheme, t }: ExcalidrawPanelProps) {
+  const sessionId = useSession?.(s => s.sessionId)
+  // Hook calls stay unconditional: `useSessions` runs on every render so the
+  // hook positions after it do not depend on which seat mounted the panel.
+  const sessions = useSessions(s => s)
   const workspaceItems = useWorkspaces(s => s.items)
-  const cwd = workspacePathOf(sessionId, workspaceItems)
+  const cwd = useSession === undefined
+    ? viewedWorkspacePathOf(sessions, workspaceItems)
+    : workspacePathOf(sessionId, workspaceItems)
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
   const [apiReady, setApiReady] = useState(false)
   const [saving, setSaving] = useState(false)

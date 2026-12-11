@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
-/** PaperWorkbenchPage: the four stages mounted together, the child seats the
+/** PaperWorkbenchPage: the five stages mounted together, the child seats the
  * reader page and the Conversation body fill, their fallbacks, and the embedded
- * writing and version panels reading the mainView-retained session. */
+ * writing, version, and drawing panels reading the mainView-retained session. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+// The drawing pane mounts the whiteboard lazily; stub the heavyweight library
+// and its unexported stylesheet, as the panel's own suite does.
+vi.mock('@excalidraw/excalidraw', () => ({
+  Excalidraw: () => null,
+  exportToBlob: () => Promise.resolve(new Blob()),
+}))
+vi.mock('@excalidraw/excalidraw/dist/prod/index.css', () => ({}))
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -59,6 +66,8 @@ function page(options: {
   const props = {
     useSessions: (selector: (state: unknown) => unknown) => selector(sessions),
     useWorkspaces: (selector: (state: { items: unknown[] }) => unknown) => selector({ items }),
+    useTheme: (selector: (state: { active: { colorScheme: string } }) => unknown) =>
+      selector({ active: { colorScheme: 'light' } }),
     t,
     showConversation,
     openPaperReader,
@@ -104,6 +113,7 @@ describe('PaperWorkbenchPage', () => {
     render(<PaperWorkbenchPage {...props} />)
     expect(screen.getByRole('tab', { name: zh['paper.read'] }).getAttribute('aria-selected')).toBe('true')
     expect(screen.getByRole('tab', { name: zh['paper.experiment'] }).getAttribute('aria-selected')).toBe('false')
+    expect(screen.getByRole('tab', { name: zh['paper.draw'] })).toBeDefined()
     // Hidden panes stay mounted, so switching tabs never reloads them.
     expect(screen.getByTestId('reader-page')).toBeDefined()
     expect(screen.getByTestId('conversation-body')).toBeDefined()
@@ -126,6 +136,12 @@ describe('PaperWorkbenchPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: zh['paper.version'] }))
     expect(await screen.findByText(zh['git.noRepo'])).toBeDefined()
     expect(screen.queryByText(zh['git.noWorkspace'])).toBeNull()
+
+    const versionPane = document.getElementById('paper-workbench-version')
+    const drawPane = document.getElementById('paper-workbench-draw')
+    fireEvent.click(screen.getByRole('tab', { name: zh['paper.draw'] }))
+    expect(versionPane?.hasAttribute('hidden')).toBe(true)
+    expect(drawPane?.hasAttribute('hidden')).toBe(false)
   })
 
   it('shows the reader door when no reader page is registered', () => {

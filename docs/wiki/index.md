@@ -12,14 +12,12 @@ updated: 2026-12-10
 - [pi 后端（pi-agent-loop，已下线）](entities/pi-backend.md) — Pi 运行时作为 dsh 第二后端：职责、关键文件、上下游依赖与合并上游后的 API 适配；2026-12-10 随包删除，仅存设计历史。
 - [llm-pi-ai（pi-ai 适配器与提供方路由）](entities/llm-pi-ai.md) — 提供方路由、模型目录解析链，以及无内置目录网关的运行期端点目录读取。
 - [统计浮层（StatsFloat）](entities/stats-float.md) — 费用卡片的口径（当前工作区全部会话及其子会话）、数据源与两条计价路径；总 token、会话数、月度预算对比、当前会话 token 时间线、各会话成本行与宿主进程/系统读数（2 秒轮询），以及预算双 store 同步的原因。
-- [A2A 栈（dsh-a2a / dsh-a2a-host / dsh-tool-a2a）](entities/a2a-stack.md) — 自研 A2A：协议层、宿主端点、对等端工具、状态网关与 Kafka 总线；零依赖、`contextId` 即会话 id、Loader default 导出踩坑、按 a2a-bridge 方案对接的两通道与 skill 契约，以及 `kafka-detect` 的启动与失败留证。
 - [文档面板的编辑与保存（workspaceFiles.write）](entities/document-panel-editing.md) — 写接口的守卫与包含性、pane 级编辑器、Typert 产物需根构建重生成，以及 office 预览的 fflate 浏览器入口踩坑与构建期 builtin 守卫。
 - [远端工作区 provider（fs-sftp / subprocess-sftp）](entities/remote-workspace-providers.md) — 基于 `ctx.sshSftp` 的远端 fs/subprocess：路径标识、版本与原子发布、终端 pid 发现，以及 Web 工作区不可用的踩坑。
 - [fork Web 面板（ui-polish 的 Git/LaTeX/SSH/画布标签页）](entities/fork-web-panels.md) — 面板职责、`/git/*` 路由表（多仓库卡片、规则与生成模型、合并状态）、`ctx.fs` 接缝之外的守卫与编辑边界，以及文件面板去重。
 - [LaTeX 面板（/latex 路由与 Overleaf 式编辑流程）](entities/latex-panel.md) — 项目发现/文件树/路径基准、xelatex+bibtex 临时镜像编译链路（含文件数/字节/单文件边界与缺失引用诊断）、字体与 tlmgr 安装、AI 写作的模型路由与安全边界。
 - [工作区文件删除（ctx.fs.remove → workspaceFiles.delete → 右侧栏文件树）](entities/workspace-file-deletion.md) — 四层删除链的各层要点、父目录围栏与 `FS_NOT_EMPTY`，以及 `workspaceFiles/remove` 与客户端命名空间服务撞名导致整包启动失败、改方法名后必须重建两侧产物的踩坑。
 - [星域多智能体协作（dsh-xingchen，已下线）](entities/xingchen-multi-agent.md) — 四角色划分、本地与 A2A 席位的配置判断、派发入口、会话投影与现有预设接线；2026-10-27 新增 `autoRoute` 自动路由（`enabled` + `holdRole`）接入 `agent/pre-step`；2026-12-10 随包删除，页面标记 `superseded`。
-- [本地 A2A 联调栈（deploy/a2a）](entities/local-a2a-stack.md) — 一条命令拉起 Kafka + 三网关 + Web；已运行则跳过、Kafka 停了自动重启、配置单一来源（`A2A_CONFIG`）与运行期日志位置；Linux 上 `sg docker` 提权、网关 `npm ci` 前置、9310 双占用让位规则。
 - [论文阅读器（ui-paper-reader）](entities/ui-paper-reader.md) — 右侧栏 PDF 阅读页：宿主 `/paper-reader` 与 `/paper-reader/translate` 路由、PDF.js Worker 与内联资源、归一化高亮几何、选中菜单四项动作（提问填草稿不发送、翻译跟随会话模型路由流式译文）与 8 语言文案。
 - [论文工作台（ui-polish 的全局面板）](entities/paper-workbench.md) — 左侧一级入口的 `main` 全局面板，五个标签切换五个整屏子界面：阅读内嵌阅读器页面、实验就地渲染 `conversation.content` Factory、写作内嵌 LaTeX、版本内嵌 Git、绘图内嵌 Excalidraw；非活动子界面保持挂载；根作用域经 `useSessions` 的 `mainView` 保留取工作区。
 - [会话永久删除（SessionPersistence.delete → workspace/deleteSession）](entities/session-permanent-deletion.md) — 持久化接缝删除会话产物、注册表清理记账与归档/置顶引用、宿主命令与两次点击确认对话框；只删日志，不碰工作区文件。
@@ -43,7 +41,8 @@ updated: 2026-12-10
 - [跨包运行时导出的重复安装分类（2026-09-19）](decisions/2026-09-19-runtime-export-classification.md) — 六条导出登记 safe 的逐条依据、分类与依赖分区的连带关系，以及四个客户端包 peerDependencies 收敛到 cordis 后的发布布局变化。
 - [星域专家席经 A2A 抵达（2026-09-19）](decisions/2026-09-19-xingchen-external-specialist-seats.md) — 已被当前本地/A2A 可选席位模式取代；保留早期三个方案的取舍与后果。
 - [客户端域分层与包元数据门禁（2026-11-13）](decisions/2026-11-13-client-domain-layering-and-package-metadata.md) — 资源导入不计入分层、按包 `layers.json` 声明共享层与无环 DAG、可选 bundle 与 Web 产品包的实验依赖例外、8 语言元数据与 `ConfigInput` 约定。
-- [A2A 对接改用 a2a-bridge 方案（2026-09-20）](decisions/2026-09-20-a2a-bridge-scheme.md) — 双通道（直连 + Kafka 总线）、skill 契约、配置单一来源，以及不依赖跨仓本地包的理由。
+- [删除 A2A 全栈（2026-12-11）](decisions/2026-12-11-remove-a2a.md) — 删除五个包、`deploy/a2a`、组合挂载、`stack:*` 与 `dev:all`；保留会话格式的 `a2a-seat` 读取兼容；附升级指南。
+- [A2A 对接改用 a2a-bridge 方案（2026-09-20，已取代）](decisions/2026-09-20-a2a-bridge-scheme.md) — 双通道（直连 + Kafka 总线）、skill 契约、配置单一来源；能力已整体删除。
 - [启动器改用构建产物面（2026-09-24）](decisions/2026-09-24-launcher-artifact-plane.md) — 三个方案取舍；插件行永远由加载器解析到 `lib/`，故默认 `dsh` 改走产物面（新增 `dsh:source` 保留 tsx 向量），以及门禁与文档的连带更新。
 - [论文工作台子界面：槽座位与 Factory 复用（2026-12-10）](decisions/2026-12-10-paper-workbench-sub-interfaces.md) — 五个标签对应五个整屏子界面；实验子界面声明 session-maybe 子座并就地渲染公开的 `conversation.content` Factory；阅读子界面由 `ui-paper-reader` 注册到 `paper.workbench.read`；绘图子界面直接渲染 `ExcalidrawPanel`；零 `ui-conversation` 改动。
 - [产品命名：文枢（Wenshu）（2026-12-11）](decisions/2026-12-11-product-name-wenshu.md) — 产品名「文枢」，副标题「论文工作台」，品牌句「构建于 DSH 之上的论文工作台」；包名、CLI、槽键与协议不变；商标与域名占用待核验。
@@ -54,6 +53,7 @@ updated: 2026-12-10
 
 - [会话快照基线债务清偿（test:snapshot 18 红 → 0 红）](specs/snapshot-baseline-debt-repair.md) — 问题陈述、验收边界、设计决策与验证方式；覆盖出厂禁用 apply_patch、Office 改名、连接器可执行位、侧车共享失效与压缩阈值漂移。
 - [论文工作台定位：阅读 → 实验 → 写作全流程](specs/paper-workbench-positioning.md) — 五段盘点与验收标准：左侧一级入口的五段子界面、实验即就地渲染的 harness 会话、写作/版本/绘图跟随当前工作区，含成功与失败边界。
+- [新会话默认打开论文工作台](specs/new-session-opens-workbench.md) — 一个工作区代表一篇论文；新会话进入工作台，启动恢复与历史切换不触发，含降级边界与验证方式。
 - [删除星辰路由与自研 Pi 后端](specs/remove-xingchen-pi.md) — 保留判据（上游实现 vs 自研）、`xingchen/dispatch-progress` 与 `a2a-seat` 的保留声明方案、验收边界与验证方式。
 
 ## 查询沉淀 queries

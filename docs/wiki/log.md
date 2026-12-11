@@ -1648,3 +1648,18 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 文案：8 语言字典新增 `paper.draw`。
 - 验证：`ui-polish` 812 项通过；`typecheck` 5 门、`lint`、`build:artifacts` 8 门、`test:docs` 21/21；真实 Web 服务五标签逐一切换，绘图子界面加载工作区白板场景。
 - 既有缺口：`ExcalidrawPanel` 的 `scene === null` 抛错分支未覆盖（改动前即存在）。
+
+## [2026-12-11] refactor | 删除 A2A 全栈
+
+- 删除 `packages/a2a/*`（a2a、a2a-host、a2a-status、tool-a2a）、`packages/client/ui-a2a-status`、`deploy/a2a` 与 `scripts/dev-all.ts`。
+- 清理 `bundle/base`/`bundle/web-app` 的挂载与依赖、根 `stack:*`/`dev:all` 脚本、tsconfig 路径与工程引用、`pnpm-workspace.yaml`、`api/remotes` 的 A2A Remote、Python SDK 运行时依赖、第三方声明、工具目录与能力接缝生成物。
+- 会话格式兼容：`a2a-seat` 的历史声明与冻结格式记录不动，读取端继续按未知来源保留。
+- 文档：根 README 撤下 A2A 章节与联调栈说明；删除 `docs/subsystems/a2a.*`；A2A 实体页与 bridge 决策标 `superseded`；新增删除决策页与 `docs/upgrade-guide/v0.2.3-alpha.4/a2a-stack-removed/`。
+- 验证：`typecheck` 5 门通过；`verify-md-links`、`test:docs`、`build:artifacts`、`build:check`；受影响测试与 `ui-polish` 全量。
+
+## [2026-12-11] feat | 新会话默认打开论文工作台
+
+- `ui-polish` 观察 `ctx.sessions.list`：首个 ready 快照播种已知会话；此后新增的 blank 会话在微任务里选择 `paperWorkbench` 面板。
+- 微任务延后用于避开 `startSession` → `replaceMain(..., 'reveal')` 同步执行的 `selectPanel(null)`；启动恢复与历史切换不触发；面板缺失时保持 Conversation。
+- 规格：`docs/wiki/specs/new-session-opens-workbench.md`；用户指南补充「一个工作区代表一篇论文，新会话进入工作台」。
+- 验证：新增 `new-session-panel` 6 项测试与 apply 2 项接线测试；`ui-polish` 820 项通过；`typecheck`。

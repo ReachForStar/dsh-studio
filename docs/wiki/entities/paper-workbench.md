@@ -48,6 +48,7 @@ status: active
 - **阅读子界面**：`renderSlot('paper.workbench.read', …)`；阅读器已挂载时显示完整页面，未挂载时回退为「打开论文阅读器」（先 `selectPanel(null)` 回会话，再经 `ctx.sidebarRight.openTab` 打开右侧栏 tab）。
 - **实验子界面**：`renderSlot('paper.workbench.conversation', …)`，注册组件计算 `settling` / `hero` / `active` 后调用 `renderFactorySlot('conversation.content', { variant: 'embedded', phase, hero, onWorkspaceSelected })`。无会话时显示 hero；hero 中选工作区走 `ctx.get('uiWorkspace').openWorkspace`，服务缺失时明确报错。
 - **写作 / 版本 / 绘图子界面**：`LatexPanel` / `GitPanel` / `ExcalidrawPanel` 在根作用域下经 `viewedWorkspacePathOf` 取会话所展示的工作区；项目发现、编辑、编译、PDF 预览、Git 多仓库操作与白板场景读写保持不变。
+- **新会话入口**：`ui-polish` 观察 `ctx.sessions.list`；首个 ready 快照播种已知会话，之后新出现的 blank 会话在微任务里选择 `paperWorkbench`。启动恢复、切换历史会话与取消归档不触发。面板未注册或布局拒绝时保持 Conversation。
 - **标签切换**：同一时刻只有一个子界面占满内容区；其余子界面保持挂载、用 `hidden` 隐藏，切换不会重新拉取书库或重放会话。
 - **文案**：`paper.*` 键在 8 语言字典中维护；五个标签由页面统一渲染。
 

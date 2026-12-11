@@ -82,86 +82,6 @@ export interface TypeApiEntry {
 /** Every harness `ctx.<key>` service, sorted by key. */
 export const SERVICE_API: readonly ServiceApiEntry[] = [
   {
-    key: 'a2a',
-    summary: 'Peer registry and one-call vocabulary over the A2A client.',
-    description: 'Peer registry and one-call vocabulary over the A2A client.\n\nA reference is resolved against the configured peers first and treated as an endpoint URL otherwise, so a model or operator can address an agent this deployment never configured. Names are resolved per call rather than cached: a peer\'s endpoint and credentials are configuration, and a stale client would keep calling an endpoint the deployment has since changed.',
-    methods: [
-      {
-        signature: 'skills(agent: string): string[]',
-        description: 'Skills one agent accepts, as the deployment\'s skill maps declare them.',
-        parameters: [{ name: 'agent', description: 'bridge agent name.' }],
-        returns: 'the agent\'s skill ids, empty for a name the deployment does not run.',
-      },
-      {
-        signature: 'list(): string[]',
-        description: 'Every configured peer name, in configuration order.',
-        parameters: [],
-        returns: 'the configured peer names.',
-      },
-      {
-        signature: 'resolve(ref: A2APeerRef): A2APeerConfig',
-        description: 'Resolve one peer reference to its configuration.',
-        parameters: [{ name: 'ref', description: 'a configured peer name, or an endpoint URL.' }],
-        returns: 'the peer configuration to call.',
-        throws: ['Error when the reference names no configured peer and is not a URL.'],
-      },
-      {
-        signature: 'async send(request: A2ASendRequest): Promise<A2APeerReply>',
-        description: 'Send one text message to a peer and read its answer.',
-        parameters: [{ name: 'request', description: 'the peer, the message text, and any continuation.' }],
-        returns: 'the peer\'s answer and the addressing that continues it.',
-        throws: ['Error when the peer is unknown or the call fails.'],
-      },
-      {
-        signature: 'async dispatch(request: A2ADispatchRequest): Promise<A2ADispatchReply>',
-        description: 'Dispatch one task into the bridge deployment.\n\n`direct` streams the answer back over JSON-RPC and returns when the task reaches a terminal state; `bus` publishes the task to the deployment\'s topic and returns as soon as it is claimed, or at the terminal event when the caller asks to wait. A bus task outlives this process, so its text is whatever the event stream delivered before the call returned.',
-        parameters: [{ name: 'request', description: 'the agent, skill, task text, and channel to use.' }],
-        returns: 'the answer text and the addressing that continues the conversation.',
-        throws: ['Error when no bridge is configured, the agent is unknown, or the call fails.'],
-      },
-      {
-        signature: 'async card(ref: A2APeerRef, signal?: AbortSignal): Promise<AgentCard>',
-        description: 'Read one peer\'s card.',
-        parameters: [{ name: 'ref', description: 'a configured peer name, or an endpoint URL.' }, { name: 'signal', description: 'cancellation owned by the caller.' }],
-        returns: 'the peer\'s card.',
-      },
-      {
-        signature: 'async inspect(signal?: AbortSignal): Promise<A2APeerInfo[]>',
-        description: 'Read every peer\'s card, reporting each failure beside its peer.',
-        parameters: [{ name: 'signal', description: 'cancellation owned by the caller.' }],
-        returns: 'one row per configured peer, in configuration order.',
-      },
-    ],
-  },
-  {
-    key: 'a2aHost',
-    summary: 'The A2A endpoint this deployment serves.',
-    description: 'The A2A endpoint this deployment serves.\n\nBinding happens in A2AHostService.init: a port that cannot be taken fails the plugin\'s fiber at load, which is where a deployment learns that its advertised endpoint is not the one it is serving.',
-    methods: [
-      {
-        signature: 'readonly card: AgentCard',
-        description: 'The card peers read, rewritten once the bound port is known.',
-        parameters: [],
-      },
-      {
-        signature: 'readonly store: TaskStore = new TaskStore()',
-        description: 'The task table this endpoint serves.',
-        parameters: [],
-      },
-      {
-        signature: 'readonly ready: Promise<void>',
-        description: 'Resolves once the listener is bound, and rejects when it cannot bind.\n\nCordis runs a nested plugin\'s `init` outside the outer fiber\'s readiness, so a deployment that must know its endpoint before serving waits here.',
-        parameters: [],
-      },
-      {
-        signature: 'async start(): Promise<void>',
-        description: 'Create the executor and bind the listener.\n\nCalled by Service.init when this class is mounted as a plugin and by apply when the module is mounted; both paths must bind before they resolve, so a deployment learns at boot that its advertised endpoint is the one it serves.',
-        parameters: [],
-        returns: 'a promise resolved once the listener is bound.',
-      },
-    ],
-  },
-  {
     key: 'actionCards',
     summary: 'Kind registry, skill switch, Session projection, user actions and status notices.',
     description: 'Kind registry, skill switch, Session projection, user actions and status notices.',
@@ -7442,66 +7362,6 @@ export const EVENT_API: readonly EventApiEntry[] = [
 /** Shapes of every exported type the Service and Event signatures reference (transitively), sorted by name. */
 export const TYPE_API: readonly TypeApiEntry[] = [
   {
-    name: 'A2AArtifact',
-    declaration: 'export interface A2AArtifact {\n    artifactId: string;\n    name?: string;\n    description?: string;\n    parts: A2APart[];\n    metadata?: Record<string, unknown>;\n}',
-  },
-  {
-    name: 'A2ADispatchProgress',
-    declaration: 'export interface A2ADispatchProgress {\n    readonly state?: string;\n    readonly text: string;\n}',
-  },
-  {
-    name: 'A2ADispatchReply',
-    declaration: 'export interface A2ADispatchReply extends A2APeerReply {\n    readonly agent: string;\n    readonly skill: string;\n    readonly mode: \'direct\' | \'bus\';\n}',
-  },
-  {
-    name: 'A2ADispatchRequest',
-    declaration: 'export interface A2ADispatchRequest {\n    readonly agent: string;\n    readonly skill: string;\n    readonly text: string;\n    readonly workspace?: string;\n    readonly contextId?: string;\n    readonly mode?: \'direct\' | \'bus\';\n    readonly wait?: boolean;\n    readonly timeoutMs?: number;\n    readonly signal?: AbortSignal;\n    readonly onProgress?: (progress: A2ADispatchProgress) => void;\n}',
-  },
-  {
-    name: 'A2AMessage',
-    declaration: 'export interface A2AMessage {\n    messageId: string;\n    contextId?: string;\n    taskId?: string;\n    role: Role;\n    parts: A2APart[];\n    metadata?: Record<string, unknown>;\n    extensions?: string[];\n    referenceTaskIds?: string[];\n}',
-  },
-  {
-    name: 'A2APart',
-    declaration: 'export interface A2APart {\n    text?: string;\n    raw?: string;\n    url?: string;\n    data?: unknown;\n    filename?: string;\n    mediaType?: string;\n    metadata?: Record<string, unknown>;\n}',
-  },
-  {
-    name: 'A2APeerCall',
-    declaration: 'export interface A2APeerCall {\n    contextId?: string;\n    taskId?: string;\n    signal?: AbortSignal;\n}',
-  },
-  {
-    name: 'A2APeerConfig',
-    declaration: 'export interface A2APeerConfig {\n    url: string;\n    apiKey?: string;\n    cardPath?: string;\n    timeoutMs?: number;\n}',
-  },
-  {
-    name: 'A2APeerInfo',
-    declaration: 'export interface A2APeerInfo {\n    name: string;\n    url: string;\n    title?: string;\n    error?: string;\n}',
-  },
-  {
-    name: 'A2APeerRef',
-    declaration: 'export type A2APeerRef = string;',
-  },
-  {
-    name: 'A2APeerReply',
-    declaration: 'export interface A2APeerReply {\n    text: string;\n    taskId?: string;\n    contextId?: string;\n    state?: string;\n}',
-  },
-  {
-    name: 'A2ASendRequest',
-    declaration: 'export interface A2ASendRequest extends A2APeerCall {\n    readonly peer: A2APeerRef;\n    readonly text: string;\n    readonly metadata?: Record<string, unknown>;\n}',
-  },
-  {
-    name: 'A2ATask',
-    declaration: 'export interface A2ATask {\n    id: string;\n    contextId: string;\n    status: A2ATaskStatus;\n    artifacts: A2AArtifact[];\n    history: A2AMessage[];\n    metadata?: Record<string, unknown>;\n}',
-  },
-  {
-    name: 'A2ATaskRow',
-    declaration: 'export type A2ATaskRow = Omit<A2ATask, \'artifacts\'> & {\n    artifacts?: A2AArtifact[];\n};',
-  },
-  {
-    name: 'A2ATaskStatus',
-    declaration: 'export interface A2ATaskStatus {\n    state: TaskState;\n    message?: A2AMessage;\n    timestamp: string;\n}',
-  },
-  {
     name: 'AccountClientMetadata',
     declaration: 'export interface AccountClientMetadata {\n    readonly version: string;\n    readonly locale: string;\n    readonly timezoneOffsetSeconds: number;\n}',
   },
@@ -7622,20 +7482,12 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type AgentCancelCause = {\n    readonly kind: \'user\';\n} | {\n    readonly kind: \'parent\';\n} | {\n    readonly kind: \'hook\';\n    readonly reason: string;\n} | {\n    readonly kind: \'disposed\';\n};',
   },
   {
-    name: 'AgentCard',
-    declaration: 'export interface AgentCard {\n    name: string;\n    description: string;\n    supportedInterfaces: AgentInterface[];\n    provider?: {\n        url: string;\n        organization: string;\n    };\n    version: string;\n    documentationUrl?: string;\n    capabilities: {\n        streaming?: boolean;\n        pushNotifications?: boolean;\n        extendedAgentCard?: boolean;\n    };\n    securitySchemes?: Record<string, SecurityScheme>;\n    securityRequirements?: Array<{\n        schemes: Record<string, {\n            list: string[];\n        }>;\n    }>;\n    defaultInputModes: string[];\n    defaultOutputModes: string[];\n    skills: AgentSkill[];\n    iconUrl?: string;\n}',
-  },
-  {
     name: 'AgentFactory',
     declaration: 'export interface AgentFactory {\n    createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle>;\n    resume(ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle>;\n    createFromData(ownerCtx: Context, data: SessionData, options: CreateAgentFromDataOptions): Promise<AgentHandle>;\n}',
   },
   {
     name: 'AgentHandle',
     declaration: 'export interface AgentHandle {\n    agent: Agent;\n    dispose(): Promise<void>;\n}',
-  },
-  {
-    name: 'AgentInterface',
-    declaration: 'export interface AgentInterface {\n    url: string;\n    protocolBinding: string;\n    tenant?: string;\n    protocolVersion: string;\n}',
   },
   {
     name: 'AgentOptions',
@@ -7682,10 +7534,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface AgentSetupCommit {\n    commit(): void;\n}',
   },
   {
-    name: 'AgentSkill',
-    declaration: 'export interface AgentSkill {\n    id: string;\n    name: string;\n    description: string;\n    tags: string[];\n    examples?: string[];\n    inputModes?: string[];\n    outputModes?: string[];\n}',
-  },
-  {
     name: 'AgentStatus',
     declaration: 'export type AgentStatus = \'idle\' | \'running\';',
   },
@@ -7728,10 +7576,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ApiKeyRecord',
     declaration: 'export interface ApiKeyRecord {\n    readonly kind: \'api-key\';\n    readonly key?: string;\n    readonly env?: Readonly<Record<string, string>>;\n}',
-  },
-  {
-    name: 'APIKeySecurityScheme',
-    declaration: 'export interface APIKeySecurityScheme {\n    description?: string;\n    location: \'header\' | \'query\' | \'cookie\';\n    name: string;\n}',
   },
   {
     name: 'ApiSessionAgentError',
@@ -11486,10 +11330,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type ReviewVerdict = \'approved\' | \'changes-requested\' | \'commented\' | \'dismissed\';',
   },
   {
-    name: 'Role',
-    declaration: 'export type Role = \'ROLE_USER\' | \'ROLE_AGENT\';',
-  },
-  {
     name: 'RpcId',
     declaration: 'export type RpcId = Branded<\'rpc-id\'>;',
   },
@@ -11680,10 +11520,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SearchResultView',
     declaration: 'export type SearchResultView = SearchMatchesResultView | SearchPathsResultView;',
-  },
-  {
-    name: 'SecurityScheme',
-    declaration: 'export interface SecurityScheme {\n    apiKeySecurityScheme?: APIKeySecurityScheme;\n    [key: string]: unknown;\n}',
   },
   {
     name: 'SegmentRequest',
@@ -13168,22 +13004,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TableValueOf',
     declaration: 'export type TableValueOf<S extends DomainSpec, N extends keyof S[\'tables\']> = S[\'tables\'][N] extends DomainTableSpec<string, infer V> ? V : never;',
-  },
-  {
-    name: 'TaskCursor',
-    declaration: 'export interface TaskCursor {\n    timestamp: string;\n    id: string;\n}',
-  },
-  {
-    name: 'TaskState',
-    declaration: 'export type TaskState = \'TASK_STATE_UNSPECIFIED\' | \'TASK_STATE_SUBMITTED\' | \'TASK_STATE_WORKING\' | \'TASK_STATE_COMPLETED\' | \'TASK_STATE_FAILED\' | \'TASK_STATE_CANCELED\' | \'TASK_STATE_INPUT_REQUIRED\' | \'TASK_STATE_REJECTED\' | \'TASK_STATE_AUTH_REQUIRED\';',
-  },
-  {
-    name: 'TaskStore',
-    declaration: 'export class TaskStore {\n    onEvict?: (taskId: string) => void;\n    constructor(options: TaskStoreOptions = {});\n    get(id: string): A2ATask | undefined;\n    create(contextId?: string, metadata?: Record<string, unknown>): A2ATask;\n    ensureTask(id: string, contextId?: string, metadata?: Record<string, unknown>): A2ATask;\n    list(filter: {\n        contextId?: string;\n        status?: TaskState;\n    } = {}, pageSize: number = 50, includeArtifacts: boolean = false, after?: TaskCursor): A2ATaskRow[];\n    count(filter: {\n        contextId?: string;\n        status?: TaskState;\n    } = {}): number;\n    all(): A2ATask[];\n    pushHistory(task: A2ATask, message: A2AMessage): void;\n    setStatus(task: A2ATask, state: TaskState, text?: string): void;\n    appendArtifact(task: A2ATask, artifactId: string, name: string, text: string): void;\n}',
-  },
-  {
-    name: 'TaskStoreOptions',
-    declaration: 'export interface TaskStoreOptions {\n    maxTasks?: number;\n    maxHistory?: number;\n}',
   },
   {
     name: 'TeamTaskAction',

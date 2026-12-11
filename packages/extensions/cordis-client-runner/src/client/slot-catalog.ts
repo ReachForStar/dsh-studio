@@ -5651,7 +5651,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     declaredBy: 'factory \'settings.section.view\' (client-ui-settings-general), so it exists while that definition is registered',
     occupants: [
       'client-remote-connection RemoteConnectionSettings id \'remote-connection\'',
-      '@reachforstar/dsh-client-ui-a2a-status A2aStatusSection id \'a2a-status\'',
       'client-ui-agent-preset AgentPresetSection id \'agent-presets\'',
       'client-ui-plugin-manager PluginsSettingsLink',
       'client-ui-settings-account AccountSection id \'account\'',

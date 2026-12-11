@@ -187,8 +187,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   workspaceChanges: 'deliverables.md',
   terminalController: 'workspace.md',
   directoryPickerController: 'workspace.md',
-  a2a: 'a2a.md',
-  a2aHost: 'a2a.md',
   sshSftp: 'ssh-sftp.md',
 }
 
@@ -267,7 +265,6 @@ export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
   forgeChanges: 'client-side changes view face for other plugins — docs/subsystems/forge.md#extension-api owns the API',
   documentPreviews: 'client-side document renderer registry — docs/subsystems/sidebar-right.md owns the API',
   frameForwarding: 'experimental Desktop service whose package README is its only documentation until it stabilizes — packages/experimental/frame-forwarding/README.md owns the API',
-  a2aStatus: 'client-side A2A status store — packages/client/ui-a2a-status/README.md owns the API',
 }
 
 /**
@@ -1450,14 +1447,6 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   SftpEntry: 'ssh SFTP entry record is owned by packages/remote/ssh/README.md',
   SshPtyOutputEvent: 'SSH PTY output event is owned by packages/host/ssh-remotes/README.md',
   SshPtyExitEvent: 'SSH PTY exit event is owned by packages/host/ssh-remotes/README.md',
-  AgentCard: 'a2a.md',
-  A2APeerConfig: 'a2a.md',
-  A2APeerInfo: 'a2a.md',
-  A2APeerRef: 'a2a.md',
-  A2APeerReply: 'a2a.md',
-  A2ASendRequest: 'a2a.md',
-  A2ADispatchRequest: 'a2a.md',
-  A2ADispatchReply: 'a2a.md',
   WorkspaceFileDeletion: 'Host workspace file endpoint contract is owned by packages/api/workspace-files/README.md',
   WorkspaceFileDeleteOptions: 'Host workspace file endpoint contract is owned by packages/api/workspace-files/README.md',
   WorkspaceFileWriteGuard: 'Host workspace file endpoint contract is owned by packages/api/workspace-files/README.md',

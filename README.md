@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 Wenshu is a **paper workbench**: one session carries a research paper from reading, through running experiments, to writing the manuscript.
 
-**This repository is a customized fork** of the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`): it tracks the official release as its base and layers the paper workbench, the A2A gateways and their local stack, the Web GUI polish, and the model-facing whiteboard tools on top. Everything stays a Cordis plugin, so the additions mount by composition and the official core remains intact. DeepSeek Harness is developed by [DeepSeek AI](https://deepseek.com); it provides the **everything-is-a-plugin** architecture and [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+**This repository is a customized fork** of the official [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`): it tracks the official release as its base and layers the paper workbench, the Web GUI polish, and the model-facing whiteboard tools on top. Everything stays a Cordis plugin, so the additions mount by composition and the official core remains intact. DeepSeek Harness is developed by [DeepSeek AI](https://deepseek.com); it provides the **everything-is-a-plugin** architecture and [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
 Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
@@ -21,15 +21,6 @@ The workbench is a first-class page in the left navigation; its five stages are 
 | Draw | The embedded Excalidraw whiteboard shares its workspace scene files with the model's `excalidraw_*` tools, with shape selection, export, and multi-drawing management. | Shipped |
 
 ## Customizations over the official release
-
-### A2A gateways and peer tools
-
-| Package | What this fork adds |
-|---|---|
-| [`@deepseek-ai/dsh-a2a`](packages/a2a/a2a/README.md) | The A2A client: protocol types, direct HTTP dispatch, and the Kafka bus channel that carries tasks and replays events. |
-| [`@deepseek-ai/dsh-a2a-host`](packages/a2a/a2a-host/README.md) | The A2A host endpoint this deployment publishes for inbound peers. |
-| [`@deepseek-ai/dsh-tool-a2a`](packages/a2a/tool-a2a/README.md) | Model-facing peer tools (`a2a_peers`, `a2a_send`) for conversational dispatch. |
-| [`deploy/a2a/`](deploy/a2a/README.md) | The local stack: a 3-broker Kafka cluster, the three A2A gateways vendored into this repository, and the Web app, started by one command with skip-if-running semantics. |
 
 ### Web GUI, workspace, and tools
 
@@ -87,15 +78,6 @@ pnpm dsh web
 ```
 
 `pnpm run build` prepares the repository artifacts. `pnpm dsh web` runs the built entry and uses those artifacts without rebuilding; `pnpm run dsh:source` runs `apps/cli/src/bin.ts` through tsx instead, for launcher-only work.
-
-To bring up the whole local review/bug/planning stack — the Kafka cluster, the three A2A gateways vendored under `deploy/a2a/gateway`, and the Web app — use the stack launcher. It starts only what is not already running:
-
-```sh
-cd deploy/a2a/gateway && npm ci && npm run build
-cd ../../.. && pnpm run stack:up
-```
-
-`pnpm run stack:status` reports each component and `pnpm run stack:down` stops what the launcher started (add `--kafka` to stop the cluster). See [deploy/a2a/README.md](deploy/a2a/README.md).
 
 ## Community and support
 

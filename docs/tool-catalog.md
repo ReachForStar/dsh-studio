@@ -34,7 +34,6 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-pwsh-persistent` | `pwsh` | `ctx.workingDirectory`, `ctx.tools`, `ctx.terminals`, `an owning Agent at execution time` | `tool/call`, `PTY shell state`, `tool/result` | - | One owner-isolated persistent pwsh tool, the Windows counterpart of the persistent bash tool; deployment composition supplies a pwsh-dialect PTY backend and may override the model-facing environment description. |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`, `ctx.fs` | `tool/call`, `fs/observed after view presence/absence, edit absence, or successful mutation`, `tool/result` | - | Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API. |
 | `@reachforstar/dsh-tool-excalidraw` | `excalidraw_add_image`, `excalidraw_create_drawing`, `excalidraw_delete_drawing`, `excalidraw_draw`, `excalidraw_element_create`, `excalidraw_element_delete`, `excalidraw_element_get`, `excalidraw_element_update`, `excalidraw_export`, `excalidraw_get_drawing`, `excalidraw_import`, `excalidraw_layout`, `excalidraw_list_drawings`, `excalidraw_read`, `excalidraw_screenshot`, `excalidraw_update_drawing`, `excalidraw_write` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | The whiteboard tools derive the target workspace from the calling agent's session; a call without an owning workspace is rejected. Scene files (`.dsh/excalidraw/scene.json` plus `drawings/<id>.json`) are shared with the Web canvas tab in @reachforstar/dsh-client-ui-polish. SVG/PNG rendering needs a local Chrome/Chromium. |
-| `@reachforstar/dsh-tool-a2a` | `a2a_peers`, `a2a_send` | `ctx.tools`, `ctx.a2a` | `tool/call`, `tool/result` | - | a2a_peers lists the configured peer names and a2a_send addresses one by name, optionally continuing an earlier task or context; the model never names an endpoint, so the harvest needs no reachable peer. |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`, `edit`, `read`, `read_image`, `write` | `ctx.workingDirectory`, `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); the shipped compositions leave its row disabled, so mutations are unconditional unless a deployment enables it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. `apply_patch` registers when `applyPatch` resolves to true; unset, it follows `edit`, so every shipped composition that keeps `edit` offers it, including the Web `standard`, `ptc`, and `cordis` presets. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.workingDirectory`, `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@deepseek-ai/dsh-tool-environment` | `change_host` | `ctx.tools`, `ctx.environments`, `ctx.sessionProjections`, `ctx.systemPrompt`, `ctx.workingDirectory`, `a calling Agent` | `tool/call`, `workspace-root/change`, `tool/result` | - | Opt-in, and `change_host` exists only with `allowHostSwitch: true`; the catalog sets it. The plugin selects the environment registry of its scope, which offers whichever root the scope selects. The description lists the local host and every registered environment; the catalog has none registered. Without the flag, only a Host plugin selects a host through `ctx.toolEnvironments`. The `parameter` and `prefix` styles register no `change_host` and instead add a host parameter or prefixed copies to the tools that support environments. |
@@ -2267,81 +2266,6 @@ Overwrite one drawing from a complete scene JSON string (the shape produced by `
 Source: [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
 The whiteboard tools derive the target workspace from the calling agent's session; a call without an owning workspace is rejected. Scene files (`.dsh/excalidraw/scene.json` plus `drawings/<id>.json`) are shared with the Web canvas tab in @reachforstar/dsh-client-ui-polish. SVG/PNG rendering needs a local Chrome/Chromium.
-
-<a id="reachforstardsh-tool-a2a"></a>
-
-## `@reachforstar/dsh-tool-a2a`
-
-### `a2a_peers`
-
-List the remote A2A agents this deployment can call, with the name each is addressed by, the display name from its published agent card, and the skills it accepts. Call it before `a2a_send` when you do not already know which peers exist. It reports a peer whose card could not be read beside that peer instead of failing the whole listing.
-
-```json
-{
-  "type": "object",
-  "properties": {}
-}
-```
-
-Source: [`packages/a2a/tool-a2a/src/index.ts`](../packages/a2a/tool-a2a/src/index.ts)
-
-### `a2a_send`
-
-Send one task to a remote A2A agent and return its answer. Address a peer by the name `a2a_peers` reports, or by an endpoint URL. The peer works in its own environment: it can read and write files there, but it cannot see this workspace. Pass the `contextId` a previous call returned to continue the same conversation, so the peer keeps its earlier turns; omit it to start a new one.
-
-Choose the skill the peer should work under, such as code review or coding; `a2a_peers` lists what each peer accepts and the peer uses its default when you omit one. `mode: "direct"` waits for the answer, which can take minutes — prefer delegating a complete unit of work over many small round trips. `mode: "bus"` publishes the task and returns as soon as it is claimed: use it for work that outlives this turn, and add `wait: true` when you also want the answer.
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "peer": {
-      "type": "string",
-      "description": "Peer name from `a2a_peers`, or the endpoint URL of an unconfigured agent."
-    },
-    "message": {
-      "type": "string",
-      "description": "The task text, as a self-contained request the peer can act on."
-    },
-    "skill": {
-      "type": "string",
-      "description": "Skill the peer works under, from `a2a_peers`; omit to use the peer default."
-    },
-    "workspace": {
-      "type": "string",
-      "description": "Directory the peer runs in, when it should not use its own default."
-    },
-    "mode": {
-      "type": "string",
-      "description": "Channel: \"direct\" waits for the answer, \"bus\" publishes and returns early.",
-      "enum": [
-        "direct",
-        "bus"
-      ]
-    },
-    "wait": {
-      "type": "boolean",
-      "description": "On \"bus\", wait for the task to finish before returning."
-    },
-    "contextId": {
-      "type": "string",
-      "description": "Conversation to continue, from an earlier answer; omit to start a new one."
-    },
-    "taskId": {
-      "type": "string",
-      "description": "Task to continue, from an earlier answer; omit unless you are resuming that task."
-    }
-  },
-  "required": [
-    "peer",
-    "message"
-  ]
-}
-```
-
-Source: [`packages/a2a/tool-a2a/src/index.ts`](../packages/a2a/tool-a2a/src/index.ts)
-
-a2a_peers lists the configured peer names and a2a_send addresses one by name, optionally continuing an earlier task or context; the model never names an endpoint, so the harvest needs no reachable peer.
 
 <a id="deepseek-aidsh-tool-fs"></a>
 

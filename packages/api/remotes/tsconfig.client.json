@@ -125,9 +125,6 @@
       "path": "../../account/deepseek-account"
     },
     {
-      "path": "../../a2a/a2a-status"
-    },
-    {
       "path": "../../web/web"
     }
   ]

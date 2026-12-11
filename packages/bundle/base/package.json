@@ -140,12 +140,10 @@
     "@deepseek-ai/dsh-web-search-deepseek": "workspace:*",
     "@deepseek-ai/dsh-workflow-ptc": "workspace:*",
     "@deepseek-ai/dsh-working-directory": "workspace:*",
-    "@reachforstar/dsh-a2a": "workspace:*",
     "@reachforstar/dsh-fs-sftp": "workspace:*",
     "@reachforstar/dsh-no-telemetry": "workspace:*",
     "@reachforstar/dsh-ssh-local": "workspace:*",
     "@reachforstar/dsh-subprocess-sftp": "workspace:*",
-    "@reachforstar/dsh-tool-a2a": "workspace:*",
     "@reachforstar/dsh-tool-ssh": "workspace:*"
   },
   "peerDependencies": {

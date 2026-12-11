@@ -167,12 +167,10 @@
     "@deepseek-ai/dsh-working-directory": "workspace:*",
     "@deepseek-ai/dsh-workspace": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
-    "@reachforstar/dsh-a2a": "workspace:*",
     "@reachforstar/dsh-fs-sftp": "workspace:*",
     "@reachforstar/dsh-ssh": "workspace:*",
     "@reachforstar/dsh-ssh-local": "workspace:*",
     "@reachforstar/dsh-subprocess-sftp": "workspace:*",
-    "@reachforstar/dsh-tool-a2a": "workspace:*",
     "@reachforstar/dsh-tool-excalidraw": "workspace:*",
     "@reachforstar/dsh-tool-ssh": "workspace:*"
   }

@@ -38,7 +38,6 @@
 | `@deepseek-ai/dsh-tool-pwsh-persistent` | `pwsh` | `ctx.workingDirectory`、`ctx.tools`、`ctx.terminals`、`an owning Agent at execution time` | `tool/call`、`PTY shell state`、`tool/result` | - | 一个按所有者隔离的持久 pwsh 工具，持久 bash 工具的 Windows 对应物；部署组合提供 pwsh 方言的 PTY 后端，并可覆盖面向模型的环境描述。 |
 | `@deepseek-ai/dsh-tool-str-replace-editor` | `str_replace_editor` | `ctx.tools`、`ctx.fs` | `tool/call`、`fs/observed after view presence/absence, edit absence, or successful mutation`、`tool/result` | - | 基于文件系统 seam 的独立查看／创建／唯一字面量替换／按行插入工具；可与任何 shell 或终端接口组合。 |
 | `@reachforstar/dsh-tool-excalidraw` | `excalidraw_add_image`、`excalidraw_create_drawing`、`excalidraw_delete_drawing`、`excalidraw_draw`、`excalidraw_element_create`、`excalidraw_element_delete`、`excalidraw_element_get`、`excalidraw_element_update`、`excalidraw_export`、`excalidraw_get_drawing`、`excalidraw_import`、`excalidraw_layout`、`excalidraw_list_drawings`、`excalidraw_read`、`excalidraw_screenshot`、`excalidraw_update_drawing`、`excalidraw_write` | `ctx.tools`, `ctx.workspaceRegistry` | `tool/call`, `tool/result` | - | 白板工具从调用 agent 的会话推导目标工作区；没有所属工作区的调用会被拒绝。场景文件（`.dsh/excalidraw/scene.json` 与 `drawings/<id>.json`）与 @reachforstar/dsh-client-ui-polish 的 Web 画布标签页共用。SVG/PNG 渲染需要本机 Chrome/Chromium。 |
-| `@reachforstar/dsh-tool-a2a` | `a2a_peers`, `a2a_send` | `ctx.tools`, `ctx.a2a` | `tool/call`, `tool/result` | - | a2a_peers 列出已配置的对端名称，a2a_send 按名称寻址其中一个，可选择继续之前的任务或上下文；模型从不指定端点，因此工具清单的采集不需要可达的对端。 |
 | `@deepseek-ai/dsh-tool-fs` | `apply_patch`、`edit`、`read`、`read_image`、`write` | `ctx.workingDirectory`、`ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent, fs/edit-intent, or fs/delete-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。随发行版交付的组合保持该行禁用，因此除非部署启用它，修改都是无条件的。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。`apply_patch` 仅在 `applyPatch: true` 时注册；目录为了记录其 schema 而开启该开关。`dsh-base` 与 Web 的 `standard` preset 开启它；Web 的 `ptc`、`cordis` preset 以及 PTC overlay 显式写出 `applyPatch: false`。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.workingDirectory`、`ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
 | `@deepseek-ai/dsh-tool-environment` | `change_host` | `ctx.tools`、`ctx.environments`、`ctx.sessionProjections`、`ctx.systemPrompt`、`ctx.workingDirectory`、`a calling Agent` | `tool/call`、`workspace-root/change`、`tool/result` | - | 需要选择启用，并且只有在 `allowHostSwitch: true` 时才提供 `change_host`，本目录设置了该值。该插件选择其作用域的环境注册表，该注册表提供作用域所选的任何根。描述列出本地主机和每个已注册环境；本目录未注册任何环境。`parameter` 和 `prefix` 风格不注册 `change_host`，而是为支持环境的工具增加主机参数或带前缀的副本。 |
@@ -2276,81 +2275,6 @@ ssh 工具是 SSH/SFTP 能力 seam 面向模型的消费方：连接管理（ssh
 来源： [`packages/fs/tool-excalidraw/src/index.ts`](../packages/fs/tool-excalidraw/src/index.ts)
 
 白板工具从调用 agent 的会话推导目标工作区；没有所属工作区的调用会被拒绝。场景文件（`.dsh/excalidraw/scene.json` 与 `drawings/<id>.json`）与 @reachforstar/dsh-client-ui-polish 的 Web 画布标签页共用。SVG/PNG 渲染需要本机 Chrome/Chromium。
-
-<a id="reachforstardsh-tool-a2a"></a>
-
-## `@reachforstar/dsh-tool-a2a`
-
-### `a2a_peers`
-
-列出本部署可以调用的远程 A2A 智能体，包括各自的寻址名称、发布 agent card 中的显示名称，以及它接受的技能。尚不清楚存在哪些对端时，先于 `a2a_send` 调用本工具。某个对端的 card 无法读取时，会在该对端旁单独报告，而不是让整个列表失败。
-
-```json
-{
-  "type": "object",
-  "properties": {}
-}
-```
-
-来源： [`packages/a2a/tool-a2a/src/index.ts`](../packages/a2a/tool-a2a/src/index.ts)
-
-### `a2a_send`
-
-向远程 A2A 智能体发送一个任务并返回其答复。可用 `a2a_peers` 报告的名称或端点 URL 寻址对端。对端在自己的环境中工作：它可以读写那里的文件，但看不到本工作区。传入此前调用返回的 `contextId` 可继续同一段对话，使对端保留先前的轮次；省略则开启新对话。
-
-选择对端应在其下工作的技能，例如代码评审或编码；`a2a_peers` 列出每个对端接受的技能，省略时对端使用其默认值。`mode: "direct"` 会等待答复，可能耗时数分钟——优先委派完整的工作单元，而不是多次小往返。`mode: "bus"` 发布任务并在任务被认领后立即返回：用于会超出本轮的工作，同时还需要答复时加上 `wait: true`。
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "peer": {
-      "type": "string",
-      "description": "Peer name from `a2a_peers`, or the endpoint URL of an unconfigured agent."
-    },
-    "message": {
-      "type": "string",
-      "description": "The task text, as a self-contained request the peer can act on."
-    },
-    "skill": {
-      "type": "string",
-      "description": "Skill the peer works under, from `a2a_peers`; omit to use the peer default."
-    },
-    "workspace": {
-      "type": "string",
-      "description": "Directory the peer runs in, when it should not use its own default."
-    },
-    "mode": {
-      "type": "string",
-      "description": "Channel: \"direct\" waits for the answer, \"bus\" publishes and returns early.",
-      "enum": [
-        "direct",
-        "bus"
-      ]
-    },
-    "wait": {
-      "type": "boolean",
-      "description": "On \"bus\", wait for the task to finish before returning."
-    },
-    "contextId": {
-      "type": "string",
-      "description": "Conversation to continue, from an earlier answer; omit to start a new one."
-    },
-    "taskId": {
-      "type": "string",
-      "description": "Task to continue, from an earlier answer; omit unless you are resuming that task."
-    }
-  },
-  "required": [
-    "peer",
-    "message"
-  ]
-}
-```
-
-来源： [`packages/a2a/tool-a2a/src/index.ts`](../packages/a2a/tool-a2a/src/index.ts)
-
-a2a_peers 列出已配置的对端名称，a2a_send 按名称寻址其中一个，可选择继续之前的任务或上下文；模型从不指定端点，因此工具清单的采集不需要可达的对端。
 
 <a id="deepseek-aidsh-tool-fs"></a>
 

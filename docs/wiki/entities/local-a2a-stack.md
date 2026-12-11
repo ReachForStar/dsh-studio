@@ -3,12 +3,14 @@ title: 本地 A2A 联调栈（deploy/a2a）
 type: entity
 tags: [部署, a2a, kafka, 网关, 启动脚本, 联调]
 created: 2026-09-24
-updated: 2026-10-26
+updated: 2026-12-11
 sources: []
-status: active
+status: superseded
 ---
 
 # 本地 A2A 联调栈（deploy/a2a）
+
+> 本页描述的能力已于 2026-12-11 整体删除，见[删除 A2A 全栈](../decisions/2026-12-11-remove-a2a.md)。页面保留为过程记录。
 
 本地跑星域三席所需的整套组件，一条命令拉起：Kafka 集群、承载专家席的三台 A2A 网关、Web 应用。入口是 `pnpm run stack:up`（`node deploy/a2a/stack.mjs up`），另有 `stack:status` 与 `stack:down`。
 
@@ -52,7 +54,7 @@ sg docker -c "node deploy/a2a/stack.mjs up"
 - 网关运行前必须先在 `deploy/a2a/gateway` 执行 `npm ci`（该目录自带锁文件，是仓库外的独立 npm workspace，`node_modules` 被 `.gitignore` 忽略）。缺依赖时三台网关以 `ERR_MODULE_NOT_FOUND: @a2a-bridge/shared` 退出，而 `stack:up` 已把 PID 记进 `tmp/a2a-stack/started.json`，最终状态只显示 `not listening`，原因在 `tmp/a2a-stack/gw-<name>.log`。
 - 首次启动要拉取 `apache/kafka:3.9.0` 镜像（构建/安装超时按 300 秒计）。
 - 网关的模型密钥取自仓库根 `.env`（`AMAX_API_KEY`/`AMAX_MODEL`/`AMAX_BASE_URL`）：`stack.mjs` 以 `{...process.env}` 传给子进程，所以先 `source .env` 再启动。
-- 9310 同时是 Web 应用 `a2a-host` 的默认端口（`DSH_A2A_PORT`）与 pi 网关端口。[`a2a-host` 的 apply](../../../packages/a2a/a2a-host/src/index.ts) 在端口被占用时跳过启动而不抛 `EADDRINUSE`，因此两者共存：先起的 pi 网关占用 9310，Web 应用不再对外发布自己的 A2A 端点。
+- 9310 同时是 Web 应用 `a2a-host` 的默认端口（`DSH_A2A_PORT`）与 pi 网关端口。`a2a-host` 的 apply（源码已随 A2A 删除）在端口被占用时跳过启动而不抛 `EADDRINUSE`，因此两者共存：先起的 pi 网关占用 9310，Web 应用不再对外发布自己的 A2A 端点。
 - 只读核验用 kafkajs admin 查主题与消费者组；`kafkajs` 只装在 `deploy/a2a/gateway/node_modules`，探针脚本要以该目录为工作目录执行，否则报 `ERR_MODULE_NOT_FOUND`。
 
 ## 2026-10-26 状态核验

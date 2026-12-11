@@ -67,7 +67,7 @@ status: active
 - [星域多智能体](../entities/xingchen-multi-agent.md)：角色、席位运行方式、工具与命令派发。
 - [llm-pi-ai](../entities/llm-pi-ai.md)：父代理模型请求与上游错误。
 - [`ui-agent-preset`](../../../packages/client/ui-agent-preset/README.zh.md)：预设选择器与管理页。
-- [`ui-a2a-status` 状态存储](../../../packages/client/ui-a2a-status/src/client/a2a-status-store.ts)：入站 Host 状态字段的客户端来源。
+- `ui-a2a-status` 状态存储（源码已随 A2A 删除）：入站 Host 状态字段的客户端来源。
 
 ## 复发预防
 

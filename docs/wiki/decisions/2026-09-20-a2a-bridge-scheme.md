@@ -3,12 +3,14 @@ title: A2A 对接改用 a2a-bridge 方案（双通道 + skill 契约）
 type: decision
 tags: [a2a, 架构, 决策, bridge, kafka]
 created: 2026-09-20
-updated: 2026-09-20
+updated: 2026-12-11
 sources: []
-status: active
+status: superseded
 ---
 
 # A2A 对接改用 a2a-bridge 方案（双通道 + skill 契约）
+
+> 本决策描述的能力已于 2026-12-11 整体删除，见[删除 A2A 全栈](2026-12-11-remove-a2a.md)。页面保留为过程记录。
 
 ## 背景（现状与约束）
 

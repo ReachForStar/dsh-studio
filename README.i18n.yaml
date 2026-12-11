@@ -3,17 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
 /wenshu:
-  en: 0c75078f7a1a9a19
-  zh: a26a995ad32f6749
+  en: 282354d5e5a98578
+  zh: 593716d132492ffe
 /wenshu/paper-workbench:
   en: 53b43789e636b329
   zh: 58fd4bcfec011a33
 /wenshu/customizations-over-the-official-release:
   en: 682b4620a1806d7c
   zh: f422d63296a797d7
-/wenshu/customizations-over-the-official-release/a2a-gateways-and-peer-tools:
-  en: f867b60387300f31
-  zh: 2e89f53012e8e4d8
 /wenshu/customizations-over-the-official-release/web-gui-workspace-and-tools:
   en: cd6a938b1f498f15
   zh: 729341fa4c5f75fa
@@ -30,8 +27,8 @@
   en: 762549237a3eabbc
   zh: 2632b1461e214d55
 /wenshu/run/run-from-source:
-  en: 97e2a8ce4208ee6c
-  zh: 34cd3474b0b08089
+  en: 3dbd2486afd4f1f6
+  zh: d13052dd4d59f8bd
 /wenshu/community-and-support:
   en: 20acf6451fdc869b
   zh: d06246dd019ecef7

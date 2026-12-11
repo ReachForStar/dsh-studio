@@ -110,7 +110,6 @@
     "@deepseek-ai/dsh-web": "workspace:*",
     "@deepseek-ai/dsh-action-cards": "workspace:*",
     "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
-    "@reachforstar/dsh-a2a-status": "workspace:~",
     "@reachforstar/dsh-host-ssh-remotes": "workspace:~"
   }
 }

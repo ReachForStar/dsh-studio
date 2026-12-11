@@ -9,8 +9,8 @@
   en: 066f9812e4654a0e
   zh: 1c0e6cb4ba2ed637
 /tool-schema-catalog/tool-package-map:
-  en: 71dc7094a2f82491
-  zh: fdc579a5a5514649
+  en: 8186a2e320c0cafe
+  zh: 3d58d96b9627b341
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -252,17 +252,8 @@
   en: afd4c87817cbd25f
   zh: d1df935a8a2bcaaa
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw/excalidraw-write:
-  en: 4c41514113a45c88
-  zh: b09b9616f344c436
-/tool-schema-catalog/reachforstar-dsh-tool-a2a:
-  en: 934cd98fc1da38cc
-  zh: 934cd98fc1da38cc
-/tool-schema-catalog/reachforstar-dsh-tool-a2a/a2a-peers:
-  en: f6102c9fce7264b1
-  zh: 9345461aec29f5f2
-/tool-schema-catalog/reachforstar-dsh-tool-a2a/a2a-send:
-  en: 8e6abedeafa55039
-  zh: 5b0ee38be2e4f90a
+  en: 6c8d27c8725c8ca2
+  zh: b34171fd46be4f88
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs:
   en: 07d595ce1f1a5184
   zh: 07d595ce1f1a5184

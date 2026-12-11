@@ -511,9 +511,9 @@ export default defineConfig({
         // never reaches, so the per-file bar stays off for it: CUA needs a
         // native helper, the Pi loop's live turn is an e2e lane, and the client
         // panels need the browser lane. The rest are missing unit cases, not
-        // host limits — the A2A bus mocks kafkajs and the remote suites run the
-        // in-repo SSH test server, so their gaps close with more fakes and
-        // cases. Every entry names one file so the exemption cannot grow
+        // host limits — the remote suites run the in-repo SSH test server, so
+        // their gaps close with more fakes and cases. Every entry names one
+        // file so the exemption cannot grow
         // silently; delete the entry when the file reaches the bar.
         'packages/remote/fs-sftp/src/index.ts',
         'packages/remote/ssh-local/src/index.ts',

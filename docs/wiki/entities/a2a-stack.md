@@ -3,12 +3,14 @@ title: A2A 栈（dsh-a2a / dsh-a2a-host / dsh-tool-a2a）
 type: entity
 tags: [a2a, 协议, 跨 agent, 出站调用, fork 扩展]
 created: 2026-09-17
-updated: 2026-10-26
+updated: 2026-12-11
 sources: []
-status: active
+status: superseded
 ---
 
 # A2A 栈（dsh-a2a / dsh-a2a-host / dsh-tool-a2a）
+
+> 本页描述的能力已于 2026-12-11 整体删除，见[删除 A2A 全栈](../decisions/2026-12-11-remove-a2a.md)。页面保留为过程记录。
 
 fork 自研的 Agent2Agent 支持，位于 `packages/a2a/`，三个包都是 `@reachforstar/*`（不进上游文档图生成器）。设计取舍见 [Agent Note](../../../.agents/notes/implemented/feature/2026-09-17-a2a-endpoint-and-peers.md)。
 

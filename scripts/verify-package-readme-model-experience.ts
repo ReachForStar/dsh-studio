@@ -41,8 +41,6 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
   'packages/util/launch-environment': 'The package only resolves host environment values; model-facing consumers own any rendered use.',
   'packages/util/workspace-path': 'The package only formats Workspace paths for browser UI; it never constructs model input.',
   'packages/util/values': 'The package only validates, snapshots, compares, freezes, or rejects caller-owned values; consumers own every model-facing use.',
-  'packages/a2a/a2a': 'The protocol, client, and peer-registry seam registers nothing model-facing; dsh-tool-a2a owns the model-visible tools and their results.',
-  'packages/a2a/a2a-host': 'The host endpoint serves inbound A2A requests and registers no prompt, tool, or model-visible result of its own.',
   'packages/util/official-bundles': 'The package only lists bundle package names and their display metadata; the loaded plugin tree owns model context.',
   'packages/util/code-language': 'The package only maps a filename suffix to a syntax-highlighting language id; the read consumer owns the persisted hint.',
 }
@@ -134,8 +132,6 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/remote/fs-sftp': { kind: 'indirect', reason: 'The remote filesystem delegates model rendering to the existing filesystem consumers.' },
   'packages/remote/subprocess-sftp': { kind: 'indirect', reason: 'The remote process provider delegates model rendering to Bash, terminal, LSP and ptc-runtime consumers.' },
   'packages/host/ssh-remotes': { kind: 'none', reason: 'Host Remote gateway for the browser; registers nothing model-facing.' },
-  'packages/a2a/a2a-status': { kind: 'none', reason: 'Host Remote gateway for the browser; it reports listener and broker reachability and registers nothing model-facing.' },
-  'packages/client/ui-a2a-status': { kind: 'none', reason: 'Browser-side Settings section over the a2a Remote; registers nothing model-facing.' },
   'packages/client/ui-paper-reader': { kind: 'none', reason: 'The browser inserts a reviewable question into the unsent composer draft; model input starts only when the user submits it.' },
   'packages/client/ui-ssh': { kind: 'none', reason: 'Browser-side settings page over the ssh Remote; registers nothing model-facing.' },
   'packages/shell/shell-env': { kind: 'indirect', reason: 'The env service exposes managed DSH_* facts through the shell tools (dsh-tool-bash/dsh-tool-pwsh); it registers no prompt or schema of its own.' },

@@ -185,7 +185,6 @@
     { "path": "./packages/client/ui-plugin-manager/tsconfig.client.json" },
     { "path": "./packages/client/ui-plugin-market" },
     { "path": "./packages/client/ui-ssh" },
-    { "path": "./packages/client/ui-a2a-status" },
     { "path": "./packages/client/ui-paper-reader/tsconfig.client.json" },
     { "path": "./packages/client/locale/tsconfig.client.json" },
     { "path": "./packages/client/ui-renderer" },

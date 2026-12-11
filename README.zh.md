@@ -4,7 +4,7 @@
 
 文枢是一个**论文工作台**：在同一会话里，把一篇论文从阅读、跑实验一直带到写作成稿。
 
-本仓库是基于官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的自定义分支：以官方发布版为基础，在其上叠加论文工作台、A2A 网关与本地联调栈、Web GUI 打磨与模型面向的白板工具。所有新增仍以 Cordis 插件形态交付，通过组合挂载，官方核心保持不变。DeepSeek Harness 由 [DeepSeek AI](https://deepseek.com) 开发，提供**一切皆插件**的架构与 [Cordis](https://github.com/cordiverse/cordis)，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
+本仓库是基于官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的自定义分支：以官方发布版为基础，在其上叠加论文工作台、Web GUI 打磨与模型面向的白板工具。所有新增仍以 Cordis 插件形态交付，通过组合挂载，官方核心保持不变。DeepSeek Harness 由 [DeepSeek AI](https://deepseek.com) 开发，提供**一切皆插件**的架构与 [Cordis](https://github.com/cordiverse/cordis)，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
 文档：[https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
@@ -21,15 +21,6 @@
 | 绘图 | 内嵌 Excalidraw 白板：与模型的 `excalidraw_*` 工具共享同一批工作区场景文件，支持图形选择、导出与多图形管理。 | 已交付 |
 
 ## 相对官方版本的定制
-
-### A2A 网关与对等端工具
-
-| 包 | 本分支新增 |
-|---|---|
-| [`@deepseek-ai/dsh-a2a`](packages/a2a/a2a/README.zh.md) | A2A 客户端：协议类型、直连 HTTP 派发，以及承载任务与事件回放的 Kafka 总线通道。 |
-| [`@deepseek-ai/dsh-a2a-host`](packages/a2a/a2a-host/README.zh.md) | 本部署对外发布的 A2A 宿主端点，用于接收对等端请求。 |
-| [`@deepseek-ai/dsh-tool-a2a`](packages/a2a/tool-a2a/README.zh.md) | 模型面向的对等端工具（`a2a_peers`、`a2a_send`），用于对话内派发。 |
-| [`deploy/a2a/`](deploy/a2a/README.zh.md) | 本地联调栈：三 broker Kafka 集群、已迁入本仓库的三台 A2A 网关与 Web 应用，一条命令拉起且已运行则跳过。 |
 
 ### Web GUI、工作区与工具
 
@@ -91,15 +82,6 @@ pnpm dsh web
 ```
 
 `pnpm run build` 会准备仓库产物。`pnpm dsh web` 运行构建入口并直接使用这些产物，不会重新构建；`pnpm run dsh:source` 则通过 tsx 运行 `apps/cli/src/bin.ts`，仅用于启动器自身的工作。
-
-若要拉起整套本地评审／缺陷／计划栈——Kafka 集群、已迁入本仓库的 `deploy/a2a/gateway` 三台 A2A 网关与 Web 应用——使用栈启动器，它只启动尚未运行的部分：
-
-```sh
-cd deploy/a2a/gateway && npm ci && npm run build
-cd ../../.. && pnpm run stack:up
-```
-
-`pnpm run stack:status` 报告各组件状态，`pnpm run stack:down` 停止启动器所启动的内容（加 `--kafka` 同时停集群）。详见 [deploy/a2a/README.zh.md](deploy/a2a/README.zh.md)。
 
 ## 社区与支持
 

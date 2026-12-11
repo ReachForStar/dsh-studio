@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { TsdownBundle } from 'tsdown'
-import { writeClientBuildRecord } from './client-build-environment.ts'
+import { PRODUCT_TITLE, writeClientBuildRecord } from './client-build-environment.ts'
 import {
   devWebBuildEnvironment,
   discoverLibraryDirs,
@@ -190,6 +190,7 @@ it('samples one local environment at startup without validating watcher outputs'
       PATH: '/bin',
       DSH_CLIENT_COMMIT_HASH: 'abc1234',
       DSH_CLIENT_EXTRA: 'launch-value',
+      DSH_CLIENT_TITLE: PRODUCT_TITLE,
       DSH_CLIENT_VERSION: '1.2.3',
     })
   } finally {

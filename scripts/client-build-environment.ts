@@ -22,6 +22,13 @@ const OFFICIAL_CLIENT_BUILD_ENVIRONMENT = {
   DSH_CLIENT_TITLE: 'DeepSeek Harness',
 } as const
 
+/**
+ * Product title this fork embeds in its own builds. Official upstream artifacts
+ * keep {@link OFFICIAL_CLIENT_BUILD_ENVIRONMENT}; the title is descriptive
+ * branding, not an official mark.
+ */
+export const PRODUCT_TITLE = '文枢'
+
 /** Public variable carrying the source commit embedded in client artifacts. */
 const CLIENT_COMMIT_HASH_VARIABLE = 'DSH_CLIENT_COMMIT_HASH'
 
@@ -129,6 +136,7 @@ export function repositoryClientBuildEnvironment(
     ...inherited,
     DSH_CLIENT_COMMIT_HASH: repositoryCommitHash(root, environment),
     ...(dirty === true ? { DSH_CLIENT_GIT_DIRTY: 'true' } : {}),
+    DSH_CLIENT_TITLE: environment.DSH_CLIENT_TITLE ?? PRODUCT_TITLE,
     DSH_CLIENT_VERSION: repositoryVersion(root),
   }
 }
@@ -206,6 +214,7 @@ export function resolveClientBuildEnvironment(
       DSH_CLIENT_VERSION: version,
       ...(profile === 'official' ? OFFICIAL_CLIENT_BUILD_ENVIRONMENT : {
         DSH_CLIENT_BUILD_PROFILE: 'local',
+        DSH_CLIENT_TITLE: PRODUCT_TITLE,
         ...(environment.DSH_CLIENT_GIT_DIRTY === 'true' ? { DSH_CLIENT_GIT_DIRTY: 'true' } : {}),
       }),
     }

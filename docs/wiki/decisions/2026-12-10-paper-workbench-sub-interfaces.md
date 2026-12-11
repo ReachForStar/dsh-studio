@@ -1,18 +1,18 @@
 ---
-title: 论文工作台四段子界面：槽座位与 Factory 复用（2026-12-10）
+title: 论文工作台子界面：槽座位与 Factory 复用（2026-12-10）
 type: decision
-tags: [论文工作台, 四段子界面, Conversation Factory, session-maybe, 槽座位]
+tags: [论文工作台, 子界面, Conversation Factory, session-maybe, 槽座位, 绘图]
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-11
 sources: []
 status: active
 ---
 
-# 论文工作台四段子界面：槽座位与 Factory 复用（2026-12-10）
+# 论文工作台子界面：槽座位与 Factory 复用（2026-12-10）
 
 ## 背景（现状与约束）
 
-第一版工作台（见[已取代的布局决策](2026-12-10-paper-workbench-layout.md)）把阅读与实验做成「回到会话」的跳转门。用户明确否定了这一形态：跳转门不是工作台内容，要求四段由工作台页面本身渲染。用户随后又明确：阅读、写作、实验、版本各自是一个独立的子界面，不是挤在一屏的四个格子。因此最终形态是**顶部标签切换的四个整屏子界面**，四段都由工作台页面渲染。
+第一版工作台（见[已取代的布局决策](2026-12-10-paper-workbench-layout.md)）把阅读与实验做成「回到会话」的跳转门。用户明确否定了这一形态：跳转门不是工作台内容，要求各阶段由工作台页面本身渲染。用户随后又明确：阅读、写作、实验、版本各自是一个独立的子界面，不是挤在一屏的格子。因此最终形态是**顶部标签切换的独立整屏子界面**，各阶段都由工作台页面渲染。2026-12-11 追加：绘图（Excalidraw 白板）成为第五个子界面，原先的 `conversation.view` 白板标签页移除。
 
 实现前核实的硬约束（源码为准）：
 
@@ -31,7 +31,7 @@ status: active
 
 | 方案 | 做法 | 优点 | 缺点 |
 | --- | --- | --- | --- |
-| A. 保留跳转门 | 点「实验」时 `selectPanel(null)` 回到 Conversation | 零改动 | 四段不同屏；用户已否定 |
+| A. 保留跳转门 | 点「实验」时 `selectPanel(null)` 回到 Conversation | 零改动 | 实验不同屏；用户已否定 |
 | B. 复制会话渲染树 | 工作台自己声明 `conversation.session` 并重建 store/input/projection | 完全自持 | 与单声明者约束冲突，等于复制整棵会话树 |
 | C. 声明 session-maybe 子槽 + 就地渲染 `conversation.content` | `main` 注册声明 `paper.workbench.conversation`，组件按名字调用 Factory | 复用同一棵生产渲染树；零上游改动；继承当前会话绑定 | 需要一个 ui-polish 自有的子槽与组件 |
 | D. 新增上游 Factory / 导出组件 | 让 `ui-conversation` 提供 `conversation.embed` 或导出 `ConversationContent` | 语义集中 | 导出组件被纯性门禁拒绝；新增 Factory 扩大上游合并面，当前无必要 |
@@ -42,7 +42,7 @@ status: active
 
 | 方案 | 做法 | 优点 | 缺点 |
 | --- | --- | --- | --- |
-| A. 保留「打开右侧栏」门 | 工作台先回会话再开右侧栏阅读器 | 零改动 | 四段不同屏 |
+| A. 保留「打开右侧栏」门 | 工作台先回会话再开右侧栏阅读器 | 零改动 | 阅读不同屏 |
 | B. 阅读器包注册可嵌入页面 | `ui-paper-reader` 抽出 `PaperReaderPage`，注册到 `paper.workbench.read`；工作台 `renderSlot` 渲染 | 页面内嵌、复用同一组件 | 阅读器需 type-only 依赖 ui-polish 的槽声明 |
 | C. ui-polish 值导入阅读器组件 | 直接 import | 接线直观 | 纯性门禁拒绝，且会静默内联第二份组件 |
 
@@ -53,7 +53,7 @@ status: active
 - `ui-polish` 的 `main` 注册声明两个 `session-maybe` 子座：
   - `paper.workbench.read`：由 `ui-paper-reader` 注册 `PaperReaderPage`。
   - `paper.workbench.conversation`：由 `ui-polish` 注册 `PaperWorkbenchConversation`，向 Factory 传入 `variant: 'embedded'`、阶段与 `onWorkspaceSelected`。
-- 工作台页面改为标签式独立子界面：顶部四个标签（阅读 / 实验 / 写作 / 版本），同一时刻只有一个子界面占满内容区；其余子界面保持挂载、用 `hidden` 隐藏，切换不卸载。
+- 工作台页面改为标签式独立子界面：顶部五个标签（阅读 / 实验 / 写作 / 版本 / 绘图），同一时刻只有一个子界面占满内容区；其余子界面保持挂载、用 `hidden` 隐藏，切换不卸载。绘图子界面直接渲染本包的 `ExcalidrawPanel`，该面板不再注册为 `conversation.view` 标签页。
 - 阶段判据在 `PaperWorkbenchConversation` 内按 `ui-subagent` 先例复刻（`activeTargets` / `blank` / `awaitingFirstTurn` / `running` / `promptAttempted`），不导入 `conversationPhase`。
 - `ui-paper-reader` 的 `ask` 在 `inputActions === undefined` 时返回 false（工作台无会话时 composer 不在），页面组件与右侧栏 tab 共用。
 - 阅读器未挂载时，阅读子界面回退为第一版的「打开右侧栏阅读器」入口。

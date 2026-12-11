@@ -10,7 +10,7 @@ Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://de
 
 ## Paper workbench
 
-The workbench is a first-class page in the left navigation; its four stages are separate sub-interfaces switched by the top tabs:
+The workbench is a first-class page in the left navigation; its five stages are separate sub-interfaces switched by the top tabs:
 
 | Stage | What the workbench does | Status |
 |---|---|---|
@@ -18,6 +18,7 @@ The workbench is a first-class page in the left navigation; its four stages are 
 | Experiment | Experiments are the harness conversation itself: the workbench renders the current session in place while the agent runs training and evaluation in the workspace. | Shipped |
 | Write | The LaTeX panel discovers a project, edits `.tex` files in place, compiles with xelatex and bibtex in a temporary mirror, previews the PDF, and carries an AI writing assistant over the file or selection. Workspace figures referenced by `\includegraphics` are supplied to the compile mirror. | Shipped |
 | Version | The Git panel covers every repository in the workspace: branches, working-tree groups, per-file diffs, commit-message generation, history, and the usual stage/commit/push/pull/reset actions. | Shipped |
+| Draw | The embedded Excalidraw whiteboard shares its workspace scene files with the model's `excalidraw_*` tools, with shape selection, export, and multi-drawing management. | Shipped |
 
 ## Customizations over the official release
 
@@ -34,7 +35,7 @@ The workbench is a first-class page in the left navigation; its four stages are 
 
 | Package | What this fork adds |
 |---|---|
-| [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.md) | Web GUI polish: the four-stage paper workbench (reading / experiment / writing / version), a whole-app background image (10MB upload cap, structural surfaces turned transparent behind it), a session stats float pricing each settled message at its model's rate against an editable rate card, an embedded Excalidraw whiteboard tab sharing one scene with the model's tools, and a configurable automatic-compaction threshold. |
+| [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.md) | Web GUI polish: the five-stage paper workbench (reading / experiment / writing / version / drawing), a whole-app background image (10MB upload cap, structural surfaces turned transparent behind it), a session stats float pricing each settled message at its model's rate against an editable rate card, a drawing sub-interface with an embedded Excalidraw whiteboard sharing one scene with the model's tools, and a configurable automatic-compaction threshold. |
 | [`@reachforstar/dsh-client-ui-paper-reader`](packages/client/ui-paper-reader/README.md) | The paper reader: original-layout PDF.js rendering, text highlights and notes, selection questions that fill the composer draft, and selection or full-text translation. |
 | [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.md) | Model-facing whiteboard tools — scene, drawing, element, layout, image and export operations over the workspace scene files the canvas tab renders. |
 | [`@deepseek-ai/dsh-client-ui-ssh`](packages/client/ui-ssh/README.md) plus [`@deepseek-ai/dsh-remote-ssh`](packages/remote/ssh/README.md), [`@deepseek-ai/dsh-remote-fs-sftp`](packages/remote/fs-sftp/README.md) and [`@deepseek-ai/dsh-remote-subprocess-sftp`](packages/remote/subprocess-sftp/README.md) | SSH/SFTP workspaces: an interactive terminal panel in the Web UI and remote filesystem and subprocess providers over one SFTP seam. |

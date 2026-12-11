@@ -1640,3 +1640,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 保留文枢（Wenshu）标题、论文工作台定位与四段子界面表格。
 - 包清单更新：`ui-polish` 描述改为四段同屏论文工作台，新增 `ui-paper-reader` 条目。
 - 验证：`verify-md-links` 3386 个文件通过；`test:docs` 21/21。
+
+## [2026-12-11] feat | 论文工作台增加绘图子界面
+
+- 工作台从四段增至五段：新增「绘图」标签，直接渲染本包的 `ExcalidrawPanel`；原先的 `conversation.view` 白板标签页移除。
+- `ExcalidrawPanel` 的 props 改为 `PropsRuntime<'main'>` + 可选 `useSession`：会话座位仍按绑定会话取工作区，root 座位经 `viewedWorkspacePathOf` 按 `mainView` 保留找会话；`useSessions` 保持无条件调用。
+- 文案：8 语言字典新增 `paper.draw`。
+- 验证：`ui-polish` 812 项通过；`typecheck` 5 门、`lint`、`build:artifacts` 8 门、`test:docs` 21/21；真实 Web 服务五标签逐一切换，绘图子界面加载工作区白板场景。
+- 既有缺口：`ExcalidrawPanel` 的 `scene === null` 抛错分支未覆盖（改动前即存在）。

@@ -10,7 +10,7 @@
 
 ## 论文工作台
 
-工作台是左侧导航中的一等页面，四个阶段是四个独立子界面，由顶部标签切换：
+工作台是左侧导航中的一等页面，五个阶段是五个独立子界面，由顶部标签切换：
 
 | 阶段 | 工作台提供的能力 | 状态 |
 |---|---|---|
@@ -18,6 +18,7 @@
 | 实验 | 实验就是 harness 会话本身：工作台就地渲染当前会话，agent 在工作区运行训练与评测并把产物写在工作区。 | 已交付 |
 | 写作 | LaTeX 面板发现项目、就地编辑 `.tex`、在临时镜像里用 xelatex 与 bibtex 编译、预览 PDF，并带一个作用于文件或选区的 AI 写作助手；被 `\includegraphics` 引用的工作区图片会补齐到编译镜像。 | 已交付 |
 | 版本 | Git 面板覆盖工作区内的每个仓库：分支、工作树分组、逐文件 diff、提交信息生成、历史图，以及暂存、提交、推送、拉取、重置等常规操作。 | 已交付 |
+| 绘图 | 内嵌 Excalidraw 白板：与模型的 `excalidraw_*` 工具共享同一批工作区场景文件，支持图形选择、导出与多图形管理。 | 已交付 |
 
 ## 相对官方版本的定制
 
@@ -34,7 +35,7 @@
 
 | 包 | 本分支新增 |
 |---|---|
-| [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.zh.md) | Web GUI 打磨：四段同屏的论文工作台（阅读 / 实验 / 写作 / 版本）、全局背景图片（上传上限 10MB，启用后结构面转为透明）、按模型单价估算每条已结算消息费用的会话统计浮窗（模型费率卡可编辑）、内嵌 Excalidraw 白板标签页（与模型的工具共享同一场景）、可配置的自动压缩上下文阈值。 |
+| [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.zh.md) | Web GUI 打磨：五段同屏的论文工作台（阅读 / 实验 / 写作 / 版本 / 绘图）、全局背景图片（上传上限 10MB，启用后结构面转为透明）、按模型单价估算每条已结算消息费用的会话统计浮窗（模型费率卡可编辑）、内嵌 Excalidraw 白板的绘图子界面（与模型的工具共享同一场景）、可配置的自动压缩上下文阈值。 |
 | [`@reachforstar/dsh-client-ui-paper-reader`](packages/client/ui-paper-reader/README.zh.md) | 论文阅读器：PDF.js 原排版渲染、文字高亮与笔记、选区提问填入会话草稿、选区或全文翻译。 |
 | [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.zh.md) | 模型面向的白板工具——场景、图形、元素、布局、图片与导出操作，读写画布标签页渲染的同一批工作区场景文件。 |
 | [`@deepseek-ai/dsh-client-ui-ssh`](packages/client/ui-ssh/README.zh.md) 以及 [`@deepseek-ai/dsh-remote-ssh`](packages/remote/ssh/README.zh.md)、[`@deepseek-ai/dsh-remote-fs-sftp`](packages/remote/fs-sftp/README.zh.md)、[`@deepseek-ai/dsh-remote-subprocess-sftp`](packages/remote/subprocess-sftp/README.zh.md) | SSH/SFTP 工作区：Web UI 内的交互式终端面板，以及共用同一 SFTP 接缝的远端文件系统与子进程提供方。 |

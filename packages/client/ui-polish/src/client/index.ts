@@ -15,6 +15,8 @@
  */
 import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+// Type-only: pulls the ui-sidebar hoc seat for the New-session action.
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 // Type-only: pulls the config forms Context merge (ctx.configForms).
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
@@ -55,6 +57,8 @@ import {
   PaperWorkbenchConversation, type PaperWorkbenchConversationInjected,
 } from './PaperWorkbenchConversation.tsx'
 import { PaperWorkbenchPage, type PaperWorkbenchPageInjected } from './PaperWorkbenchPage.tsx'
+import { PaperNewSessionAction, type PaperNewSessionActionInjected } from './new-session-action.tsx'
+import { watchNewSessionReveal } from './new-session-reveal.ts'
 
 /** Scene-editing tools that render a dedicated Excalidraw card. */
 const EXCALIDRAW_TOOL_VIEWS = [
@@ -141,7 +145,7 @@ body[data-ds-bg-image] [data-ui-polish-excalidraw] {
 export const PAPER_WORKBENCH_PANEL = 'paperWorkbench' as MainPanelId
 
 /** Required services: settings transport plus slots/locale for the registrations. */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme']
+export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme', 'layout']
 
 /**
  * Client plugin body: bind the background preference, paint the body, and
@@ -420,6 +424,25 @@ export function apply(ctx: ClientContext): void {
     label: () => t('paper.workbench'),
     locale: NS,
   }, PaperWorkbenchIcon))
+
+  // A Workspace represents one paper, so starting a Session opens that paper's
+  // workbench instead of the empty Conversation. The click arms a reveal that
+  // re-selects the workbench once the Session navigation shows the Conversation.
+  const selectWorkbench = (): void => {
+    try {
+      ctx.layout.selectPanel(PAPER_WORKBENCH_PANEL)
+    } catch (_panelUnavailable) {
+      // A deployment without this panel keeps the Conversation; starting a
+      // Session must not fail because the workbench is absent.
+    }
+  }
+  const newSessionReveal = watchNewSessionReveal(ctx.layout.panelInfo, selectWorkbench)
+  ctx.effect(() => () => { newSessionReveal.dispose() }, 'ui-polish: new-session workbench reveal')
+  ctx.slots.inject('sidebar.session.action', () => ctx.slots.register({
+    name: 'sidebar.session.action',
+    id: 'paper-workbench-new-session',
+    inject: (): PaperNewSessionActionInjected => ({ requestWorkbench: () => { newSessionReveal.notify() } }),
+  }, PaperNewSessionAction))
 
   ctx.slots.inject('conversation.view', function* () {
     // Git panel as a conversation view tab: appears in the top tab ring right

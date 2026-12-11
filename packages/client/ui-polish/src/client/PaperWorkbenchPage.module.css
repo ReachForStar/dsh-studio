@@ -42,8 +42,10 @@
   cursor: pointer;
 }
 
-.stage:hover {
-  color: var(--dsw-alias-label-primary);
+@media (hover: hover) {
+  .stage:hover {
+    color: var(--dsw-alias-label-primary);
+  }
 }
 
 .stage[aria-selected='true'] {

@@ -116,6 +116,22 @@ async function bench(initial: { modelPricing?: string } = {}) {
     settings: { describe, mutate },
     ssh,
   })
+  // The New-session wrapper selects the workbench through `ctx.layout`.
+  const selectedPanels: Array<string | null> = []
+  const panelListeners = new Set<() => void>()
+  let activePanelId: string | null = null
+  const layout = {
+    selectPanel: (panelId: string | null) => {
+      selectedPanels.push(panelId)
+      activePanelId = panelId
+      for (const fn of panelListeners) fn()
+    },
+    panelInfo: {
+      getSnapshot: () => ({ activePanelId }),
+      subscribe: (fn: () => void) => { panelListeners.add(fn); return () => { panelListeners.delete(fn) } },
+    },
+  }
+  ctx.provide('layout', layout as never)
   // Mount the settings domain plugin (the rc.8 binder is a Service constructed
   // inside its apply, not a standalone plugin class).
   await ctx.plugin({ inject: [...settingsInject], apply: settingsApply }).await()
@@ -128,13 +144,14 @@ async function bench(initial: { modelPricing?: string } = {}) {
         [DOCK]: { kind: 'list', scope: 'session' },
         main: { kind: 'keyed', scope: 'root' },
         'sidebar.panellist': { kind: 'list', scope: 'root' },
+        'sidebar.session.action': { kind: 'hoc', scope: 'root' },
         'conversation.view': { kind: 'list', scope: 'session' },
         'tool.call.toolview': { kind: 'keyed', scope: 'session' },
       },
     } as never,
     () => null,
   )
-  return { ctx, slots, locale, events, ssh, mutate }
+  return { ctx, slots, locale, events, ssh, mutate, selectedPanels, layout }
 }
 
 afterEach(() => {
@@ -145,7 +162,7 @@ afterEach(() => {
 
 describe('ui-polish apply', () => {
   it('declares the required services', () => {
-    expect(inject).toEqual(['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme'])
+    expect(inject).toEqual(['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme', 'layout'])
   })
 
   it('registers the settings rows, dock entries, and view tabs, and unwinds on dispose', async () => {
@@ -192,6 +209,16 @@ describe('ui-polish apply', () => {
     await managedConversation(withWorkspace.slots).openWorkspace(workspaceId, adopt)
     expect(openWorkspace).toHaveBeenCalledWith(workspaceId, adopt)
     await second.dispose()
+  })
+
+  it('registers the New-session wrapper and unwinds it on dispose', async () => {
+    const b = await bench()
+    const fiber = b.ctx.plugin({ inject: [...inject], apply })
+    await fiber.await()
+    expect(b.slots.entries('sidebar.session.action').map(entry => entry.component))
+      .toEqual([expect.any(Function)])
+    await fiber.dispose()
+    expect(b.slots.entries('sidebar.session.action')).toHaveLength(0)
   })
 
   it('the background row inject writes through the runtime and syncs the store', async () => {
@@ -276,10 +303,9 @@ describe('ui-polish apply', () => {
   it('opens the paper reader through its public tab kind when both faces exist', async () => {
     const b = await bench()
     const openTab = vi.fn()
-    const selectPanel = vi.fn()
+    const selectPanel = vi.spyOn(b.layout, 'selectPanel')
     b.ctx.provide('sidebarRightTabs', { entries: () => [{ id: '@reachforstar/dsh-client-ui-paper-reader', kind: 'paperReader' }] } as never)
     b.ctx.provide('sidebarRight', { openTab } as never)
-    b.ctx.provide('layout', { selectPanel } as never)
     const fiber = b.ctx.plugin({ inject: [...inject], apply })
     await fiber.await()
     const entry = b.slots.entries('main').find(candidate => candidate.options.key === 'paperWorkbench')!

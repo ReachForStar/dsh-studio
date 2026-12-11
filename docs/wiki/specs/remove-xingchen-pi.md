@@ -68,5 +68,5 @@ status: active
 
 ## 关联
 
-- 任务清单：[task-remove-xingchen-pi.md](../../../task_todo/task-remove-xingchen-pi.md)
+- 任务清单：`task_todo/task-remove-xingchen-pi.md`（本地工作文件，未入库）
 - 相关记录：[星辰决策](../decisions/2026-09-19-xingchen-external-specialist-seats.md)、[pi 后端记录](../queries/pi-backend-implementation.md)、[合并策略](../decisions/2026-09-upstream-sync.md)

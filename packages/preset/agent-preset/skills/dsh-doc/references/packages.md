@@ -207,7 +207,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-agent-default-model` | yes | Default model selection shared by Agent entry points |
 | `@deepseek-ai/dsh-agent-loop` | yes | The concrete agent loop plugin for the DeepSeek Harness |
 | `@deepseek-ai/dsh-agent-tool-presentation` | yes | Deprecated tool presentation selector; use dsh-tool-registry-native or dsh-tool-registry-ptc directly |
-| `@deepseek-ai/dsh-pi-agent-loop` | yes | Pi coding-agent runtime as a dsh agent-loop backend (POC) |
 | `@deepseek-ai/dsh-session-store` | no | Event-sourced session store for the DeepSeek Harness: the plugin that provides ctx.sessions |
 | `@deepseek-ai/dsh-system-prompt` | yes | System prompt assembly registry for the DeepSeek Harness |
 | `@deepseek-ai/dsh-tool-registry-native` | no | Native tool registry plugin |
@@ -575,7 +574,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-subagent-spawn-in-process` | yes | In-process spawn subagent backend: runs a fresh child agent on ctx.agents |
 | `@deepseek-ai/dsh-tool-subagent` | yes | Model-facing subagent delegation tool over the ctx.subagents seam |
 | `@deepseek-ai/dsh-tool-subagent-control` | yes | Shared messaging, interruption, and child discovery tools for subagents |
-| `@reachforstar/dsh-subagent-pi` | yes | One-shot Pi coding agent subagent provider over the Pi RPC protocol |
 
 ## subprocess
 
@@ -643,9 +641,3 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | Package | Config | Description |
 |---|---|---|
 | `@deepseek-ai/dsh-workspace` | yes | Workspace entity registry (ctx.workspaceRegistry): durable workspace records with validated session attachment over the domain data form for the DeepSeek Harness |
-
-## xingchen
-
-| Package | Config | Description |
-|---|---|---|
-| `@reachforstar/dsh-xingchen` | yes | Xingchen multi-agent collaboration: four star-domain roles over A2A peers, heuristic routing, delegation tool, /review /bug /planning /clear commands, and the bundled git/run/log skills |

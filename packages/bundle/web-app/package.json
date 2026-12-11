@@ -39,8 +39,6 @@
     "presets/ptc.patch.yml",
     "presets/minimal.patch.yml",
     "presets/cordis.patch.yml",
-    "presets/xingchen-qiming.patch.yml",
-    "presets/pi.patch.yml",
     "lib/public-url-*.js",
     "lib/types/**/*.d.ts",
     "lib/types/**/*.d.ts.map",
@@ -55,9 +53,7 @@
         "./presets/standard.patch.yml",
         "./presets/ptc.patch.yml",
         "./presets/minimal.patch.yml",
-        "./presets/cordis.patch.yml",
-        "./presets/xingchen-qiming.patch.yml",
-        "./presets/pi.patch.yml"
+        "./presets/cordis.patch.yml"
       ]
     }
   },
@@ -223,7 +219,6 @@
     "@reachforstar/dsh-host-ssh-remotes": "workspace:*",
     "@reachforstar/dsh-tool-excalidraw": "workspace:*",
     "@reachforstar/dsh-tool-ssh": "workspace:*",
-    "@reachforstar/dsh-xingchen": "workspace:*",
     "commander": "^15.0.0",
     "open": "^11.0.2",
     "@deepseek-ai/dsh-client-remote-connection": "workspace:*",

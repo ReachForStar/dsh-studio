@@ -89,7 +89,7 @@ describe('config-driven session id', () => {
     const ctx = await makeCoreContext()
     // The config schema admits any string, so the runtime check owns this refusal.
     const config = { agents: [{ id: 'main', backend: 'oc', model: 'mock' }] } as never
-    await expect(ctx.plugin(AgentLoop, config)).rejects.toThrow('backend must be "dsh" or "pi"')
+    await expect(ctx.plugin(AgentLoop, config)).rejects.toThrow('backend must be "dsh"')
     await ctx.fiber.dispose()
   })
 
@@ -99,75 +99,6 @@ describe('config-driven session id', () => {
       agents: [{ id: 'main', sessionId: brandString<SessionId>('config-dsh'), backend: 'dsh', model: 'mock' }],
     })
     await expect.poll(() => ctx.agents.get(brandString<SessionId>('config-dsh'))).toBeDefined()
-    await ctx.fiber.dispose()
-  })
-
-  it('delegates a configured peer backend to that loop factory', async () => {
-    const ctx = await makeCoreContext()
-    // A peer loop owns its runtime; this factory hands the configured session to
-    // the default factory so the handle stays a real Agent rather than a stub.
-    ctx.agents.setFactory({
-      createAgent: async (_ownerCtx, options) => await ctx.agents.create({ ...options, meta: {} }),
-      resume: () => Promise.reject(new Error('the configured peer agent starts fresh')),
-      createFromData: () => Promise.reject(new Error('the configured peer agent starts fresh')),
-    }, 'pi')
-    await ctx.plugin(AgentLoop, { agents: [{ id: 'peer', backend: 'pi', model: 'mock' }] })
-    await expect.poll(() => ctx.agents.list()).toHaveLength(1)
-    expect(ctx.agents.list()[0]?.id).toMatch(/^peer-session-/u)
-    await ctx.fiber.dispose()
-  })
-
-  it('delegates a configured peer backend with its cwd and disposes the delegated handle', async () => {
-    const ctx = await makeCoreContext()
-    const disposals: string[] = []
-    const metas: unknown[] = []
-    ctx.agents.setFactory({
-      createAgent: async (_ownerCtx, options) => {
-        metas.push(options.meta)
-        // The peer loop owns its runtime; handing the session back to the
-        // default factory keeps the handle a real Agent rather than a stub.
-        const handle = await ctx.agents.create({
-          ...options,
-          meta: options.meta?.cwd === undefined ? {} : { cwd: options.meta.cwd },
-        })
-        return {
-          agent: handle.agent,
-          dispose: async () => {
-            disposals.push(String(options.sessionId))
-            await handle.dispose()
-          },
-        }
-      },
-      resume: () => Promise.reject(new Error('the configured peer agent starts fresh')),
-      createFromData: () => Promise.reject(new Error('the configured peer agent starts fresh')),
-    }, 'pi')
-    await ctx.plugin(AgentLoop, {
-      agents: [{ id: 'peer', backend: 'pi', cwd: '/workspace', model: 'mock' }],
-    })
-    await expect.poll(() => ctx.agents.list()).toHaveLength(1)
-    const [delegated] = ctx.agents.list()
-    expect(metas).toEqual([{ cwd: '/workspace', backend: 'pi' }])
-    expect(delegated?.session.header.cwd).toBe('/workspace')
-    // 发布先于委派返回：等一拍，让循环把句柄挂到自己的所有权表上。
-    await new Promise(resolve => setTimeout(resolve, 20))
-    await ctx.fiber.dispose()
-    // The loop owns the delegated handle, so its teardown disposes it exactly once.
-    expect(disposals).toHaveLength(1)
-  })
-
-  it('reports a peer loop that cannot start the configured agent', async () => {
-    const ctx = await makeCoreContext()
-    ctx.agents.setFactory({
-      createAgent: () => Promise.reject(new Error('peer loop unavailable')),
-      resume: () => Promise.reject(new Error('peer loop unavailable')),
-      createFromData: () => Promise.reject(new Error('peer loop unavailable')),
-    }, 'pi')
-    const failures: unknown[] = []
-    ctx.on('agent-loop/config-start-failed', (payload) => { failures.push(payload) })
-    await ctx.plugin(AgentLoop, { agents: [{ id: 'peer', backend: 'pi', model: 'mock' }] })
-    await expect.poll(() => failures.length).toBe(1)
-    expect(failures[0]).toMatchObject({ sessionId: expect.any(String) as string })
-    expect(ctx.agents.list()).toHaveLength(0)
     await ctx.fiber.dispose()
   })
 

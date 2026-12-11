@@ -113,16 +113,16 @@ describe('ApiSession Agent lookup and recovery', () => {
     await expect(agents.resolveObservedAgent(observed)).resolves.toEqual({ agent: resumed })
     expect(resume).toHaveBeenCalledWith(expect.objectContaining({ resumeSessionId: meta.id }))
 
-    // A preset that carries a loop backend passes it to the resume, mirroring the Pi backend.
+    // A preset that declares a loop backend passes it to the resume.
     ctx.provide('agentPresets', {
-      defaultId: 'pi-backed',
+      defaultId: 'dsh-backed',
       presetForSession: () => undefined,
-      resolve: () => Promise.resolve({ id: 'pi-backed', backend: 'pi' }),
-      mount: () => Promise.resolve({ id: 'pi-backed' }),
-      select: () => Promise.resolve('pi-backed'),
+      resolve: () => Promise.resolve({ id: 'dsh-backed', backend: 'dsh' }),
+      mount: () => Promise.resolve({ id: 'dsh-backed' }),
+      select: () => Promise.resolve('dsh-backed'),
     } as never)
     await expect(agents.resolveObservedAgent(observed)).resolves.toEqual({ agent: resumed })
-    expect(resume).toHaveBeenLastCalledWith(expect.objectContaining({ backend: 'pi' }))
+    expect(resume).toHaveBeenLastCalledWith(expect.objectContaining({ backend: 'dsh' }))
 
     const invalid = {
       ...observed,

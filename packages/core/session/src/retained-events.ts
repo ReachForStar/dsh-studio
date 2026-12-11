@@ -1,7 +1,7 @@
 /**
  * Declarations retained only so sessions written by released builds stay readable.
  *
- * These six event types lost their producers when the fork removed the
+ * These event types lost their producers when the fork removed the
  * capabilities it adopted from qwen-code, pi, opencode, and codex. The members
  * stay declared because the reader refuses unknown types unless the record
  * carries `ignorable`, so dropping them would make existing logs unsafe to

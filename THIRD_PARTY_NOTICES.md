@@ -184,7 +184,6 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`tencentcloud-sdk-nodejs-teo`](https://github.com/tencentcloud/tencentcloud-sdk-nodejs) | Apache-2.0 |
 | [`tsx`](https://github.com/privatenumber/tsx) | MIT |
 | [`turndown`](https://github.com/mixmark-io/turndown) | MIT |
-| [`typebox`](https://github.com/sinclairzx81/typebox) | MIT |
 | [`typescript`](https://github.com/microsoft/TypeScript) | Apache-2.0 |
 | [`undici`](https://github.com/nodejs/undici) | MIT |
 | [`uqr`](https://github.com/unjs/uqr) | MIT |

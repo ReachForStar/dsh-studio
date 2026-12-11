@@ -26,7 +26,7 @@ const header = z.object({
   origin: z.enum(['subagent', 'side']).optional(),
   delegationDepth: z.number().int().nonnegative().default(0),
   agentPreset: z.string().optional(),
-  backend: z.enum(['dsh', 'pi']).optional(),
+  backend: z.literal('dsh').optional(),
 }).strict()
 const event = z.object({
   type: z.string(),

@@ -3,12 +3,14 @@ title: pi 后端（pi-agent-loop）
 type: entity
 tags: [pi, agent-loop, backend, session, amax]
 created: 2026-09-17
-updated: 2026-10-27
+updated: 2026-12-10
 sources: []
-status: active
+status: superseded
 ---
 
 # pi 后端（pi-agent-loop）
+
+> **已下线（2026-12-10）。** `packages/core/pi-agent-loop` 与 `packages/subagent/subagent-pi` 已从仓库删除，本页仅保留设计历史。`AgentBackend` 的 `'pi'` 取值仍保留在会话头契约中，含该值的历史会话可读但无法按 `pi` 后端恢复。详见[下线记录](../queries/remove-xingchen-pi.md)。
 
 ## 职责
 

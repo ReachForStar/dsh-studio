@@ -21,10 +21,6 @@ export type AgentPresetSettingsKey =
   | 'presetMinimalDescription'
   | 'presetCordisName'
   | 'presetCordisDescription'
-  | 'presetXingchenQimingName'
-  | 'presetXingchenQimingDescription'
-  | 'presetPiName'
-  | 'presetPiDescription'
   | 'inUse'
   | 'noDescription'
   | 'brokenBadge'
@@ -64,13 +60,7 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   presetCordisDescription:
     'Customize DSH through conversation. Let the agent write plugins that add features or UI, or combine tools and prompts to create your own mode.',
 
-  presetXingchenQimingName: 'Qiming · Star-domain Router',
-  presetXingchenQimingDescription:
-    'General full-stack guide and the default routing role of the star-domain multi-agent system. Specialist tasks belonging to Tianquan/Yaoguang/Tianliang are delegated to the matching A2A specialist through xingchen_route.',
 
-  presetPiName: 'Pi Backend',
-  presetPiDescription:
-    'A session backend driven by the Pi coding-agent runtime, with switchable models and tools.',
 
   inUse: 'New task default',
 
@@ -113,14 +103,7 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
   presetCordisName: '创造模式',
   presetCordisDescription: '用对话定制 DSH：让 Agent 编写插件，添加新功能或界面；也能组合工具和提示词，创建自己的模式。',
 
-  presetXingchenQimingName: '启明 · 星域路由',
-  presetXingchenQimingDescription: '通用全栈开发引导者，星域多智能体协作系统的默认路由角色；明确属于天权/瑶光/天梁的专家任务经 xingchen_route 委派给对应 A2A 专家。',
-
-  presetPiName: 'Pi 后端',
-  presetPiDescription: '由 Pi coding-agent 运行时驱动的会话后端，可切换模型/工具。',
-
   inUse: '新任务默认',
-
   noDescription: '暂无描述。',
   brokenBadge: '加载失败',
 
@@ -163,10 +146,6 @@ export const ja = {
   'presetMinimalDescription': 'エージェントはターミナルと画像読み取りを使用し、コンテキスト圧縮にも対応します。基本的な性能のテストや比較に役立ちます。',
   'presetCordisName': 'クリエイターモード',
   'presetCordisDescription': '会話を通じて DSH をカスタマイズします。機能や UI を追加するプラグインをエージェントに書かせたり、ツールとプロンプトを組み合わせて独自のモードを作成したりできます。',
-  'presetXingchenQimingName': '啓明 · 星域ルーター',
-  'presetXingchenQimingDescription': '星域マルチエージェント構成の既定ルーティング役を務める汎用フルスタック案内役。天権・瑶光・天梁に属する専門タスクは xingchen_route で対応する A2A 専門家に委任します。',
-  'presetPiName': 'Pi バックエンド',
-  'presetPiDescription': 'Pi coding-agent ランタイムが駆動するセッション バックエンドで、モデルとツールを切り替えられます。',
   'inUse': '新しいタスクの既定',
   'noDescription': '説明はありません。',
   'brokenBadge': '読み込みに失敗',
@@ -207,12 +186,6 @@ export const es = {
   presetCordisDescription:
     'Personaliza DSH a través de la conversación. Deje que el agente escriba complementos que agreguen funciones o interfaz de usuario, o combine herramientas e indicaciones para crear su propio modo.',
 
-  presetXingchenQimingName: 'Qiming · Enrutador del dominio estelar',
-  presetXingchenQimingDescription:
-    'Guía full-stack general y función de enrutamiento predeterminada del sistema multiagente del dominio estelar. Las tareas especializadas de Tianquan/Yaoguang/Tianliang se delegan al especialista A2A correspondiente mediante xingchen_route.',
-  presetPiName: 'Backend Pi',
-  presetPiDescription:
-    'Un backend de sesión impulsado por el entorno de ejecución Pi coding-agent, con modelos y herramientas intercambiables.',
   inUse: 'Nueva tarea predeterminada',
 
   noDescription: 'Sin descripción.',
@@ -258,12 +231,6 @@ export const fr = {
   presetCordisDescription:
     "Personnalisez DSH via la conversation. Laissez l'agent écrire des plugins qui ajoutent des fonctionnalités ou une interface utilisateur, ou combinez des outils et des invites pour créer votre propre mode.",
 
-  presetXingchenQimingName: 'Qiming · Routeur du domaine stellaire',
-  presetXingchenQimingDescription:
-    'Guide full-stack général et rôle de routage par défaut du système multi-agents du domaine stellaire. Les tâches spécialisées relevant de Tianquan/Yaoguang/Tianliang sont déléguées au spécialiste A2A correspondant via xingchen_route.',
-  presetPiName: 'Backend Pi',
-  presetPiDescription:
-    'Un backend de session piloté par l\'environnement Pi coding-agent, avec des modèles et des outils interchangeables.',
   inUse: 'Nouvelle tâche par défaut',
 
   noDescription: 'Aucune description.',
@@ -309,12 +276,6 @@ export const de = {
   presetCordisDescription:
     'Passen Sie DSH durch Gespräche an. Lassen Sie den Agenten Plugins schreiben, die Funktionen oder Benutzeroberflächen hinzufügen, oder kombinieren Sie Tools und Eingabeaufforderungen, um Ihren eigenen Modus zu erstellen.',
 
-  presetXingchenQimingName: 'Qiming · Sternenbereich-Router',
-  presetXingchenQimingDescription:
-    'Allgemeiner Full-Stack-Leitfaden und die standardmäßige Routing-Rolle des Multi-Agenten-Systems im Sternenbereich. Fachaufgaben von Tianquan/Yaoguang/Tianliang werden über xingchen_route an den passenden A2A-Spezialisten delegiert.',
-  presetPiName: 'Pi-Backend',
-  presetPiDescription:
-    'Ein Sitzungs-Backend, das von der Pi-coding-agent-Laufzeit angetrieben wird, mit umschaltbaren Modellen und Werkzeugen.',
   inUse: 'Neuer Aufgabenstandard',
 
   noDescription: 'Keine Beschreibung.',
@@ -360,12 +321,6 @@ export const ru = {
   presetCordisDescription:
     'Настройте DSH через разговор. Позвольте агенту писать плагины, которые добавляют функции или пользовательский интерфейс, или комбинируйте инструменты и подсказки для создания собственного режима.',
 
-  presetXingchenQimingName: 'Qiming · Маршрутизатор звёздного домена',
-  presetXingchenQimingDescription:
-    'Универсальный наставник по полному стеку и роль маршрутизации по умолчанию в мультиагентной системе звёздного домена. Специализированные задачи Тяньцюань/Яогуан/Тяньлян передаются соответствующему специалисту A2A через xingchen_route.',
-  presetPiName: 'Бэкенд Pi',
-  presetPiDescription:
-    'Бэкенд сеансов на основе среды выполнения Pi coding-agent с переключаемыми моделями и инструментами.',
   inUse: 'Новая задача по умолчанию',
 
   noDescription: 'Нет описания.',
@@ -411,12 +366,6 @@ export const pt = {
   presetCordisDescription:
     'Personalize DSH por meio de conversa. Deixe o agente escrever plug-ins que adicionem recursos ou UI, ou combine ferramentas e prompts para criar seu próprio modo.',
 
-  presetXingchenQimingName: 'Qiming · Roteador do domínio estelar',
-  presetXingchenQimingDescription:
-    'Guia full-stack geral e a função de roteamento padrão do sistema multiagente do domínio estelar. Tarefas especializadas de Tianquan/Yaoguang/Tianliang são delegadas ao especialista A2A correspondente por meio de xingchen_route.',
-  presetPiName: 'Backend Pi',
-  presetPiDescription:
-    'Um backend de sessão movido pelo ambiente Pi coding-agent, com modelos e ferramentas alternáveis.',
   inUse: 'Novo padrão de tarefa',
 
   noDescription: 'Nenhuma descrição.',

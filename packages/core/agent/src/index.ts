@@ -448,14 +448,10 @@ export class AgentRegistry extends Service {
     return dispose
   }
 
-  /** Return the active creation factory for one loop backend. */
+  /** Return the active creation factory for the loop backend. */
   private requireFactory(backend: AgentBackend = DEFAULT_AGENT_BACKEND): FactorySlot {
     const slot = this.factories.get(backend)
-    if (slot === undefined) {
-      throw new Error(backend === DEFAULT_AGENT_BACKEND
-        ? NO_FACTORY_MESSAGE
-        : `no agent factory registered for backend "${backend}" (load an agent-loop plugin)`)
-    }
+    if (slot === undefined) throw new Error(NO_FACTORY_MESSAGE)
     return slot
   }
 

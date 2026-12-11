@@ -9,7 +9,7 @@ updated: 2026-12-10
 
 ## 实体 entities
 
-- [pi 后端（pi-agent-loop）](entities/pi-backend.md) — Pi 运行时作为 dsh 第二后端：职责、关键文件、上下游依赖与合并上游后的 API 适配。
+- [pi 后端（pi-agent-loop，已下线）](entities/pi-backend.md) — Pi 运行时作为 dsh 第二后端：职责、关键文件、上下游依赖与合并上游后的 API 适配；2026-12-10 随包删除，仅存设计历史。
 - [llm-pi-ai（pi-ai 适配器与提供方路由）](entities/llm-pi-ai.md) — 提供方路由、模型目录解析链，以及无内置目录网关的运行期端点目录读取。
 - [统计浮层（StatsFloat）](entities/stats-float.md) — 费用卡片的口径（当前工作区全部会话及其子会话）、数据源与两条计价路径；总 token、会话数、月度预算对比、当前会话 token 时间线、各会话成本行与宿主进程/系统读数（2 秒轮询），以及预算双 store 同步的原因。
 - [A2A 栈（dsh-a2a / dsh-a2a-host / dsh-tool-a2a）](entities/a2a-stack.md) — 自研 A2A：协议层、宿主端点、对等端工具、状态网关与 Kafka 总线；零依赖、`contextId` 即会话 id、Loader default 导出踩坑、按 a2a-bridge 方案对接的两通道与 skill 契约，以及 `kafka-detect` 的启动与失败留证。
@@ -18,7 +18,7 @@ updated: 2026-12-10
 - [fork Web 面板（ui-polish 的 Git/LaTeX/SSH/画布标签页）](entities/fork-web-panels.md) — 面板职责、`/git/*` 路由表（多仓库卡片、规则与生成模型、合并状态）、`ctx.fs` 接缝之外的守卫与编辑边界，以及文件面板去重。
 - [LaTeX 面板（/latex 路由与 Overleaf 式编辑流程）](entities/latex-panel.md) — 项目发现/文件树/路径基准、xelatex+bibtex 临时镜像编译链路（含文件数/字节/单文件边界与缺失引用诊断）、字体与 tlmgr 安装、AI 写作的模型路由与安全边界。
 - [工作区文件删除（ctx.fs.remove → workspaceFiles.delete → 右侧栏文件树）](entities/workspace-file-deletion.md) — 四层删除链的各层要点、父目录围栏与 `FS_NOT_EMPTY`，以及 `workspaceFiles/remove` 与客户端命名空间服务撞名导致整包启动失败、改方法名后必须重建两侧产物的踩坑。
-- [星域多智能体协作（dsh-xingchen）](entities/xingchen-multi-agent.md) — 四角色划分、本地与 A2A 席位的配置判断、派发入口、会话投影与现有预设接线；2026-10-27 新增 `autoRoute` 自动路由（`enabled` + `holdRole`）接入 `agent/pre-step`。
+- [星域多智能体协作（dsh-xingchen，已下线）](entities/xingchen-multi-agent.md) — 四角色划分、本地与 A2A 席位的配置判断、派发入口、会话投影与现有预设接线；2026-10-27 新增 `autoRoute` 自动路由（`enabled` + `holdRole`）接入 `agent/pre-step`；2026-12-10 随包删除，页面标记 `superseded`。
 - [本地 A2A 联调栈（deploy/a2a）](entities/local-a2a-stack.md) — 一条命令拉起 Kafka + 三网关 + Web；已运行则跳过、Kafka 停了自动重启、配置单一来源（`A2A_CONFIG`）与运行期日志位置；Linux 上 `sg docker` 提权、网关 `npm ci` 前置、9310 双占用让位规则。
 - [论文阅读器（ui-paper-reader）](entities/ui-paper-reader.md) — 右侧栏 PDF 阅读页：宿主 `/paper-reader` 与 `/paper-reader/translate` 路由、PDF.js Worker 与内联资源、归一化高亮几何、选中菜单四项动作（提问填草稿不发送、翻译跟随会话模型路由流式译文）与 8 语言文案。
 - [论文工作台（ui-polish 的全局面板）](entities/paper-workbench.md) — 左侧一级入口的 `main` 全局面板，四个标签切换四个整屏子界面：阅读内嵌阅读器页面、实验就地渲染 `conversation.content` Factory、写作内嵌 LaTeX、版本内嵌 Git；非活动子界面保持挂载；根作用域经 `useSessions` 的 `mainView` 保留取工作区。
@@ -54,11 +54,13 @@ updated: 2026-12-10
 
 - [会话快照基线债务清偿（test:snapshot 18 红 → 0 红）](specs/snapshot-baseline-debt-repair.md) — 问题陈述、验收边界、设计决策与验证方式；覆盖出厂禁用 apply_patch、Office 改名、连接器可执行位、侧车共享失效与压缩阈值漂移。
 - [论文工作台定位：阅读 → 实验 → 写作全流程](specs/paper-workbench-positioning.md) — 四段盘点与验收标准：左侧一级入口的四段子界面、实验即就地渲染的 harness 会话、写作/版本跟随当前工作区，含成功与失败边界。
+- [删除星辰路由与自研 Pi 后端](specs/remove-xingchen-pi.md) — 保留判据（上游实现 vs 自研）、`xingchen/dispatch-progress` 与 `a2a-seat` 的保留声明方案、验收边界与验证方式。
 
 ## 查询沉淀 queries
 
 - [客户端两门禁：依赖样式表的解析口径与消费者类型负控制夹具](queries/client-gates-stylesheet-and-consumer-types.md) — `verify-client-packages` 与 `verify-client-package-consumer-types` 的两处脱节：exports 只在 development/production 下声明画布 CSS 导致门禁读不到构建能编译的文件（构建与门禁改用同一份物理路径回退），以及合并上游时夹具的 package-root 拼写被整批改成 `/client` 使负控制失效；含反证方法与 `constraints` 两项既有债务。
 
+- [下线星辰路由与自研 Pi 后端（2026-12-10）](queries/remove-xingchen-pi.md) — 四个包的上游来源核实、三个包与两个预设的删除面、保留 `llm-pi-ai` 的判据，以及已发布会话事件词汇「声明保留、生产者删除」的处置与复发预防。
 - [qwen-code 能力采纳与回退](queries/qwen-code-capability.md) — 2026-11-11/12 落地的 11 项（Agent Plugins、工具检索、记忆、摘要、建议、推测、Arena、通道投递）与 2026-11-23 的回退方式；含保留事件声明与来源、未采纳项。
 - [pi 能力采纳与回退](queries/pi-capability.md) — 2026-11-17/18 落地的 8 项（虚拟模型、分类器/图像、codemode、提示模板、输入三态、标签、检查点、handoff）与回退；pi 后端与 llm-pi-ai 不在本轮范围。
 - [opencode 能力采纳与回退](queries/opencode-capability.md) — 17 项落点与回退：缓存保活、卡带、OpenAPI、尾部修复、Mermaid、输出续跑、fork 提示、参数修复、资源订阅、按轮来源、PTC 预算、日志导入、审批规则、连接池、侧问面板。

@@ -193,8 +193,7 @@ function isHeaderLine(value: unknown): value is HeaderLine {
     && ((value as { agentPreset?: unknown }).agentPreset === undefined
       || typeof (value as { agentPreset?: unknown }).agentPreset === 'string')
     && ((value as { backend?: unknown }).backend === undefined
-      || (value as { backend?: unknown }).backend === 'dsh'
-      || (value as { backend?: unknown }).backend === 'pi')
+      || (value as { backend?: unknown }).backend === 'dsh')
   )
 }
 

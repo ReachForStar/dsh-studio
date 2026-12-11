@@ -446,42 +446,37 @@ describe('AgentRegistry factory seam', () => {
     expect(states.get(raw!)).toEqual(['create', 'resume', 'createFromData'])
   })
 
-  it('routes create and resume across loop backends', async () => {
+  it('routes create and resume to the registered loop backend', async () => {
     const ctx = new Context()
     await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     const dsh = stubFactory(ctx)
-    const pi = stubFactory(ctx)
     ctx.agents.setFactory(dsh.factory, 'dsh')
-    ctx.agents.setFactory(pi.factory, 'pi')
 
     await ctx.agents.create({ sessionId: SessionId('dsh-explicit'), meta: { backend: 'dsh' } })
-    await ctx.agents.create({ sessionId: SessionId('pi-session'), meta: { backend: 'pi' } })
     await ctx.agents.create({ sessionId: SessionId('dsh-implicit') })
-    await ctx.agents.resume({ resumeSessionId: SessionId('pi-resume'), backend: 'pi' })
+    await ctx.agents.resume({ resumeSessionId: SessionId('dsh-resume'), backend: 'dsh' })
 
     expect(dsh.calls.create.map(call => call.options.sessionId)).toEqual([
       SessionId('dsh-explicit'), SessionId('dsh-implicit'),
     ])
-    expect(pi.calls.create.map(call => call.options.sessionId)).toEqual([SessionId('pi-session')])
-    expect(pi.calls.resume.map(call => call.options.resumeSessionId)).toEqual([SessionId('pi-resume')])
+    expect(dsh.calls.resume.map(call => call.options.resumeSessionId)).toEqual([SessionId('dsh-resume')])
   })
 
   it('rejects a duplicate factory within the same loop backend', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
-    ctx.agents.setFactory(stubFactory(ctx).factory, 'pi')
-    expect(() => ctx.agents.setFactory(stubFactory(ctx).factory, 'pi')).toThrow(/already registered/)
+    ctx.agents.setFactory(stubFactory(ctx).factory, 'dsh')
+    expect(() => ctx.agents.setFactory(stubFactory(ctx).factory, 'dsh')).toThrow(/already registered/)
   })
 
   it('fails a create for a loop backend with no registered factory', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
-    ctx.agents.setFactory(stubFactory(ctx).factory, 'dsh')
-    await expect(ctx.agents.create({ sessionId: SessionId('pi'), meta: { backend: 'pi' } }))
+    await expect(ctx.agents.create({ sessionId: SessionId('unregistered'), meta: { backend: 'dsh' } }))
       .rejects.toThrow(/no agent factory/)
   })
 })

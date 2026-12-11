@@ -6,9 +6,8 @@ import type {
 import { isAppendSurfaceEvent } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-tool-registry-ptc/client'
 import { PartialArguments } from '@deepseek-ai/dsh-util-values'
-import type {} from '@reachforstar/dsh-xingchen/client'
 import type { ChatNode, ToolChatData } from '../contract/chat-nodes.ts'
-import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode, contextLocation, dispatchProgress } from './common.ts'
+import { CHAT_SYNTHETIC_SEQ_OFFSETS, chatNode, contextLocation } from './common.ts'
 
 declare module '../contract/chat-nodes.ts' {
   interface ChatNodeDataMap {
@@ -327,9 +326,6 @@ export const toolDefinition: ConversationNodeDefinition<ToolState> = {
     if (event.type === 'tool/result' && isAppendSurfaceEvent(event)) {
       return { id: String(event.data.message.source.callId), role: 'update' }
     }
-    if (event.type === 'xingchen/dispatch-progress' && event.data.callId !== undefined) {
-      return { id: String(event.data.callId), role: 'update' }
-    }
     if (event.type === 'tool/ptc-dispatch-start' || event.type === 'tool/ptc-dispatch') {
       const rootCallId: unknown = event.data.rootCallId
       return typeof rootCallId === 'string' && rootCallId !== ''
@@ -350,11 +346,6 @@ export const toolDefinition: ConversationNodeDefinition<ToolState> = {
       const running = root !== undefined && !('kind' in root) && root.phase === 'start' ? root : undefined
       const result = rootResult(match, running)
       return result === undefined ? context.state : { ...context.state, root: result }
-    }
-    if (match.event.type === 'xingchen/dispatch-progress') {
-      const running = context.state.root !== undefined && !('kind' in context.state.root) ? context.state.root : undefined
-      if (running === undefined) return context.state
-      return { ...context.state, root: { ...running, liveProgress: dispatchProgress(match) } }
     }
     return updateDispatch(context.state, match)
   },
@@ -394,7 +385,6 @@ export function registerToolConversationNode(ctx: Context): void {
       'assistant/live-chunk': match,
       'tool/call': match,
       'tool/result': match,
-      'xingchen/dispatch-progress': match,
       'tool/ptc-dispatch-start': match,
       'tool/ptc-dispatch': match,
     },

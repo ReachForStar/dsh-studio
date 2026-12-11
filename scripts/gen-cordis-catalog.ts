@@ -190,7 +190,6 @@ export const SERVICE_PAGE: Record<string, string> = {
   a2a: 'a2a.md',
   a2aHost: 'a2a.md',
   sshSftp: 'ssh-sftp.md',
-  xingchen: 'xingchen.md',
 }
 
 /**
@@ -1462,7 +1461,7 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   WorkspaceFileDeletion: 'Host workspace file endpoint contract is owned by packages/api/workspace-files/README.md',
   WorkspaceFileDeleteOptions: 'Host workspace file endpoint contract is owned by packages/api/workspace-files/README.md',
   WorkspaceFileWriteGuard: 'Host workspace file endpoint contract is owned by packages/api/workspace-files/README.md',
-  XingchenSpecialistId: 'xingchen.md',
+  XingchenSpecialistId: 'session.md',
 }
 
 /** Repository data policy consumed by the Cordis catalog projector. */

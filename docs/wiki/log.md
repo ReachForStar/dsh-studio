@@ -1626,3 +1626,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 根因：上游带入的 5 个工作流（`plugin-compat`、`plugin-compat-publish`、`pr-check-on-head-branch`、`pr-check-on-base-branch`、`pr-check-after-approve`）都引用这个在公开 GitHub 上不存在的 action；fork 也没有其自托管运行器与所需 secrets。
 - 处理：按 fork 既有 CI 策略删除这 5 个工作流；决策页第 3 条补充记录。
 - 验证：全仓无剩余引用；`test:docs` 通过。
+
+## [2026-12-11] docs | README 同步文枢命名与已下线子系统
+
+- 合并 `me/master` 的 README 重写：删除星域与 Pi 后端章节，保留 A2A 网关与对等端工具章节；首段补充「基于官方 DSH 的自定义分支」说明。
+- 保留文枢（Wenshu）标题、论文工作台定位与四段子界面表格。
+- 包清单更新：`ui-polish` 描述改为四段同屏论文工作台，新增 `ui-paper-reader` 条目。
+- 验证：`verify-md-links` 3386 个文件通过；`test:docs` 21/21。

@@ -4,7 +4,7 @@
 
 文枢是一个**论文工作台**：在同一会话里，把一篇论文从阅读、跑实验一直带到写作成稿。
 
-它构建于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）之上。DeepSeek Harness 是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架），提供**一切皆插件**的架构与 [Cordis](https://github.com/cordiverse/cordis)，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
+本仓库是基于官方 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的自定义分支：以官方发布版为基础，在其上叠加论文工作台、A2A 网关与本地联调栈、Web GUI 打磨与模型面向的白板工具。所有新增仍以 Cordis 插件形态交付，通过组合挂载，官方核心保持不变。DeepSeek Harness 由 [DeepSeek AI](https://deepseek.com) 开发，提供**一切皆插件**的架构与 [Cordis](https://github.com/cordiverse/cordis)，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 
 文档：[https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
 
@@ -21,29 +21,21 @@
 
 ## 相对官方版本的定制
 
-### 星域多智能体（启明 + 天权 / 瑶光 / 天梁）
+### A2A 网关与对等端工具
 
 | 包 | 本分支新增 |
 |---|---|
-| [`@deepseek-ai/dsh-xingchen`](packages/xingchen/xingchen/README.zh.md) | 启明把会话路由到三个专家席——天权（架构与代码评审）、瑶光（缺陷复现）、天梁（交付计划）——经 `/review`、`/bug`、`/planning` 触发，在进程内作为子代理或经 A2A 对等端执行；席位答复以 assistant 角色进入转录。详见[星域路由](docs/subsystems/xingchen.zh.md)。 |
 | [`@deepseek-ai/dsh-a2a`](packages/a2a/a2a/README.zh.md) | A2A 客户端：协议类型、直连 HTTP 派发，以及承载任务与事件回放的 Kafka 总线通道。 |
 | [`@deepseek-ai/dsh-a2a-host`](packages/a2a/a2a-host/README.zh.md) | 本部署对外发布的 A2A 宿主端点，用于接收对等端请求。 |
 | [`@deepseek-ai/dsh-tool-a2a`](packages/a2a/tool-a2a/README.zh.md) | 模型面向的对等端工具（`a2a_peers`、`a2a_send`），用于对话内派发。 |
 | [`deploy/a2a/`](deploy/a2a/README.zh.md) | 本地联调栈：三 broker Kafka 集群、已迁入本仓库的三台 A2A 网关与 Web 应用，一条命令拉起且已运行则跳过。 |
 
-### Pi 后端
-
-| 包 | 本分支新增 |
-|---|---|
-| [`@deepseek-ai/dsh-pi-agent-loop`](packages/core/pi-agent-loop/README.zh.md) | 把 Pi 编码 agent 作为原生循环之外的第二会话后端，按会话选择。 |
-| [`@deepseek-ai/dsh-subagent-pi`](packages/subagent/subagent-pi/README.zh.md) | 通过 RPC 模式把任务委派给 [Pi 编码 agent](https://github.com/earendil-works/pi) 的子代理提供方。 |
-| [`@deepseek-ai/dsh-llm-pi-ai`](packages/llm/llm-pi-ai/README.zh.md) | Pi 后端使用的提供方路由与模型目录解析。 |
-
 ### Web GUI、工作区与工具
 
 | 包 | 本分支新增 |
 |---|---|
-| [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.zh.md) | Web GUI 打磨：全局背景图片（上传上限 10MB，启用后结构面转为透明）、按模型单价估算每条已结算消息费用的会话统计浮窗（模型费率卡可编辑）、会话视图内的就地 Git 与 LaTeX 面板、内嵌 Excalidraw 白板标签页（与模型的工具共享同一场景）、可配置的自动压缩上下文阈值。 |
+| [`@deepseek-ai/dsh-client-ui-polish`](packages/client/ui-polish/README.zh.md) | Web GUI 打磨：四段同屏的论文工作台（阅读 / 实验 / 写作 / 版本）、全局背景图片（上传上限 10MB，启用后结构面转为透明）、按模型单价估算每条已结算消息费用的会话统计浮窗（模型费率卡可编辑）、内嵌 Excalidraw 白板标签页（与模型的工具共享同一场景）、可配置的自动压缩上下文阈值。 |
+| [`@reachforstar/dsh-client-ui-paper-reader`](packages/client/ui-paper-reader/README.zh.md) | 论文阅读器：PDF.js 原排版渲染、文字高亮与笔记、选区提问填入会话草稿、选区或全文翻译。 |
 | [`@deepseek-ai/dsh-tool-excalidraw`](packages/fs/tool-excalidraw/README.zh.md) | 模型面向的白板工具——场景、图形、元素、布局、图片与导出操作，读写画布标签页渲染的同一批工作区场景文件。 |
 | [`@deepseek-ai/dsh-client-ui-ssh`](packages/client/ui-ssh/README.zh.md) 以及 [`@deepseek-ai/dsh-remote-ssh`](packages/remote/ssh/README.zh.md)、[`@deepseek-ai/dsh-remote-fs-sftp`](packages/remote/fs-sftp/README.zh.md)、[`@deepseek-ai/dsh-remote-subprocess-sftp`](packages/remote/subprocess-sftp/README.zh.md) | SSH/SFTP 工作区：Web UI 内的交互式终端面板，以及共用同一 SFTP 接缝的远端文件系统与子进程提供方。 |
 | [`deploy/brand/`](deploy/brand/README.zh.md) | Web 应用背景图资产，附布局带来的浅色主题可读性约束与各候选图所用的提示词。 |

@@ -3,7 +3,7 @@ title: 合并上游 upstream/master（2026-09）
 type: decision
 tags: [upstream-sync, merge, cordis, ssh, session-format]
 created: 2026-09-17
-updated: 2026-11-18
+updated: 2026-12-11
 sources: []
 status: active
 ---
@@ -35,7 +35,7 @@ fork（ReachForStar/dsh-studio）自分叉点起有 99 个自研提交（pi 后�
 
 1. **`ctx.ssh` 让位给上游**：上游新增了同名的 SSH 连接服务（`packages/ssh/*`），与 fork 的 SSH/SFTP 接缝在同一 `Context` 上键冲突。fork 服务键改名 `ctx.ssh` → `ctx.sshSftp`，settings 命名空间、`ssh/pty/*` 事件名、工具名、Remote 命名空间 `ssh` 全部不变。详见 [SSH/SFTP 接缝](../concepts/ssh-sftp-seam.md)。
 2. **会话 v3 头承载 `backend`**：上游 `SessionHeader` 已有 `AgentBackend = 'dsh' | 'pi'`，但 v2 物理头的已发布键集是冻结的。`session-format-v2-to-v3` 在 v2 校验前剥离 `backend`、在 v3 行上重新附加，`assertReleasedV3Header` 只对 v3 校验其取值。
-3. **CI 只保留 fork 工作流**：fork 已放弃云端 CI，保留 `build-preview-cloudflare`、`expected-filenames`、`issue-policy`，另加上游新增且自包含的 `node-addon-system`（替代 `landlock-run`）。仅以 fork 已删除工作流为被测对象的 4 个 `scripts/*spec.ts` 一并删除。
+3. **CI 只保留 fork 工作流**：fork 已放弃云端 CI，保留 `build-preview-cloudflare`、`expected-filenames`、`issue-policy`，另加上游新增且自包含的 `node-addon-system`（替代 `landlock-run`）。仅以 fork 已删除工作流为被测对象的 4 个 `scripts/*spec.ts` 一并删除。2026-12-11 追加：删除上游带入的 `plugin-compat`、`plugin-compat-publish`、`pr-check-on-head-branch`、`pr-check-on-base-branch`、`pr-check-after-approve` 五个工作流——它们都依赖 `deepseek-harness/deepseek-harness-check` 这个在公开 GitHub 上不可解析的 action，保留只会让定时任务每天在「Set up job」阶段报错。
 4. **生成物冲突后重生成**：`docs/`、`*.i18n.yaml` 配对记录、lockfile 不经手工合并，改由 `gen-*` 脚本与 `verify-translation-pairing --write` 重新产出。
 5. **`docs/wiki/` 排除双语配对**：fork 知识库（本目录）以中文维护，无英文对侧；在 `scripts/translation-pairing.manifest.json` 中以目录项 `docs/wiki/` 排除。
 

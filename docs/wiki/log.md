@@ -1570,3 +1570,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 语料库门禁 `retainedRoles` 33 → 30。
 - 验证：全量 `pnpm run test:snapshot` 321 通过 / 0 失败 / 2 跳过。
 - 详见[会话快照基线债务清偿](queries/snapshot-baseline-debt-repair.md)。
+
+## [2026-12-11] fix | 删除不可解析的上游 CI 工作流
+
+- 现象：`plugin-compat-publish` 的每日定时运行在「Set up job」失败，日志为 `Unable to resolve action 'deepseek-harness/deepseek-harness-check', not found`。
+- 根因：上游带入的 5 个工作流（`plugin-compat`、`plugin-compat-publish`、`pr-check-on-head-branch`、`pr-check-on-base-branch`、`pr-check-after-approve`）都引用这个在公开 GitHub 上不存在的 action；fork 也没有其自托管运行器与所需 secrets。
+- 处理：按 fork 既有 CI 策略删除这 5 个工作流；决策页第 3 条补充记录。
+- 验证：全仓无剩余引用；`test:docs` 通过。

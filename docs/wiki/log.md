@@ -1619,3 +1619,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 验证：构建环境与文档站点定向测试 107 项通过；`typecheck`、`website:build`、`test:docs` 21/21；真实 Web 服务确认标签页标题与左上角品牌均为「文枢」。
 - 待核验：商标、域名与 npm scope 占用未检索。
 - 详见[产品命名决策](decisions/2026-12-11-product-name-wenshu.md)。
+
+## [2026-12-11] fix | 删除不可解析的上游 CI 工作流
+
+- 现象：`plugin-compat-publish` 的每日定时运行在「Set up job」失败，日志为 `Unable to resolve action 'deepseek-harness/deepseek-harness-check', not found`。
+- 根因：上游带入的 5 个工作流（`plugin-compat`、`plugin-compat-publish`、`pr-check-on-head-branch`、`pr-check-on-base-branch`、`pr-check-after-approve`）都引用这个在公开 GitHub 上不存在的 action；fork 也没有其自托管运行器与所需 secrets。
+- 处理：按 fork 既有 CI 策略删除这 5 个工作流；决策页第 3 条补充记录。
+- 验证：全仓无剩余引用；`test:docs` 通过。

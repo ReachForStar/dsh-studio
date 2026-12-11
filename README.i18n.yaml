@@ -2,51 +2,51 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write README.md
-/deepseek-harness:
-  en: 6ef99aa23bc6a3cd
-  zh: b2e7e4fabde0ef06
-/deepseek-harness/paper-workbench:
+/wenshu:
+  en: ebfd14897f482a97
+  zh: 357c84b1e2d66b9c
+/wenshu/paper-workbench:
   en: 66c9869fa251f2d6
   zh: 600cafde5b9c4bfb
-/deepseek-harness/customizations-over-the-official-release:
+/wenshu/customizations-over-the-official-release:
   en: 682b4620a1806d7c
   zh: f422d63296a797d7
-/deepseek-harness/customizations-over-the-official-release/star-domain-multi-agent:
+/wenshu/customizations-over-the-official-release/star-domain-multi-agent:
   en: 152cdf9bda1b9908
   zh: 954406f7d233a2d3
-/deepseek-harness/customizations-over-the-official-release/pi-backends:
+/wenshu/customizations-over-the-official-release/pi-backends:
   en: 5dbce748881e7766
   zh: cab765f572f0e1db
-/deepseek-harness/customizations-over-the-official-release/web-gui-workspace-and-tools:
+/wenshu/customizations-over-the-official-release/web-gui-workspace-and-tools:
   en: 5e45b22bbba7dcb6
   zh: 28b8f5e1f44cac0d
-/deepseek-harness/key-features:
+/wenshu/key-features:
   en: 3f79b90b458e5f4a
   zh: b57d3c9131a114f3
-/deepseek-harness/developer-preview:
+/wenshu/developer-preview:
   en: 4ef4d8a71ac143f0
   zh: 1bfc3149ba8e5543
-/deepseek-harness/run:
+/wenshu/run:
   en: 4e0248e4c6474fc6
   zh: eb2fb8d78c7d6bc0
-/deepseek-harness/run/run-from-npm:
+/wenshu/run/run-from-npm:
   en: 762549237a3eabbc
   zh: 2632b1461e214d55
-/deepseek-harness/run/run-from-source:
+/wenshu/run/run-from-source:
   en: 97e2a8ce4208ee6c
   zh: 34cd3474b0b08089
-/deepseek-harness/community-and-support:
+/wenshu/community-and-support:
   en: 20acf6451fdc869b
   zh: d06246dd019ecef7
-/deepseek-harness/contributing:
+/wenshu/contributing:
   en: cabc2d3e9f8898bd
   zh: 83b6d238bae29ce3
-/deepseek-harness/development:
+/wenshu/development:
   en: 803ca2b11b497bed
   zh: 8b4071eb0e7783ef
-/deepseek-harness/citation:
+/wenshu/citation:
   en: 6704e9e5a8d49a91
   zh: 85c9cdd8d56f8e9d
-/deepseek-harness/license:
+/wenshu/license:
   en: 926995344fc1c72b
   zh: c92fab5abf85932f

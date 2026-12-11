@@ -1609,3 +1609,13 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 效果：切回阅读不会重新拉取书库，切回实验不会重放会话正文；已验证打开 PDF 后切到实验再切回，论文仍停留在原页。
 - 验证：`ui-polish` + `ui-paper-reader` 1029 项通过；`typecheck`、`lint`、`build:artifacts` 通过；真实 Web 服务逐标签走查，控制台零报错。
 - 详见[四段子界面决策](decisions/2026-12-10-paper-workbench-sub-interfaces.md)与[论文工作台](entities/paper-workbench.md)。
+
+## [2026-12-11] feat | 产品命名为「文枢（Wenshu）」
+
+- 命名：产品名「文枢」，英文 Wenshu，副标题「论文工作台」，品牌句「文枢 —— 构建于 DSH 之上的论文工作台」；沿用星域家族的北斗星语汇（天枢），不含完整商标。
+- 构建：`scripts/client-build-environment.ts` 新增 `PRODUCT_TITLE`；默认构建与 `local` profile 嵌入该标题，`official` profile 保持 `DeepSeek Harness`。
+- 侧边栏：本地构建品牌回退改为 `process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')`，品牌位与浏览器标题统一显示「文枢」。
+- 文档：根 README、用户文档首页与指南、站点标题、打包说明同步；双语配对重记。
+- 验证：构建环境与文档站点定向测试 107 项通过；`typecheck`、`website:build`、`test:docs` 21/21；真实 Web 服务确认标签页标题与左上角品牌均为「文枢」。
+- 待核验：商标、域名与 npm scope 占用未检索。
+- 详见[产品命名决策](decisions/2026-12-11-product-name-wenshu.md)。

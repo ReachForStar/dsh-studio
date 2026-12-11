@@ -1,8 +1,8 @@
-# DeepSeek Harness
+# 文枢（Wenshu）
 
 [English](README.md) | 中文
 
-本仓库是一个**论文工作台**：在同一会话里，把一篇论文从阅读、跑实验一直带到写作成稿。
+文枢是一个**论文工作台**：在同一会话里，把一篇论文从阅读、跑实验一直带到写作成稿。
 
 它构建于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）之上。DeepSeek Harness 是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架），提供**一切皆插件**的架构与 [Cordis](https://github.com/cordiverse/cordis)，其设计参见论文 [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512)。
 

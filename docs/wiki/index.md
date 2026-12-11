@@ -46,6 +46,7 @@ updated: 2026-12-10
 - [A2A 对接改用 a2a-bridge 方案（2026-09-20）](decisions/2026-09-20-a2a-bridge-scheme.md) — 双通道（直连 + Kafka 总线）、skill 契约、配置单一来源，以及不依赖跨仓本地包的理由。
 - [启动器改用构建产物面（2026-09-24）](decisions/2026-09-24-launcher-artifact-plane.md) — 三个方案取舍；插件行永远由加载器解析到 `lib/`，故默认 `dsh` 改走产物面（新增 `dsh:source` 保留 tsx 向量），以及门禁与文档的连带更新。
 - [论文工作台四段子界面：槽座位与 Factory 复用（2026-12-10）](decisions/2026-12-10-paper-workbench-sub-interfaces.md) — 四个标签对应四个整屏子界面；实验子界面声明 session-maybe 子座并就地渲染公开的 `conversation.content` Factory；阅读子界面由 `ui-paper-reader` 注册到 `paper.workbench.read`；零 `ui-conversation` 改动。
+- [产品命名：文枢（Wenshu）（2026-12-11）](decisions/2026-12-11-product-name-wenshu.md) — 产品名「文枢」，副标题「论文工作台」，品牌句「构建于 DSH 之上的论文工作台」；包名、CLI、槽键与协议不变；商标与域名占用待核验。
 - [论文工作台布局：全局面板与一级入口（2026-12-10，已取代）](decisions/2026-12-10-paper-workbench-layout.md) — 全局面板与一级入口选型仍有效；阅读/实验的跳转门形态已被上一页取代。
 - [论文工作台的壳位置与实验段范围（2026-12-10）](decisions/2026-12-10-paper-workbench-scope.md) — 已被上一页取代；保留顶部标签环壳与「运行+日志+产物」实验段的过程记录。
 

@@ -1,8 +1,8 @@
-# DeepSeek Harness
+# Wenshu（文枢）
 
 English | [中文](README.zh.md)
 
-This repository is a **paper workbench**: one session carries a research paper from reading, through running experiments, to writing the manuscript.
+Wenshu is a **paper workbench**: one session carries a research paper from reading, through running experiments, to writing the manuscript.
 
 It is built on [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`), an open-source agent harness developed by [DeepSeek AI](https://deepseek.com). The harness provides the **everything-is-a-plugin** architecture and [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 

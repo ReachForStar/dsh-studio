@@ -6,6 +6,6 @@ head:
       content: 0; url=./guide/quickstart
 ---
 
-# DeepSeek Harness
+# Wenshu（文枢）
 
 English | [中文](index.zh.md)

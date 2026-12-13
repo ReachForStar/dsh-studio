@@ -1563,3 +1563,12 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 语料库门禁 `retainedRoles` 33 → 30。
 - 验证：全量 `pnpm run test:snapshot` 321 通过 / 0 失败 / 2 跳过。
 - 详见[会话快照基线债务清偿](queries/snapshot-baseline-debt-repair.md)。
+
+## [2026-12-13] merge | 合并上游 0.3.0-rc.1
+
+- merge-base `0.2.3-alpha.4` 发布合并，上游 765 个提交，98 个冲突文件按「fork 自研保留、上游改动采纳、双改合并」清零。
+- 上游删除了 `agent-loop` 的声明式 `agents` 启动列表，fork 无生产依赖，采用删除并移除对应测试。
+- `environment → exec-host` 改名整体跟随；`@reachforstar/*` 的 tsconfig 手写别名、`vitest.config.ts` 的 fork 段、base 包依赖与 CUA/sdk-preset 声明补回。
+- `SessionOrigin.rewind` 进入 fork 的 V2 物理行；`SessionProjectionRegistry` 新增的 `sessionData` 依赖在 fork 测试中补挂。
+- 验证：`pnpm install`、`tsc -b tsconfig.host.json`、`pnpm run typecheck`（5/5）、`pnpm run build`（10/10）、`pnpm run test:docs`（22/22），全量 `pnpm run test` 74,271 通过 / 1 既定期望失败 / 258 跳过 / 0 失败。
+- 详见[合并上游（2026-12-13）](queries/upstream-merge-2026-12-13.md)与[规格页](specs/upstream-merge-2026-12-13.md)。

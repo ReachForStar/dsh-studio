@@ -1,4 +1,4 @@
-import { createUnpublishedSession, MemorySessionDataService, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { checkpointRowsOf, createUnpublishedSession, MemorySessionDataService, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { describe, expect, expectTypeOf, it, onTestFinished, vi } from 'vitest'
 import { Context, Service, symbols } from '@deepseek-ai/cordis'
@@ -81,13 +81,13 @@ describe('AgentRegistry', () => {
     })
     session.append('turn/end', { turn: 3, reason: { kind: 'completed' } })
     expect(ctx.agents.turnBoundaryOf(session)).toMatchObject({ openTurnStartSeq: null, lastTurn: 3 })
-    const row = ctx.sessionProjections.checkpoint(session).turnBoundary
+    const row = checkpointRowsOf(ctx, session).turnBoundary
     expect(row).toBeDefined()
     await fiber.dispose()
     session.append('turn/start', { turn: 4 })
     // The released unit keeps its last row and folds no event after the unload.
-    expect(ctx.sessionProjections.checkpoint(session)).toHaveProperty('turnBoundary', row)
-    expect(ctx.sessionProjections.checkpoint(await createUnpublishedSession(ctx, { id: brandString<SessionId>('turn-positions-after-unload') }))).not.toHaveProperty('turnBoundary')
+    expect(checkpointRowsOf(ctx, session)).toHaveProperty('turnBoundary', row)
+    expect(checkpointRowsOf(ctx, await createUnpublishedSession(ctx, { id: brandString<SessionId>('turn-positions-after-unload') }))).not.toHaveProperty('turnBoundary')
   })
 
   it('contributes Agent lookup and scoped Context providers while Typert is live', async () => {
@@ -470,6 +470,7 @@ describe('AgentRegistry factory seam', () => {
 
   it('rejects a duplicate factory within the same loop backend', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     ctx.agents.setFactory(stubFactory(ctx).factory, 'pi')
@@ -478,6 +479,7 @@ describe('AgentRegistry factory seam', () => {
 
   it('fails a create for a loop backend with no registered factory', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(AgentRegistry)
     ctx.agents.setFactory(stubFactory(ctx).factory, 'dsh')

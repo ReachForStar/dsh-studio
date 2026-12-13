@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-base",
   "description": "The shared dsh core as a profile bundle: the first patch layer of base-backed profiles, inserting core rows over the empty profile root",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -140,9 +140,9 @@
     "@deepseek-ai/dsh-web-search-deepseek": "workspace:*",
     "@deepseek-ai/dsh-workflow-ptc": "workspace:*",
     "@deepseek-ai/dsh-working-directory": "workspace:*",
+    "@deepseek-ai/dsh-working-directory-context": "workspace:*",
     "@reachforstar/dsh-a2a": "workspace:*",
     "@reachforstar/dsh-fs-sftp": "workspace:*",
-    "@reachforstar/dsh-no-telemetry": "workspace:*",
     "@reachforstar/dsh-ssh-local": "workspace:*",
     "@reachforstar/dsh-subprocess-sftp": "workspace:*",
     "@reachforstar/dsh-tool-a2a": "workspace:*",
@@ -153,5 +153,8 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~"
+  },
+  "optionalDependencies": {
+    "@reachforstar/dsh-no-telemetry": "workspace:*"
   }
 }

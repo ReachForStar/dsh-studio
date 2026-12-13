@@ -12,6 +12,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { liveConfig } from '../../../settings/settings/tests/live-config.ts'
 import LocalSshService from '@reachforstar/dsh-ssh-local'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import { parsePatch } from '@deepseek-ai/dsh-fs-patch'
@@ -59,6 +60,7 @@ async function boot(mode: SandboxMode, workspaceRoot: string = '/ws'): Promise<R
       await live.update(patch)
     },
   } as never)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SandboxPolicyService, { mode, workspaceRoot })
   const saved = await ctx.sshSftp.save({

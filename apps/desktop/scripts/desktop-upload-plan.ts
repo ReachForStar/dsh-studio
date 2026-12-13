@@ -11,6 +11,7 @@ import {
   desktopBuildRecordFilename,
   desktopLatestInstallerFilename,
   desktopUpdateMetadataFilename,
+  resolveDesktopAutoUpdateConfig,
   resolveDesktopUploadConfig,
 } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
 import { desktopTargetBuildPaths } from './desktop-build-paths.mjs'
@@ -156,12 +157,12 @@ function uploadArtifact(
  * Validate the completed package record, dsh version, update metadata, hashes, and target files.
  * @param targetName - Fixed platform and architecture selected by the upload command.
  * @param options - Optional filesystem roots and environment for tests or release automation.
- * @returns A fixed installer upload or an update plan with channel metadata ordered last.
+ * @returns Verified artifacts and the build identity they describe.
  */
-export async function createDesktopUploadPlan(
+export async function validateDesktopUploadFiles(
   targetName: DesktopPackageTargetName,
   options: DesktopUploadPlanOptions = {},
-): Promise<DesktopUploadPlan> {
+) {
   const target = TARGETS[targetName]
   if (target === undefined) {
     throw new Error(`desktop upload: unsupported target ${String(targetName)}`)
@@ -176,7 +177,7 @@ export async function createDesktopUploadPlan(
     throw new Error(`desktop upload: desktop version ${desktopVersion} does not match current dsh version ${dshVersion}`)
   }
 
-  const update = resolveDesktopUploadConfig(environment, target.platform, target.arch)
+  const update = resolveDesktopAutoUpdateConfig(environment, target.platform, target.arch)
   const buildRecord = await jsonFile(
     join(artifactsRoot, desktopBuildRecordFilename(targetName)),
     `${targetName} package completion record`,
@@ -192,6 +193,9 @@ export async function createDesktopUploadPlan(
       error instanceof Error ? error.message : String(error)}`)
   }
   const expectedPackagedChannel = options.packagedChannel ?? update.channel
+  if (buildRecord.dirty === true) {
+    throw new Error(`desktop upload: ${targetName} completion record reports a dirty build`)
+  }
   if (buildRecord.schemaVersion !== 1
     || buildRecord.target !== targetName
     || (buildRecord.channel ?? 'nightly') !== expectedPackagedChannel
@@ -257,6 +261,7 @@ export async function createDesktopUploadPlan(
   }
 
   const payloadUrl = `${update.origin}/${binaryPrefix}/${updaterInfo.filename}`
+  if (target.platform === 'linux') delete metadata.packages
   const published = {
     ...metadata,
     ...(options.stagingPercentage === undefined ? {} : { stagingPercentage: options.stagingPercentage }),
@@ -286,12 +291,31 @@ export async function createDesktopUploadPlan(
     target: targetName,
     version: buildVersion,
     publicUrl: options.latest ? `${update.origin}/${latestKey}` : update.publicUrl,
-    bucket: update.bucket,
-    secretIdEnvName: update.secretIdEnvName,
-    secretKeyEnvName: update.secretKeyEnvName,
     artifacts: options.latest ? [{ ...installerArtifact, filename: latestFilename, key: latestKey,
       contentDisposition: `attachment; filename="${installerArtifact.filename}"` }] : artifacts,
     ...typeof buildRecord.commit === 'string' ? { commit: buildRecord.commit } : {},
     ...typeof buildRecord.dirty === 'boolean' ? { dirty: buildRecord.dirty } : {},
+  }
+}
+
+/**
+ * Build the upload plan for one packaged target.
+ * @param targetName - Fixed platform and architecture selected by the upload command.
+ * @param options - Optional filesystem roots and environment for tests or release automation.
+ * @returns A fixed installer upload or an update plan with channel metadata ordered last.
+ */
+export async function createDesktopUploadPlan(
+  targetName: DesktopPackageTargetName,
+  options: DesktopUploadPlanOptions = {},
+): Promise<DesktopUploadPlan> {
+  const release = await validateDesktopUploadFiles(targetName, options)
+  const target = TARGETS[targetName]
+  if (target === undefined) throw new Error(`desktop upload: unsupported target ${String(targetName)}`)
+  const update = resolveDesktopUploadConfig(options.environment ?? process.env, target.platform, target.arch)
+  return {
+    ...release,
+    bucket: update.bucket,
+    secretIdEnvName: update.secretIdEnvName,
+    secretKeyEnvName: update.secretKeyEnvName,
   }
 }

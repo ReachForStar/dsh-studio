@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/cua-bundle/README.md
 /:
-  en: 8e8483124d5036cd
+  en: 0df5d6f2b9e2ac15
   zh: d0a9bd1f4e172d25
 /deepseek-ai-dsh-cua-bundle:
   en: 9084fb48d0f6489c
   zh: ce692972d91cf663
 /deepseek-ai-dsh-cua-bundle/summary:
-  en: 1cddb54a5a6976d8
+  en: 1ce2746fdcf7af3a
   zh: 5552393694e233b2
 /deepseek-ai-dsh-cua-bundle/table-of-contents:
   en: b563e4ec4727d0de
   zh: d0228da978238e05
 /deepseek-ai-dsh-cua-bundle/use-this-package:
-  en: afcf84bb5db662a8
-  zh: ef374820ec93e995
+  en: e15e3b555e18c469
+  zh: f27276dfd432fcbe
 /deepseek-ai-dsh-cua-bundle/understand-the-implementation:
-  en: 9ec4ad894185f523
-  zh: 45ddb5c9c23f85da
+  en: 82f3999deb907137
+  zh: ae4fe24c094411ab
 /deepseek-ai-dsh-cua-bundle/further-exploration:
   en: 9f15d56b5b16e1ca
   zh: 75eb08e8828c8877
@@ -30,17 +30,17 @@
   en: b59f3023a8494477
   zh: 72f91459a6b94e0a
 /deepseek-ai-dsh-cua-bundle/model-experience/computer-use-across-presets/what-the-model-sees:
-  en: 856f7ff0f6df6dbf
-  zh: 97218b6559b9e64d
+  en: 2639f349bf5401f1
+  zh: 5db4d7ea47ce5f0d
 /deepseek-ai-dsh-cua-bundle/model-experience/computer-use-across-presets/token-effect:
-  en: dd5821cb31405880
-  zh: d3b529cee8233dbf
+  en: c9e71b584dd60e8f
+  zh: 0c6c89fdb5eca1d1
 /deepseek-ai-dsh-cua-bundle/model-experience/computer-use-across-presets/kv-cache-effect:
-  en: f818723a618d1917
-  zh: 362d5d51d05e56b1
+  en: 229fde812115ff4f
+  zh: 1af3e97dc74bc919
 /deepseek-ai-dsh-cua-bundle/known-limitations-and-deferred-work:
-  en: b5e4b2754361ee05
-  zh: efc7287145a600f8
+  en: fac81b4ead599a84
+  zh: 99b30e52f5e2e24b
 /deepseek-ai-dsh-cua-bundle/known-limitations-and-deferred-work/dev-note:
   en: 0a1253c6f7b5e8b9
   zh: ce96645b3e75874e

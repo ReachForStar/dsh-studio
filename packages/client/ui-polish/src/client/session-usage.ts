@@ -3,7 +3,7 @@
 // on screen may have a newer live projection and message-priced totals. One
 // row per contributing session keeps the card's total attributable.
 
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionId, SessionOrigin } from '@deepseek-ai/dsh-session/types'
 import type { TokenUsageProjection } from '@deepseek-ai/dsh-token-meter/client'
 import { billedInputTokens, estimateCost, type CostTotals, type RateCardData } from './cost.ts'
 
@@ -16,7 +16,7 @@ export interface UsageRow {
   /** Direct creator, present on a listed subagent row. */
   parentId?: SessionId
   /** Coarse durable origin; only `subagent` rows join their parent's scope. */
-  origin?: 'subagent' | 'side'
+  origin?: SessionOrigin
   projectionValues?: { readonly tokenUsage?: TokenUsageProjection }
 }
 

@@ -41,8 +41,8 @@ export function assertReleasedHeader(header: unknown, generation: ReleasedGenera
       throw new SessionFormatError(`${format} header ${key} must be a string`)
     }
   }
-  if (header.origin !== undefined && header.origin !== 'subagent' && header.origin !== 'side') {
-    throw new SessionFormatError(`${format} header origin must be "subagent" or "side"`)
+  if (header.origin !== undefined && header.origin !== 'subagent' && header.origin !== 'side' && header.origin !== 'rewind') {
+    throw new SessionFormatError(`${format} header origin must be "subagent", "side", or "rewind"`)
   }
   if (generation.headerBackend && header.backend !== undefined && header.backend !== 'dsh' && header.backend !== 'pi') {
     throw new SessionFormatError(`${format} header backend must be "dsh" or "pi"`)

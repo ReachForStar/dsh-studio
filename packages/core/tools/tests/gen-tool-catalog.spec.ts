@@ -35,7 +35,7 @@ describe('gen-tool-catalog collectToolCatalog', () => {
       'excalidraw_list_drawings', 'excalidraw_read', 'excalidraw_screenshot', 'excalidraw_update_drawing',
       'excalidraw_write', 'exit_plan_mode', 'exit_worktree', 'get_goal',
       'glob', 'grep', 'im_history', 'im_members', 'im_read', 'im_read_file', 'im_read_image', 'im_reply', 'im_send',
-      'im_send_file', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents',
+      'im_send_file', 'interrupt_agent', 'job_kill', 'job_list', 'job_output', 'list_agents', 'list_host',
       'list_mcp_resource_templates', 'list_mcp_resources', 'list_session', 'list_subagent_models', 'list_workspace',
       'load_workspace_dependencies', 'lsp', 'plugin_manager', 'plugin_market', 'present', 'pwsh', 'pwsh', 'ralph',
       'read', 'read_image', 'read_mcp_resource', 'run_code', 'schedule_create', 'schedule_edit', 'schedule_list',

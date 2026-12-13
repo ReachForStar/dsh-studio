@@ -346,6 +346,8 @@ const compatProfile: z<PiAiCompatProfile> = z.object({
   allowEmptySignature: z.boolean(),
   supportsStrictTools: z.boolean(),
   supportsMessageThreads: z.boolean(),
+  supportsMidConvoSystemMessages: z.boolean(),
+  supportsMidConvoToolChanges: z.boolean(),
 })
 
 /**

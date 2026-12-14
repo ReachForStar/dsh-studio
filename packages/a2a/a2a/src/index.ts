@@ -159,8 +159,8 @@ export class A2AService extends Service {
     this.bridge = this.bridgeOf(config.bridge)
     this.agent = config.bridge?.agent ?? 'dsh'
     const explicit = Object.fromEntries(Object.entries(config.peers ?? {}).map(([name, peer]) => {
-      if (name.length === 0) throw new Error('a2a: peer names must be non-empty')
-      if (peer.url.length === 0) throw new Error(`a2a: peer "${name}" has an empty url`)
+      if (name.length === 0) throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('a2a: peer names must be non-empty')
+      if (peer.url.length === 0) throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a: peer "${name}" has an empty url`)
       return [name, peer]
     }))
     // The bridge answers for its own three agents, so its file is where their
@@ -198,12 +198,12 @@ export class A2AService extends Service {
    * @throws Error when the reference names no configured peer and is not a URL.
    */
   resolve(ref: A2APeerRef): A2APeerConfig {
-    if (ref.length === 0) throw new Error('an A2A peer must be named or given a URL')
+    if (ref.length === 0) throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('an A2A peer must be named or given a URL')
     const configured = this.peers[ref]
     if (configured !== undefined) return configured
     if (/^https?:\/\//.test(ref)) return { url: ref }
     const known = this.list()
-    throw new Error(`no A2A peer named "${ref}"; configured peers are ${known.length === 0 ? '(none)' : known.join(', ')}`)
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`no A2A peer named "${ref}"; configured peers are ${known.length === 0 ? '(none)' : known.join(', ')}`)
   }
 
   /** The client one peer configuration addresses. */
@@ -281,7 +281,7 @@ export class A2AService extends Service {
       }
     }
     if (task === undefined) {
-      throw new Error(`a2a ${request.agent}/${skill}: stream ended without a task`)
+      throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a ${request.agent}/${skill}: stream ended without a task`)
     }
     // A peer that purged the task after finishing it hands back the streamed
     // snapshot, whose status is still the one it opened with; the terminal
@@ -429,10 +429,10 @@ export class A2AService extends Service {
   private requireBridge(agent: string): A2ABridgeConfig {
     const bridge = this.bridge
     if (bridge === undefined) {
-      throw new Error('a2a: no bridge deployment is configured, so no task can be dispatched')
+      throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('a2a: no bridge deployment is configured, so no task can be dispatched')
     }
     if (!(agent in bridge.agents)) {
-      throw new Error(`a2a: bridge runs ${Object.keys(bridge.agents).join(', ')}, not "${agent}"`)
+      throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a: bridge runs ${Object.keys(bridge.agents).join(', ')}, not "${agent}"`)
     }
     return bridge
   }
@@ -503,7 +503,11 @@ export function replyOf(task: A2ATask): A2APeerReply & { readonly state: string 
     .map(message => textOf(message.parts))
     .find(text => text.length > 0)
   return {
-    text: fromArtifacts.length > 0 ? fromArtifacts : fromStatus.length > 0 ? fromStatus : fromHistory ?? '',
+    text: ((): string => {
+      if (fromArtifacts.length > 0) return fromArtifacts
+      if (fromStatus.length > 0) return fromStatus
+      return fromHistory ?? ''
+    })(),
     taskId: task.id,
     contextId: task.contextId,
     state: task.status.state,

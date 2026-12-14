@@ -120,7 +120,7 @@ export function loadA2ABridgeConfig(source: A2ABridgeConfigSource = {}): A2ABrid
   const env = source.env ?? process.env
   const path = source.path ?? env[ENV.configPath]
   if (path === undefined || path.length === 0) {
-    throw new Error(`a2a bridge: no configuration path; pass one or set ${ENV.configPath}`)
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a bridge: no configuration path; pass one or set ${ENV.configPath}`)
   }
   const raw = readFileSync(path, 'utf8')
   let parsed: unknown
@@ -128,7 +128,7 @@ export function loadA2ABridgeConfig(source: A2ABridgeConfigSource = {}): A2ABrid
     parsed = JSON.parse(raw)
   } catch (error: unknown) {
     // `String(error)` keeps the parser diagnostic, including a non-Error throw.
-    throw new Error(`a2a bridge: ${path} is not valid JSON: ${String(error)}`)
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a bridge: ${path} is not valid JSON: ${String(error)}`)
   }
   const file = asRecord(parsed, path)
 
@@ -186,7 +186,7 @@ function skillIds(value: unknown, at: string, fallback: string[]): string[] {
 /** Narrow a parsed value to a record, naming the field that was not one. */
 function asRecord(value: unknown, at: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`a2a bridge: ${at} must be an object`)
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a bridge: ${at} must be an object`)
   }
   return value as Record<string, unknown>
 }
@@ -205,7 +205,7 @@ function asNumber(value: unknown): number | undefined {
 function asStringArray(value: unknown, at: string): string[] | undefined {
   if (value === undefined) return undefined
   if (!Array.isArray(value) || value.some(item => typeof item !== 'string')) {
-    throw new Error(`a2a bridge: ${at} must be an array of strings`)
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a bridge: ${at} must be an array of strings`)
   }
   return value as string[]
 }

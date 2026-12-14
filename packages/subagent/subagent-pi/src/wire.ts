@@ -20,7 +20,7 @@ type JsonObject = Record<string, unknown>
 
 function object(value: unknown, label: string): JsonObject {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`subagent-pi: Pi returned invalid ${label}`)
+    throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(`subagent-pi: Pi returned invalid ${label}`)
   }
   return value as JsonObject
 }
@@ -28,7 +28,7 @@ function object(value: unknown, label: string): JsonObject {
 function abortError(signal: AbortSignal): Error {
   return signal.reason instanceof Error
     ? signal.reason
-    : new Error(`subagent-pi: Pi request aborted: ${String(signal.reason)}`)
+    : /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(`subagent-pi: Pi request aborted: ${String(signal.reason)}`)
 }
 
 /** Extension-UI dialog methods that await a client response. */
@@ -58,7 +58,7 @@ export class PiRpcWire {
     this.input = input
     this.output = output
     this.fatal = watchFatalStreams(input, output, () =>
-      new Error('subagent-pi: Pi protocol stream closed'))
+      /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi protocol stream closed'))
   }
 
   /** Start reading Pi frames. */
@@ -73,7 +73,7 @@ export class PiRpcWire {
   async ready(signal: AbortSignal): Promise<void> {
     const response = await this.guarded(this.request('get_state', {}, signal), signal)
     if (response.sessionId === undefined) {
-      throw new Error('subagent-pi: Pi get_state response lacks a session id')
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi get_state response lacks a session id')
     }
   }
 
@@ -106,7 +106,7 @@ export class PiRpcWire {
     const text = response.text
     if (text === undefined) return undefined
     if (typeof text !== 'string') {
-      throw new Error('subagent-pi: Pi get_last_assistant_text returned invalid text')
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi get_last_assistant_text returned invalid text')
     }
     return text
   }
@@ -124,7 +124,7 @@ export class PiRpcWire {
     await this.waitSettled(signal)
     const answer = await this.lastAssistantText(signal)
     if (answer === undefined || answer.trim().length === 0) {
-      throw new Error('subagent-pi: Pi settled without a final answer')
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi settled without a final answer')
     }
     return { output: [{ type: 'text', text: answer }], stopReason: 'completed' }
   }
@@ -153,7 +153,7 @@ export class PiRpcWire {
     this.closed = true
     this.input.off('data', this.onData)
     this.fatal.detachEnd()
-    const error = new Error('subagent-pi: Pi RPC connection closed')
+    const error = /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi RPC connection closed')
     for (const entry of this.pending.values()) {
       entry.reject(error)
     }
@@ -173,7 +173,7 @@ export class PiRpcWire {
     const id = `${this.nextId++}`
     return new Promise<JsonObject>((resolve, reject) => {
       if (this.closed) {
-        reject(new Error('subagent-pi: Pi RPC connection is closed'))
+        reject(/* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi RPC connection is closed'))
         return
       }
       // Every settlement path removes the abort listener exactly once.
@@ -264,7 +264,7 @@ export class PiRpcWire {
     try {
       message = JSON.parse(line)
     } catch {
-      throw new Error('subagent-pi: Pi emitted an unparseable protocol line')
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi emitted an unparseable protocol line')
     }
     const frame = object(message, 'protocol frame')
     const type = frame.type
@@ -285,14 +285,14 @@ export class PiRpcWire {
       const messageText = typeof frame.error === 'string'
         ? frame.error
         : JSON.stringify(frame.error)
-      throw new Error(`subagent-pi: Pi extension failed: ${messageText}`)
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(`subagent-pi: Pi extension failed: ${messageText}`)
     }
   }
 
   private handleResponse(frame: JsonObject): void {
     const id = frame.id
     if (typeof id !== 'string') {
-      this.fail(new Error('subagent-pi: Pi response lacks a command id'))
+      this.fail(/* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: Pi response lacks a command id'))
       return
     }
     const entry = this.pending.get(id)
@@ -303,10 +303,12 @@ export class PiRpcWire {
       entry.resolve(data === undefined ? {} : object(data, 'response data'))
     } else {
       const raw = frame.error
-      const detail = typeof raw === 'string' && raw.length > 0
-        ? raw
-        : raw === undefined ? 'unknown error' : JSON.stringify(raw)
-      entry.reject(new Error(
+      const detail = ((): string => {
+        if (typeof raw === 'string' && raw.length > 0) return raw
+        if (raw === undefined) return 'unknown error'
+        return JSON.stringify(raw)
+      })()
+      entry.reject(/* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(
         `subagent-pi: Pi command ${JSON.stringify(frame.command)} failed: ${detail}`,
       ))
     }

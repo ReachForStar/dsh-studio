@@ -129,7 +129,7 @@ function resolveConfig(config: Config): ResolvedConfig {
     fastTransferThresholdBytes: config.fastTransferThresholdBytes.get(),
   }
   if (resolved.maxExecTimeoutMs < resolved.defaultExecTimeoutMs) {
-    throw new Error('ssh-local: maxExecTimeoutMs must be >= defaultExecTimeoutMs')
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh-local: maxExecTimeoutMs must be >= defaultExecTimeoutMs')
   }
   return resolved
 }
@@ -213,7 +213,12 @@ function toEntry(name: string, stats: Stats): SftpEntry {
   return {
     name,
     /* v8 ignore next -- the test server creates files and directories only */
-    type: stats.isDirectory() ? 'dir' : stats.isSymbolicLink() ? 'symlink' : stats.isFile() ? 'file' : 'other',
+    type: ((): 'dir' | 'symlink' | 'file' | 'other' => {
+      if (stats.isDirectory()) return 'dir'
+      if (stats.isSymbolicLink()) return 'symlink'
+      if (stats.isFile()) return 'file'
+      return 'other'
+    })(),
     size: stats.size,
     mtimeMs: stats.mtime * 1000,
     mode: stats.mode,
@@ -1176,7 +1181,7 @@ class LocalSftp implements SshSftp {
     let size: number | null
     try {
       const entry = await this.statRaw(sftp, remotePath)
-      if (entry.type !== 'file') throw new Error('not a regular file')
+      if (entry.type !== 'file') throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('not a regular file')
       size = entry.size
     } catch (error) {
       throw sftpError('openRead', remotePath, error)
@@ -1291,8 +1296,8 @@ export class LocalSshService extends SshService {
 
   protected async writeSection(next: SshSettingsSection): Promise<void> {
     const settings = this.ctx.get('settings')
-    if (settings === undefined) throw new Error('ssh-local: the settings service is required to persist the connection registry')
-    if (this.entryId === undefined) throw new Error('ssh-local: the provider must be mounted as a profile entry to own its settings')
+    if (settings === undefined) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh-local: the settings service is required to persist the connection registry')
+    if (this.entryId === undefined) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh-local: the provider must be mounted as a profile entry to own its settings')
     await settings.update(this.entryId, { connections: next.connections, knownHosts: next.knownHosts })
   }
 

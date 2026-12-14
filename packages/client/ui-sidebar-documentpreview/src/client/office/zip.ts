@@ -45,7 +45,7 @@ export function zipParts(parts: ZipParts): Uint8Array {
  */
 export function xmlPart(parts: ZipParts, path: string, what: string): string {
   const part = parts[path]
-  if (part === undefined) throw new Error(`${what}: the archive has no ${path}`)
+  if (part === undefined) throw /* plain-error: 预览面板把失败按 message 展示 */ new Error(`${what}: the archive has no ${path}`)
   return new TextDecoder().decode(part)
 }
 

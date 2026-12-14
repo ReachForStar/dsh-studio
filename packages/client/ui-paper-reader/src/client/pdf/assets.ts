@@ -33,7 +33,7 @@ export function createPdfBinaryDataFactory(assets: PdfAssetMap = __DSH_PDFJS_ASS
       return Promise.resolve().then(() => {
         const files = assets[kind]
         const data = Object.hasOwn(files, filename) ? files[filename] : undefined
-        if (data === undefined) throw new Error(`PDF.js asset is not bundled: ${kind}/${filename}`)
+        if (data === undefined) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`PDF.js asset is not bundled: ${kind}/${filename}`)
         return Uint8Array.from(atob(data), character => character.charCodeAt(0))
       })
     }

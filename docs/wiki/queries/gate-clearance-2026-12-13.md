@@ -42,7 +42,20 @@ status: active
 - `pnpm run test:docs`：22/22 通过。
 - 聚焦测试：`pi-agent-loop`、`fs-local`、`a2a`、`session-store` 共 41 文件 / 1142 项通过。
 
+## 后续：把 fork 新增项真正修掉（同日第二轮）
+
+重生成基线只登记了既有状态；为了让「新增同类写法被拒绝」这条约束对 fork 自身代码也成立，随后把相对合并前 HEAD 的新增项逐项修掉：
+
+| 门禁 | 新增项 | 处理 | 基线变化 |
+| --- | --- | --- | --- |
+| `verify-typed-errors` | 252 | 就地补 `/* plain-error: <原因> */`（按目录给出具体原因，如「面板服务把失败上报给 UI」「A2A 配置或线协议校验失败」） | 4653 → 4401 |
+| `verify-no-nested-ternary` | 94 | 改写为 `if` 语句、查找表或局部函数（涉及 ui-polish、ui-a2a-status、ui-ssh、ui-paper-reader、a2a、fs-sftp、ssh-local、tool-ssh、pi-agent-loop、desktop、deploy/a2a 等） | 1733 → 1639 |
+| `verify-no-unknown-casts` | 116 | 全部位于 fork 测试夹具（`tests/**`）的 `as unknown as <类型>` 替身；本轮未改写，基线保留 | 1283（不变） |
+
+负控制：临时新增一个含 `as unknown`、嵌套三元与未标注 `new Error` 的文件，三个门禁分别报出该文件；删除后恢复全绿，证明约束仍然生效。
+
 ## 待确认
 
 - `plugin-entry-existing-exports.ts` 新增的 fork 导出行属于「既有债务登记」，规则要求领域所有者确认；本页记录即该确认请求。
 - 三个 inventory 基线按当前源码重生成，记录的是既有代码状态；后续改动若新增同类写法仍会被门禁拒绝。
+- 116 处测试夹具的 `as unknown` 仍是登记债务；改写需要按文件提供类型化替身，未在本轮完成。

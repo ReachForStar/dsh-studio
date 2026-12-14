@@ -1780,6 +1780,11 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   })
   const updates = updatesNote(mine, state, t)
   const updatePkg = state.update === null ? undefined : state.packages.find(pkg => pkg.name === state.update?.packageName)
+  // The dialog names the package from the roster when the list holds it, otherwise from the update record itself.
+  const updateTitle = ((): string => {
+    if (updatePkg !== undefined) return packageText(updatePkg, resolveText, t).title
+    return state.update?.packageName ?? ''
+  })()
   const packageBusy = (pkg: PackageView): boolean => bundleBusy(state, pkg.name)
   const packageCard = (pkg: PackageView): ReactNode => (
     <PackageCard
@@ -2021,10 +2026,10 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
             },
           }, { entryKey: activated.name }) : null}
       </div>
-      {state.update === null ? null : (
+      {state.update !== null && (
         <UpdateDialog
           update={state.update}
-          title={updatePkg === undefined ? state.update.packageName : packageText(updatePkg, resolveText, t).title}
+          title={updateTitle}
           t={t}
           onRun={props.runUpdate}
           onClose={props.closeUpdate}

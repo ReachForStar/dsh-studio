@@ -65,14 +65,14 @@ function rebuild(
   next: readonly (readonly string[])[],
 ): Uint8Array {
   if (next.length !== documents.length) {
-    throw new Error(`pptx: the deck has ${documents.length} slide(s); ${next.length} were supplied`)
+    throw /* plain-error: 预览面板把失败按 message 展示 */ new Error(`pptx: the deck has ${documents.length} slide(s); ${next.length} were supplied`)
   }
   // Both count checks above are the guarantee: one replacement array per
   // slide, and one replacement string per text leaf that slide holds.
   next.forEach((replacement, index) => {
     const { path, doc, texts } = documents[index] as { path: string; doc: XMLDocument; texts: readonly string[] }
     if (replacement.length !== texts.length) {
-      throw new Error(`pptx: ${path} holds ${texts.length} text(s); ${replacement.length} were supplied`)
+      throw /* plain-error: 预览面板把失败按 message 展示 */ new Error(`pptx: ${path} holds ${texts.length} text(s); ${replacement.length} were supplied`)
     }
     const leaves = elementsNamed(doc, 't')
     replacement.forEach((text, leafIndex) => {

@@ -241,6 +241,27 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
   // one is selected, and the tree, PDF, and open-file calls share that answer.
   const activeDir = dir ?? '.'
 
+  // One list item per project entry; a directory toggles, a file opens.
+  const fileRows = files.map((f) => {
+    const className = f.dir ? css.treeDir : css.treeFile
+    const label = f.dir ? `${f.path}/` : f.path
+    if (f.dir) return <li key={f.path} className={className} title={f.path}>{label}</li>
+    return (
+      <li
+        key={f.path}
+        className={className}
+        title={f.path}
+        onClick={() => void openFile(f.path, activeDir)}
+        data-current={currentFile === f.path ? '1' : undefined}
+      >
+        {label}
+      </li>
+    )
+  })
+  // The PDF pane renders only after a successful compile; otherwise it shows the compile log or the empty hint.
+  const pdfReady = compileOk && pdfTick > 0 && mainFile !== null
+  const pdfBody = compileLog === null ? t('latex.noPdf') : <pre className={css.log}>{compileLog}</pre>
+
   return (
     <div className={css.view}>
       <header className={css.toolbar}>
@@ -286,21 +307,7 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
           {files.length === 0
             ? <div className={css.empty}>{t('latex.noFiles')}</div>
             : (
-              <ul className={css.tree}>
-                {files.map(f => (
-                  <li
-                    key={f.path}
-                    className={f.dir ? css.treeDir : css.treeFile}
-                    {...(f.dir ? {} : {
-                      onClick: () => void openFile(f.path, activeDir),
-                      'data-current': currentFile === f.path ? '1' : undefined,
-                    })}
-                    title={f.path}
-                  >
-                    {f.dir ? `${f.path}/` : f.path}
-                  </li>
-                ))}
-              </ul>
+              <ul className={css.tree}>{fileRows}</ul>
             )}
         </aside>
 
@@ -377,15 +384,9 @@ export function LatexPanel({ useSession, useWorkspaces, t }: LatexPanelProps) {
               </button>
             )}
           </div>
-          {compileOk && pdfTick > 0 && mainFile !== null
+          {pdfReady
             ? <iframe className={css.pdf} title={t('latex.preview')} src={latexApi.pdfUrl(cwd, activeDir, mainFile, pdfTick)} />
-            : (
-              <div className={css.empty}>
-                {compileLog !== null
-                  ? <pre className={css.log}>{compileLog}</pre>
-                  : t('latex.noPdf')}
-              </div>
-            )}
+            : <div className={css.empty}>{pdfBody}</div>}
         </section>
       </div>
 
@@ -448,7 +449,7 @@ function FontModal({ cwd, dir, onClose, t }: FontModalProps) {
     const reader = new FileReader()
     reader.onload = async () => {
       try {
-        if (typeof reader.result !== 'string') throw new Error('latex panel: the font file could not be read')
+        if (typeof reader.result !== 'string') throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: the font file could not be read')
         const dataUrl = reader.result
         const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1)
         await latexApi.fontInstall(cwd, dir, file.name, base64)

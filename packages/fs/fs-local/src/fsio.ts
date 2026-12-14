@@ -217,7 +217,12 @@ export async function removePath(
   } catch (error: unknown) {
     throw fsErrorFromErrno('remove', absolutePath, error)
   }
-  const kind = info.isFile() ? 'file' : info.isSymbolicLink() ? 'symlink' : info.isDirectory() ? 'directory' : 'other'
+  const kind = ((): 'file' | 'symlink' | 'directory' | 'other' => {
+    if (info.isFile()) return 'file'
+    if (info.isSymbolicLink()) return 'symlink'
+    if (info.isDirectory()) return 'directory'
+    return 'other'
+  })()
   if (kind === 'directory' && !recursive) {
     const children = await fs.readdir(absolutePath)
     if (children.length > 0) {

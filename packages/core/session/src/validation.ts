@@ -56,7 +56,7 @@ function validateSessionHeader(id: SessionId, input: unknown): SessionHeader {
     throw new Error('session header agentPreset must be a string')
   }
   if (record.backend !== undefined && record.backend !== 'dsh' && record.backend !== 'pi') {
-    throw new Error('session header backend must be "dsh" or "pi"')
+    throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error('session header backend must be "dsh" or "pi"')
   }
   return deepFreeze(record as unknown as SessionHeader)
 }

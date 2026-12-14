@@ -530,7 +530,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
       }
       await refresh()
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err))
+      const error = err instanceof Error ? err : /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(String(err))
       if (andPush) {
         const noUpstream = /no upstream branch|没有上游|未设置上游/i.test(error.message)
         setPushFail({ message: error.message, noUpstream })
@@ -551,7 +551,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
       flash(t('git.pushed'))
       await refresh()
     } catch (err) {
-      const error = err instanceof Error ? err : new Error(String(err))
+      const error = err instanceof Error ? err : /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(String(err))
       setPushFail({ message: error.message, noUpstream: /upstream/i.test(error.message) })
     } finally {
       setBusy(null)
@@ -723,6 +723,30 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
   const mergeActive = s?.mergeState === 'merge'
   const conflictCount = s?.conflicted.length ?? 0
   const commitDisabled = message.trim().length === 0 || busy !== null || conflictCount > 0
+
+  // The merge bar, the generate button, the rules footer, and the commit tooltip each have one text for one state.
+  const mergeHint = ((): React.ReactNode => {
+    if (s === null || s.mergeState === null) return null
+    if (s.mergeState !== 'merge') return <span>{t('git.mergeTerminalHint', { op: s.mergeState })}</span>
+    if (conflictCount > 0) return <span>{t('git.mergeConflicts', { n: conflictCount })}</span>
+    if (s.staged.length === 0) return <span>{t('git.mergeCleanIndex')}</span>
+    return <span>{t('git.mergeStageToCommit')}</span>
+  })()
+  const genLabel = ((): string => {
+    if (genState === 'running') return t('git.stop')
+    if (genState === 'stopping') return t('git.stopping')
+    return `✦ ${t('git.generate')}`
+  })()
+  const rulesSource = ((): string => {
+    if (rules === null) return '—'
+    if (rules.source === 'repo') return t('git.sourceRepo')
+    if (rules.source === 'global') return t('git.sourceGlobal')
+    return t('git.sourceBuiltin')
+  })()
+  const commitTitle = ((): string | undefined => {
+    if (!commitDisabled) return undefined
+    return conflictCount > 0 ? t('git.conflictBlockCommit') : t('git.commitDisabled')
+  })()
   /* v8 ignore next -- commits render only after every parallel load settled, so head is always present */
   const headHash = s?.head ?? ''
   const pushRemote = branches?.upstream?.split('/')[0] ?? 'origin'
@@ -844,15 +868,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
       {/* Merge state hint bar with its terminal actions. */}
       {s !== null && s.mergeState !== null && (
         <div className={css.mergeBar}>
-          {s.mergeState === 'merge' ? (
-            conflictCount > 0
-              ? <span>{t('git.mergeConflicts', { n: conflictCount })}</span>
-              : (s.staged.length === 0
-                ? <span>{t('git.mergeCleanIndex')}</span>
-                : <span>{t('git.mergeStageToCommit')}</span>)
-          ) : (
-            <span>{t('git.mergeTerminalHint', { op: s.mergeState })}</span>
-          )}
+          {mergeHint}
           {s.mergeState === 'merge' && s.staged.length === 0 && conflictCount === 0 && (
             <button className={css.smallBtn} disabled={busy !== null} onClick={() => void completeMerge()}>{t('git.completeMerge')}</button>
           )}
@@ -887,7 +903,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
               title={genState === 'running' ? t('git.stop') : t('git.generate')}
               onClick={() => void generateMessage()}
             >
-              {genState === 'running' ? t('git.stop') : genState === 'stopping' ? t('git.stopping') : `✦ ${t('git.generate')}`}
+              {genLabel}
             </button>
             <button className={css.ghostBtn} title={t('git.rules')} onClick={() => void openRulesMenu()}>⚙</button>
             {rulesMenuOpen && (
@@ -910,9 +926,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
                 </button>
                 <div className={css.menuDivider} />
                 <div className={css.menuLabel}>
-                  {rules === null
-                    ? t('git.rulesSource', { source: '—' })
-                    : t('git.rulesSource', { source: rules.source === 'repo' ? t('git.sourceRepo') : rules.source === 'global' ? t('git.sourceGlobal') : t('git.sourceBuiltin') })}
+                  {t('git.rulesSource', { source: rulesSource })}
                 </div>
               </div>
             )}
@@ -925,9 +939,7 @@ function RepoCard({ repo, refreshTick, models, isRoot, t }: RepoCardProps) {
             <button
               className={css.primaryBtn}
               disabled={commitDisabled}
-              title={commitDisabled
-                ? (conflictCount > 0 ? t('git.conflictBlockCommit') : t('git.commitDisabled'))
-                : undefined}
+              title={commitTitle}
               onClick={() => void commit(true)}
             >
               {t('git.commitAndPush')}
@@ -1347,8 +1359,9 @@ export function DiffDrawer({ file, rows, staged, wrap, onToggleWrap, onClose, t 
                       </tr>
                     )
                   }
-                  const leftText = row.kind === 'del' || row.kind === 'meta' ? row.text : row.kind === 'ctx' ? row.text : ''
-                  const rightText = row.kind === 'add' || row.kind === 'meta' ? row.text : row.kind === 'ctx' ? row.text : ''
+                  const context = row.kind === 'ctx'
+                  const leftText = row.kind === 'del' || row.kind === 'meta' || context ? row.text : ''
+                  const rightText = row.kind === 'add' || row.kind === 'meta' || context ? row.text : ''
                   const leftNo = row.oldNo
                   const rightNo = row.newNo
                   return (
@@ -1557,13 +1570,12 @@ function ConfirmModal({ kind, count, onConfirm, onCancel, t }: ConfirmModalProps
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey) }
   }, [onCancel])
-  const title = kind === 'discard'
-    ? t('git.confirmDiscard')
-    : kind === 'reset-hard'
-      ? t('git.confirmResetHard')
-      : kind === 'clean'
-        ? t('git.confirmClean')
-        : t('git.confirmMergeAbort')
+  const title = ((): string => {
+    if (kind === 'discard') return t('git.confirmDiscard')
+    if (kind === 'reset-hard') return t('git.confirmResetHard')
+    if (kind === 'clean') return t('git.confirmClean')
+    return t('git.confirmMergeAbort')
+  })()
   return (
     <div className={css.modalBackdrop} onClick={onCancel}>
       <div className={css.modal} onClick={(e) => { e.stopPropagation() }}>

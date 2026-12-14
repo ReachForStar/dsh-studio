@@ -16,9 +16,10 @@ export function createSessionFormatCatalogWithChildren(children: readonly Sessio
   const v4ToV5 = createSessionFormatV4ToV5(children)
   return createSessionFormatCatalog({
     ...sessionFormatCatalogOptions,
-    migrations: sessionFormatCatalogOptions.migrations.map(edge =>
-      edge === sessionFormatV3ToV4 ? v3ToV4
-        : edge === sessionFormatV4ToV5 ? v4ToV5
-          : edge),
+    migrations: sessionFormatCatalogOptions.migrations.map((edge) => {
+      if (edge === sessionFormatV3ToV4) return v3ToV4
+      if (edge === sessionFormatV4ToV5) return v4ToV5
+      return edge
+    }),
   })
 }

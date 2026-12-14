@@ -71,6 +71,13 @@ function validateDraft(draft: Draft, t: SshSectionProps['t']): string | null {
 }
 
 function toRequest(draft: Draft): SshRemoteSaveRequest {
+  const authFields: { password?: string; privateKeyPath?: string; passphrase?: string } = {}
+  if (draft.authKind === 'password') {
+    if (draft.password.length > 0) authFields.password = draft.password
+  } else {
+    authFields.privateKeyPath = draft.privateKeyPath.trim()
+    if (draft.passphrase.length > 0) authFields.passphrase = draft.passphrase
+  }
   return {
     ...draft.id !== undefined ? { id: draft.id } : {},
     name: draft.name.trim(),
@@ -78,12 +85,7 @@ function toRequest(draft: Draft): SshRemoteSaveRequest {
     ...draft.port.length > 0 ? { port: Number(draft.port) } : {},
     username: draft.username.trim(),
     authKind: draft.authKind,
-    ...draft.authKind === 'password'
-      ? { ...draft.password.length > 0 ? { password: draft.password } : {} }
-      : {
-        privateKeyPath: draft.privateKeyPath.trim(),
-        ...draft.passphrase.length > 0 ? { passphrase: draft.passphrase } : {},
-      },
+    ...authFields,
     ...draft.connectTimeoutMs.length > 0 ? { connectTimeoutMs: Number(draft.connectTimeoutMs) } : {},
   }
 }
@@ -164,6 +166,47 @@ export function SshSection({ controller, useSnapshot, t }: SshSectionProps): Rea
     }))
   }
 
+  const editorTitle = editing === null || editing.id === undefined ? t('new') : t('edit')
+  const renderAuthFields = (draft: NonNullable<typeof editing>): ReactNode => {
+    if (draft.authKind === 'password') {
+      return (
+        <div className={css.field}>
+          <label htmlFor="ssh-password">{t('password')}</label>
+          <input
+            id="ssh-password"
+            type="password"
+            autoComplete="new-password"
+            value={draft.password}
+            placeholder={draft.id === undefined ? undefined : t('passwordHint')}
+            onChange={(event) => { setEditing({ ...draft, password: event.currentTarget.value }) }}
+          />
+        </div>
+      )
+    }
+    return (
+      <>
+        <div className={css.field}>
+          <label htmlFor="ssh-key-path">{t('privateKeyPath')}</label>
+          <input
+            id="ssh-key-path"
+            type="text"
+            value={draft.privateKeyPath}
+            onChange={(event) => { setEditing({ ...draft, privateKeyPath: event.currentTarget.value }) }}
+          />
+        </div>
+        <div className={css.field}>
+          <label htmlFor="ssh-passphrase">{t('passphrase')}</label>
+          <input
+            id="ssh-passphrase"
+            type="password"
+            autoComplete="new-password"
+            value={draft.passphrase}
+            onChange={(event) => { setEditing({ ...draft, passphrase: event.currentTarget.value }) }}
+          />
+        </div>
+      </>
+    )
+  }
   return (
     <div className={css.section}>
       <p className={css.description}>{t('description')}</p>
@@ -229,7 +272,7 @@ export function SshSection({ controller, useSnapshot, t }: SshSectionProps): Rea
         </div>
       ) : (
         <form className={css.editor} onSubmit={(event) => { void submit(event) }}>
-          <h3 className={css.editorTitle}>{editing.id === undefined ? t('new') : t('edit')}</h3>
+          <h3 className={css.editorTitle}>{editorTitle}</h3>
           <div className={css.field}>
             <label htmlFor="ssh-name">{t('name')}</label>
             <input
@@ -284,41 +327,7 @@ export function SshSection({ controller, useSnapshot, t }: SshSectionProps): Rea
               <option value="privateKey">{t('authPrivateKey')}</option>
             </select>
           </div>
-          {editing.authKind === 'password' ? (
-            <div className={css.field}>
-              <label htmlFor="ssh-password">{t('password')}</label>
-              <input
-                id="ssh-password"
-                type="password"
-                autoComplete="new-password"
-                value={editing.password}
-                placeholder={editing.id === undefined ? undefined : t('passwordHint')}
-                onChange={(event) => { setEditing({ ...editing, password: event.currentTarget.value }) }}
-              />
-            </div>
-          ) : (
-            <>
-              <div className={css.field}>
-                <label htmlFor="ssh-key-path">{t('privateKeyPath')}</label>
-                <input
-                  id="ssh-key-path"
-                  type="text"
-                  value={editing.privateKeyPath}
-                  onChange={(event) => { setEditing({ ...editing, privateKeyPath: event.currentTarget.value }) }}
-                />
-              </div>
-              <div className={css.field}>
-                <label htmlFor="ssh-passphrase">{t('passphrase')}</label>
-                <input
-                  id="ssh-passphrase"
-                  type="password"
-                  autoComplete="new-password"
-                  value={editing.passphrase}
-                  onChange={(event) => { setEditing({ ...editing, passphrase: event.currentTarget.value }) }}
-                />
-              </div>
-            </>
-          )}
+          {renderAuthFields(editing)}
           <div className={css.field}>
             <label htmlFor="ssh-timeout">{t('connectTimeoutMs')}</label>
             <input
@@ -330,7 +339,7 @@ export function SshSection({ controller, useSnapshot, t }: SshSectionProps): Rea
               onChange={(event) => { setEditing({ ...editing, connectTimeoutMs: event.currentTarget.value }) }}
             />
           </div>
-          {formError !== null ? <p className={css.formError} role="alert">{formError}</p> : null}
+          {formError !== null && <p className={css.formError} role="alert">{formError}</p>}
           <div className={css.editorActions}>
             <button type="submit" className={css.saveButton} disabled={formBusy}>{t('save')}</button>
             <button type="button" className={css.action} onClick={() => { setEditing(null) }}>{t('cancel')}</button>

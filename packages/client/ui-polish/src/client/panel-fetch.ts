@@ -59,7 +59,7 @@ async function panelPayload<T>(response: Response, label: string): Promise<T> {
  * @returns the error naming the body `error` message when present.
  */
 function panelError(payload: Record<string, unknown>, response: Response, label: string): Error {
-  return new Error(typeof payload.error === 'string' ? payload.error : `${label}: HTTP ${response.status}`)
+  return /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(typeof payload.error === 'string' ? payload.error : `${label}: HTTP ${response.status}`)
 }
 
 /**
@@ -112,9 +112,9 @@ export async function readTextStream(
       } else if (event.t === 'stop') {
         return collected
       } else if (event.t === 'err') {
-        throw new Error(event.e ?? messages.err)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(event.e ?? messages.err)
       }
     }
   }
-  throw new Error(messages.closed)
+  throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(messages.closed)
 }

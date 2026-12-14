@@ -143,10 +143,17 @@ describe('V4 parent catalog completion', () => {
   })
 
   it.each(['missing', 'unknown', 'multiple'] as const)('continues catalog backfill after %s child evidence', (kind) => {
-    const descriptor: SessionFormatJsonValue = kind === 'missing' ? null : kind === 'unknown' ? { version: 99 }
-      : { version: 3, mode: 'one-shot', provider: 'spawn' }
-    const unavailable = { childId: 'unavailable', childCreatedAt: 1,
-      descriptorCount: kind === 'missing' ? 0 : kind === 'multiple' ? 2 : 1, descriptor }
+    const descriptor = ((): SessionFormatJsonValue => {
+      if (kind === 'missing') return null
+      if (kind === 'unknown') return { version: 99 }
+      return { version: 3, mode: 'one-shot', provider: 'spawn' }
+    })()
+    const descriptorCount = ((): number => {
+      if (kind === 'missing') return 0
+      if (kind === 'multiple') return 2
+      return 1
+    })()
+    const unavailable = { childId: 'unavailable', childCreatedAt: 1, descriptorCount, descriptor }
     expect(migrate([], [child, unavailable]).events).toEqual([
       { type: 'subagent/catalog', seq: 0, time: 1, data: { version: 1, childId: 'unavailable', childCreatedAt: 1, mode: 'unknown' } },
       { type: 'subagent/catalog', seq: 1, time: 1, data: child },

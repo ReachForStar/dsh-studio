@@ -87,7 +87,7 @@ export async function openPiSession(options: OpenPiSessionOptions): Promise<Open
   for (const provider of options.providers ?? []) {
     const apiKey = process.env[provider.apiKeyEnv]
     if (apiKey === undefined) {
-      throw new Error(`pi provider "${provider.id}" requires the credential ${provider.apiKeyEnv} to be set`)
+      throw /* plain-error: Pi 循环的会话或工具适配失败按消息上报 */ new Error(`pi provider "${provider.id}" requires the credential ${provider.apiKeyEnv} to be set`)
     }
     services.modelRuntime.registerProvider(provider.id, {
       baseUrl: provider.baseUrl,

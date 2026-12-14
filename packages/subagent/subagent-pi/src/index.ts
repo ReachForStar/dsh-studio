@@ -81,7 +81,7 @@ function assertAbsoluteDir(
 ): void {
   if (value === undefined) return
   if (!isAbsolute(value)) {
-    throw new Error(`${prefix}: config ${field} must be an absolute path: ${value}`)
+    throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(`${prefix}: config ${field} must be an absolute path: ${value}`)
   }
 }
 
@@ -100,7 +100,7 @@ class PiProvider implements SubagentProvider {
     try {
       cwd = assertUsableCwd('subagent-pi', 'child cwd', request.cwd)
     } catch (error: unknown) {
-      if (request.signal.aborted) throw new Error('subagent-pi: request was aborted before child startup')
+      if (request.signal.aborted) throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: request was aborted before child startup')
       throw error
     }
     const spec: PiRunSpec = {
@@ -143,12 +143,12 @@ export function apply(ctx: Context, config: Config): void {
     resolved.disposeEofGraceMs,
   )
   if (resolved.disposeGraceMs > MAX_TIMER_DELAY_MS) {
-    throw new Error(
+    throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(
       `subagent-pi: disposeGraceMs must be no greater than ${MAX_TIMER_DELAY_MS}`,
     )
   }
   if (resolved.disposeEofGraceMs > MAX_TIMER_DELAY_MS) {
-    throw new Error(
+    throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(
       `subagent-pi: disposeEofGraceMs must be no greater than ${MAX_TIMER_DELAY_MS}`,
     )
   }

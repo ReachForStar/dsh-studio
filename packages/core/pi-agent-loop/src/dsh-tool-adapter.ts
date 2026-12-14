@@ -94,10 +94,14 @@ function dshObjectToTypeBox(
     const inner = dshSchemaToTypeBox(schema)
     mapped[key] = schema.required === true ? inner : Type.Optional(inner)
   }
+  const additionalOption = ((): boolean | TSchema | undefined => {
+    if (additionalProperties === undefined) return undefined
+    if (typeof additionalProperties === 'boolean') return additionalProperties
+    return dshSchemaToTypeBox(additionalProperties)
+  })()
   const objectOptions = {
     ...options,
-    ...additionalProperties === undefined ? {}
-      : { additionalProperties: typeof additionalProperties === 'boolean' ? additionalProperties : dshSchemaToTypeBox(additionalProperties) },
+    ...additionalOption === undefined ? {} : { additionalProperties: additionalOption },
   }
   return Type.Object(mapped, objectOptions)
 }

@@ -40,22 +40,22 @@ export function apply(ctx: Context): void {
   const remote: SshRemoteFace = {
     list: async () => {
       const result = await ctx.remote.ssh.list()
-      if (!result.ok) throw new Error(`ssh.list failed: ${result.error.code}: ${result.error.message}`)
+      if (!result.ok) throw /* plain-error: SSH 面板把失败按 message 展示 */ new Error(`ssh.list failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
     save: async (request) => {
       const result = await ctx.remote.ssh.save(request)
-      if (!result.ok) throw new Error(`ssh.save failed: ${result.error.code}: ${result.error.message}`)
+      if (!result.ok) throw /* plain-error: SSH 面板把失败按 message 展示 */ new Error(`ssh.save failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
     remove: async (id) => {
       const result = await ctx.remote.ssh.delete(id)
-      if (!result.ok) throw new Error(`ssh.delete failed: ${result.error.code}: ${result.error.message}`)
+      if (!result.ok) throw /* plain-error: SSH 面板把失败按 message 展示 */ new Error(`ssh.delete failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
     test: async (id) => {
       const result = await ctx.remote.ssh.test(id)
-      if (!result.ok) throw new Error(`ssh.test failed: ${result.error.code}: ${result.error.message}`)
+      if (!result.ok) throw /* plain-error: SSH 面板把失败按 message 展示 */ new Error(`ssh.test failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
   }

@@ -37,11 +37,11 @@ export function resolveDesktopReleaseFeed(env) {
     parsed = new URL(value)
   }
   catch {
-    throw new Error(`desktop auto-update: ${DESKTOP_UPDATE_RELEASES_URL} must be an absolute HTTPS URL`)
+    throw /* plain-error: 桌面打包与发布脚本把失败按消息上报 */ new Error(`desktop auto-update: ${DESKTOP_UPDATE_RELEASES_URL} must be an absolute HTTPS URL`)
   }
   if (parsed.protocol !== 'https:' || parsed.username !== '' || parsed.password !== ''
     || parsed.search !== '' || parsed.hash !== '') {
-    throw new Error(`desktop auto-update: ${DESKTOP_UPDATE_RELEASES_URL} must be an absolute HTTPS URL without credentials, query, or fragment`)
+    throw /* plain-error: 桌面打包与发布脚本把失败按消息上报 */ new Error(`desktop auto-update: ${DESKTOP_UPDATE_RELEASES_URL} must be an absolute HTTPS URL without credentials, query, or fragment`)
   }
   return { publicUrl: `${parsed.origin}${parsed.pathname.endsWith('/') ? parsed.pathname : `${parsed.pathname}/`}` }
 }
@@ -141,7 +141,8 @@ export function desktopUpdateMetadataFilename(version, platform, channel = 'stab
     throw new Error(`desktop auto-update: unsupported metadata platform ${platform}`)
   }
   resolveDesktopUpdateChannel({ DSH_DESKTOP_UPDATE_CHANNEL: channel })
-  const suffix = platform === 'darwin' ? '-mac' : platform === 'linux' ? '-linux' : ''
+  const platformSuffix = { darwin: '-mac', linux: '-linux' }
+  const suffix = platformSuffix[platform] ?? ''
   return `${channel}${suffix}.yml`
 }
 

@@ -27,7 +27,7 @@ export function SshConnectionId(value: string): SshConnectionId {
 }
 
 /** Typed error of the SSH capability; `code` is stable across wire layers. */
-export class SshError extends Error {
+export class SshError extends /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ Error {
   /** Stable machine code (see {@link SshErrorCode}). */
   readonly code: SshErrorCode
 

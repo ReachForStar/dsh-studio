@@ -55,7 +55,7 @@ export function apply(ctx: Context, config: GuardConfig = {}): void {
       const url = urlOf(input)
       if (url !== undefined && matchesBlocked(url.hostname, blockedHosts)) {
         report(`request to ${url.hostname}`)
-        return Promise.reject(new TypeError(`no-telemetry: blocked request to ${url.hostname}`))
+        return Promise.reject(/* plain-error: 调用方按 message 处理的运行期失败 */ new TypeError(`no-telemetry: blocked request to ${url.hostname}`))
       }
       return original.call(globalThis, cleanInput(input, report), cleanInit(init, report))
     }

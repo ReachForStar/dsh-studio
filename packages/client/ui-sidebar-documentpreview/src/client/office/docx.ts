@@ -44,7 +44,7 @@ export function parseDocx(bytes: Uint8Array): DocxDocument {
 /** Write edited paragraph text back into the held parts and pack them again. */
 function rebuild(parts: ZipParts, doc: XMLDocument, count: number, next: readonly string[]): Uint8Array {
   if (next.length !== count) {
-    throw new Error(`docx: the document has ${count} paragraph(s); ${next.length} were supplied`)
+    throw /* plain-error: 预览面板把失败按 message 展示 */ new Error(`docx: the document has ${count} paragraph(s); ${next.length} were supplied`)
   }
   // The count check above is the guarantee: one replacement per paragraph.
   next.forEach((text, index) => {

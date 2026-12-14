@@ -37,7 +37,7 @@ export function createCommitMessageBridge(ctx: Context): CommitMessageBridge {
           failures.push(`${route.provider}/${route.model}: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
-      throw new Error(`ui-polish git: no model produced a message — ${failures.join('; ')}`)
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`ui-polish git: no model produced a message — ${failures.join('; ')}`)
     },
     async listModels(): Promise<readonly GitModel[]> {
       return [...await listLlmModels(ctx)]
@@ -74,7 +74,7 @@ async function streamRoute(
   const assembler = new BlockAssembler()
   let finished = false
   for await (const chunk of stream) {
-    if (finished) throw new Error('ui-polish git: reviewer stream emitted data after its terminal finish')
+    if (finished) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('ui-polish git: reviewer stream emitted data after its terminal finish')
     assembler.push(chunk)
     if (chunk.type === 'text-delta') {
       onEmit()
@@ -83,16 +83,16 @@ async function streamRoute(
     if (chunk.type === 'finish') {
       finished = true
       if (!params.signal.aborted && chunk.reason.kind !== 'stop') {
-        throw new Error(`ui-polish git: commit-message generation ended with ${chunk.reason.kind}`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`ui-polish git: commit-message generation ended with ${chunk.reason.kind}`)
       }
     }
   }
   if (!finished && !params.signal.aborted) {
-    throw new Error('ui-polish git: commit-message generation emitted no terminal finish')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('ui-polish git: commit-message generation emitted no terminal finish')
   }
   const blocks = assembler.blocks()
   const textBlocks = blocks.filter(block => block.type === 'text')
   const text = textBlocks.map(block => (block as { text: string }).text).join('').trim()
-  if (text.length === 0) throw new Error('ui-polish git: generation returned an empty message')
+  if (text.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('ui-polish git: generation returned an empty message')
   return text
 }

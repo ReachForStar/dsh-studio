@@ -20,6 +20,17 @@ import { isTerminal, textOf } from "./schema.js";
 
 // ---------- 执行器接口（网关实现） ----------
 
+/**
+ * Failure text a terminal bus event carries: the task's own status message, or `failed` when it has none.
+ * @param task - terminal task whose state and message decide the text.
+ * @returns the failure text for a failed task, or undefined for any other terminal state.
+ */
+export function terminalError(task: A2ATask): string | undefined {
+  if (task.status.state !== "TASK_STATE_FAILED") return undefined;
+  const message = task.status.message;
+  return message === undefined ? "failed" : textOf(message.parts);
+}
+
 export interface StreamSink {
   /** v1.0 无 final 参数；终态由服务端在 executor 返回后统一置 */
   sendStatus(state: TaskState, text?: string): void;
@@ -727,11 +738,13 @@ export function createA2AServer(opts: A2AServerOptions): A2AServer {
           const taskId = reqStr(params, "taskId");
           const authentication = optObject(params, "authentication");
           const scheme = authentication === undefined ? undefined : optStr(authentication, "scheme");
+          const tenant = optStr(params, "tenant");
+          const configId = optStr(params, "id");
           const cfg: TaskPushNotificationConfig = {
             url,
             taskId,
-            ...optStr(params, "tenant") === undefined ? {} : { tenant: optStr(params, "tenant") },
-            ...optStr(params, "id") === undefined ? {} : { id: optStr(params, "id") },
+            ...tenant === undefined ? {} : { tenant },
+            ...configId === undefined ? {} : { id: configId },
             ...optStr(params, "token") === undefined ? {} : { token: optStr(params, "token") },
             ...scheme === undefined ? {} : {
               authentication: {

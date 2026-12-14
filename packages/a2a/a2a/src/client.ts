@@ -83,7 +83,7 @@ export class A2AClient {
       headers: { 'A2A-Version': A2A_PROTOCOL_VERSION },
       ...options.signal === undefined ? {} : { signal: options.signal },
     })
-    if (!response.ok) throw new Error(`agent card request failed with HTTP ${response.status}`)
+    if (!response.ok) throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`agent card request failed with HTTP ${response.status}`)
     return await response.json() as AgentCard
   }
 
@@ -100,7 +100,7 @@ export class A2AClient {
       error?: { code: number; message: string }
     }
     if (body.error !== undefined) {
-      throw new Error(`A2A ${method} failed with code ${body.error.code}: ${body.error.message}`)
+      throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`A2A ${method} failed with code ${body.error.code}: ${body.error.message}`)
     }
     return body.result
   }
@@ -134,7 +134,7 @@ export class A2AClient {
     const result = await this.rpc('SendMessage', this.sendParams(message, configuration), combine(signal, timeout))
     const task = (result as { task?: A2ATask }).task
     if (task === undefined) {
-      throw new Error('A2A SendMessage answered without a task; message-mode answers are not supported')
+      throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('A2A SendMessage answered without a task; message-mode answers are not supported')
     }
     return task
   }
@@ -168,7 +168,7 @@ export class A2AClient {
         if (observed) {
           // 流已开始：中途瞬态断连（未收到终态帧）= 截断，带原因上报，不重试
           if (isTransient(text)) {
-            throw new Error(`A2A SendStreamingMessage stream ended without a terminal frame: ${text}`)
+            throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`A2A SendStreamingMessage stream ended without a terminal frame: ${text}`)
           }
           throw error
         }
@@ -200,13 +200,13 @@ export class A2AClient {
     for await (const data of ssePayloads(body)) {
       const event = JSON.parse(data) as A2AStreamEvent & { error?: { code: number; message: string } }
       if (event.error !== undefined) {
-        throw new Error(`A2A SendStreamingMessage failed with code ${event.error.code}: ${event.error.message}`)
+        throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`A2A SendStreamingMessage failed with code ${event.error.code}: ${event.error.message}`)
       }
       if ('statusUpdate' in event && isTerminal(event.statusUpdate.status.state)) terminal = true
       yield event
     }
     // 流在未收到终态帧时关闭 = 截断（服务端崩溃/提前关流），不能静默吞掉
-    if (!terminal) throw new Error('A2A SendStreamingMessage stream ended without a terminal frame')
+    if (!terminal) throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('A2A SendStreamingMessage stream ended without a terminal frame')
   }
 
   /**
@@ -386,11 +386,11 @@ async function* ssePayloads(body: NonNullable<Response['body']>): AsyncGenerator
  */
 async function streamBody(response: Response, method: string): Promise<NonNullable<Response['body']>> {
   if (!response.ok || response.body === null) {
-    throw new Error(`A2A ${method} failed with HTTP ${response.status}: ${await response.text()}`)
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`A2A ${method} failed with HTTP ${response.status}: ${await response.text()}`)
   }
   if ((response.headers.get('content-type') ?? '').includes('application/json')) {
     const body = await response.json() as { error?: { code: number; message: string } }
-    throw new Error(body.error === undefined
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(body.error === undefined
       ? `A2A ${method} answered JSON instead of a stream: ${JSON.stringify(body)}`
       : `A2A ${method} failed with code ${body.error.code}: ${body.error.message}`)
   }

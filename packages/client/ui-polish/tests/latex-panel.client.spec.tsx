@@ -200,7 +200,11 @@ beforeEach(() => {
   // jsdom has no animation frames; the editor's Tab handler needs one to run.
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callback(0); return 0 })
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const url = ((): string => {
+      if (typeof input === 'string') return input
+      if (input instanceof URL) return input.href
+      return input.url
+    })()
     const body: Json = typeof init?.body === 'string' ? JSON.parse(init.body) as Json : {}
     calls.push({ url, body })
     const handler = routes[url]

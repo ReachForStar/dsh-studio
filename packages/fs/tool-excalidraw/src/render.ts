@@ -367,7 +367,7 @@ class Renderer {
           /* v8 ignore start -- the callback runs inside the headless page */
           async (data: BridgePayload) => {
             const bridge = (globalThis as { excalidrawBridge?: Bridge }).excalidrawBridge
-            if (bridge === undefined) throw new Error('the Excalidraw export bridge is not loaded')
+            if (bridge === undefined) throw /* plain-error: 画布场景处理失败按消息返回 */ new Error('the Excalidraw export bridge is not loaded')
             return bridge.svg(data)
           },
           /* v8 ignore stop */
@@ -383,7 +383,7 @@ class Renderer {
         /* v8 ignore start -- the callback runs inside the headless page */
         async (data: BridgePayload) => {
           const bridge = (globalThis as { excalidrawBridge?: Bridge }).excalidrawBridge
-          if (bridge === undefined) throw new Error('the Excalidraw export bridge is not loaded')
+          if (bridge === undefined) throw /* plain-error: 画布场景处理失败按消息返回 */ new Error('the Excalidraw export bridge is not loaded')
           return bridge.png(data)
         },
         /* v8 ignore stop */

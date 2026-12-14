@@ -200,22 +200,25 @@ describe('V4 to V5 source preservation', () => {
       { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } },
       { type: 'session/end-seed', data: version < 2 ? {} : { inherited: true } },
     ].map((event, seq): SessionFormatEvent => ({ ...event, seq, time: seq + 1 }))
-    const source = version === 4
-      ? restoreHistorical(rows, { ...header, version: 2, isSeeded: true }).events
-      : version === 3
-        ? restoreV3(rows, { ...header, version: 2, isSeeded: true }).events
-        : rows
-    const physical = version < 2
-      ? { type: 'session', version, id: header.id, createdAt: 1, delegationDepth: 0, parentSession: 'ancestor', seedLength: 6 }
-      : { type: 'session', ...header, version, isSeeded: true, parentSession: 'ancestor' }
+    const source = (() => {
+      if (version === 4) return restoreHistorical(rows, { ...header, version: 2, isSeeded: true }).events
+      if (version === 3) return restoreV3(rows, { ...header, version: 2, isSeeded: true }).events
+      return rows
+    })()
+    const physical = (() => {
+      if (version < 2) {
+        return { type: 'session', version, id: header.id, createdAt: 1, delegationDepth: 0, parentSession: 'ancestor', seedLength: 6 }
+      }
+      return { type: 'session', ...header, version, isSeeded: true, parentSession: 'ancestor' }
+    })()
     const before = JSON.stringify({ physical, source })
     const reader = createSessionFormatCatalogWithChildren([]).createRestore(physical, { recovery: 'strict', validation: 'current' })
     for (const row of source) {
-      reader.decodeRow(version === 4
-        ? releasedV4SessionFormatCodec.encodeEvent(row)
-        : version === 3
-          ? releasedV3SessionFormatCodec.encodeEvent(row)
-          : row)
+      reader.decodeRow((() => {
+        if (version === 4) return releasedV4SessionFormatCodec.encodeEvent(row)
+        if (version === 3) return releasedV3SessionFormatCodec.encodeEvent(row)
+        return row
+      })())
     }
     const artifact = reader.finish()
     expect(artifact.header.version).toBe(SESSION_FORMAT_VERSION)

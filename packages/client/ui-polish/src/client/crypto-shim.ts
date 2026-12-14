@@ -244,7 +244,7 @@ if (typeof (globalThis as { Buffer?: unknown }).Buffer === 'undefined') {
       if (typeof value === 'string') return new TextEncoder().encode(value)
       if (Array.isArray(value)) return Uint8Array.from(value as number[])
       if (value instanceof Uint8Array) return value
-      throw new Error('crypto-shim: Buffer.from 仅支持 string/数字数组/Uint8Array')
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('crypto-shim: Buffer.from 仅支持 string/数字数组/Uint8Array')
     },
   }
 }

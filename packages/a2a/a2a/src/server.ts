@@ -205,7 +205,7 @@ class PushConfigStore {
 }
 
 /** A JSON-RPC failure carrying the protocol's code and `ErrorInfo` payload. */
-class RpcError extends Error {
+class RpcError extends /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ Error {
   /**
    * @param code - JSON-RPC error code.
    * @param message - human-readable failure.
@@ -344,7 +344,7 @@ function createA2ACore(options: A2ARequestHandlerOptions): A2ACore {
   const onError = options.onError ?? (() => {})
   const taskTimeoutMs = options.taskTimeoutMs ?? DEFAULT_TASK_TIMEOUT_MS
   if (!Number.isFinite(taskTimeoutMs) || taskTimeoutMs <= 0 || taskTimeoutMs > 2_147_483_647) {
-    throw new Error('taskTimeoutMs must be a millisecond value between 1 and 2147483647')
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('taskTimeoutMs must be a millisecond value between 1 and 2147483647')
   }
   /** Frames of running tasks, so `SubscribeToTask` can join mid-execution. */
   const subscribers = new Map<string, Set<(event: A2AStreamEvent) => void>>()
@@ -429,7 +429,7 @@ function createA2ACore(options: A2ARequestHandlerOptions): A2ACore {
       await new Promise(resolve => setTimeout(resolve, 500))
       return deliverPush(config, payload, attempt + 1)
     }
-    onError('A2A push delivery failed', new Error(`attempt ${String(attempt)} -> ${config.url} taskId=${config.taskId}: ${detail}`))
+    onError('A2A push delivery failed', /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`attempt ${String(attempt)} -> ${config.url} taskId=${config.taskId}: ${detail}`))
   }
 
   /** 每配置一条串行投递链：规范要求事件按生成顺序投递。 */
@@ -532,7 +532,7 @@ function createA2ACore(options: A2ARequestHandlerOptions): A2ACore {
     let settled = false
     let rejectStopped!: (error: Error) => void
     const stopped = new Promise<never>((_, reject) => { rejectStopped = reject })
-    const cancel = (error: Error = new Error('task canceled')): void => {
+    const cancel = (error: Error = /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('task canceled')): void => {
       /* v8 ignore next -- the timer that can call this again is cleared the moment the race settles. */
       if (controller.signal.aborted || settled) return
       rejectStopped(error)
@@ -552,7 +552,7 @@ function createA2ACore(options: A2ARequestHandlerOptions): A2ACore {
         context.sink?.appendArtifact(artifactId, name, text, lastChunk)
       },
     }
-    const timer = setTimeout(() => { cancel(new Error(`task timed out after ${String(taskTimeoutMs)}ms`)) }, taskTimeoutMs)
+    const timer = setTimeout(() => { cancel(/* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`task timed out after ${String(taskTimeoutMs)}ms`)) }, taskTimeoutMs)
     const work = Promise.resolve().then(() => {
       controller.signal.throwIfAborted()
       return options.executor.onMessage({ ...context, sink, signal: controller.signal })
@@ -1042,7 +1042,7 @@ export function createA2AServer(options: A2AServerOptions): A2AServer {
   // 鉴权 fail-closed：非回环绑定必须带非空 key（本地回环开发可留空）
   const isLoopback = host === '127.0.0.1' || host === 'localhost' || host === '::1'
   if (apiKey.length === 0 && !isLoopback) {
-    throw new Error('A2A server bound to a non-loopback address requires a non-empty apiKey')
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('A2A server bound to a non-loopback address requires a non-empty apiKey')
   }
   const store = options.store ?? new TaskStore()
   const core = createA2ACore({ ...options, store })

@@ -1586,3 +1586,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 同时修掉两处并发抖动：exec-host 复制取消用例的轮询体改为「文件不存在即 0」并显式 30 秒上限；PTC 取消用例同样处理。第三次全量同样 0 失败。
 - 验证：`typecheck` 5/5、`lint` 通过。
 - 详见[全量套件并发抖动](queries/full-suite-concurrency-flakes.md)。
+
+## [2026-12-13] fix | 门禁既有债务清偿（第二轮）
+
+- 相对合并前 HEAD 的 fork 新增项：252 处未标注内建错误补就地 `/* plain-error: 原因 */`；94 处嵌套三元改写为语句、查找表或局部函数。
+- 基线：typed-errors 4653 → 4401，nested-ternary 1733 → 1639；unknown-casts 的 116 处全部为测试夹具，保留登记。
+- 负控制：临时新增三类违规文件，三个门禁分别报错；删除后恢复全绿。
+- 验证：聚焦测试 457 文件 / 7213 项通过；`hygiene` 34/34、`doc-sync` 44/44、`typecheck`、`lint`、`build` 通过。
+- 详见[全量门禁清偿](queries/gate-clearance-2026-12-13.md)。

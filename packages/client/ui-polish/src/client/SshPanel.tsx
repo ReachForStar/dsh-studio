@@ -665,7 +665,7 @@ export function SshPanel({ t, rpc, subscribeHostFrames, useTheme }: SshPanelProp
       const response = await fetch(url)
       if (!response.ok) {
         const text = await response.text()
-        throw new Error(t('ssh.downloadFailed', { status: String(response.status), error: text }))
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(t('ssh.downloadFailed', { status: String(response.status), error: text }))
       }
       const blob = await response.blob()
       const a = document.createElement('a')
@@ -713,7 +713,7 @@ export function SshPanel({ t, rpc, subscribeHostFrames, useTheme }: SshPanelProp
           }
         }
         if (failures.length > 0) {
-          throw new Error(failures.join('; '))
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(failures.join('; '))
         }
       } catch (error) {
         /* v8 ignore next -- fetch rejection and the aggregate failure are both Error values */

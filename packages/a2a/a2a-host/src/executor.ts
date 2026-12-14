@@ -126,7 +126,7 @@ export class DshA2AExecutor implements A2AExecutor {
       await this.consume(frames, context.sink, requestId)
     } catch (error) {
       if (deadline.reached) {
-        throw new Error(`A2A task ${context.taskId} exceeded its ${String(budget)}ms turn budget`, { cause: error })
+        throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`A2A task ${context.taskId} exceeded its ${String(budget)}ms turn budget`, { cause: error })
       }
       throw error
     } finally {

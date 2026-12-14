@@ -185,7 +185,11 @@ function recordStarted(started) {
 /** Report one component's state, pending when its port does not answer yet. */
 async function report() {
   const { error, containers } = kafkaContainers()
-  console.log(`kafka      : ${error !== '' ? `unknown (${error})` : containers.length === 0 ? 'absent' : containers.map(container => `${container.name}=${container.state}`).join(' ')}`)
+  let kafkaState
+  if (error !== '') kafkaState = `unknown (${error})`
+  else if (containers.length === 0) kafkaState = 'absent'
+  else kafkaState = containers.map(container => `${container.name}=${container.state}`).join(' ')
+  console.log(`kafka      : ${kafkaState}`)
   for (const gateway of GATEWAYS) {
     console.log(`gateway ${gateway.name.padEnd(2)}: ${await listening(gateway.port) ? `listening on ${gateway.port}` : 'not listening'}`)
   }

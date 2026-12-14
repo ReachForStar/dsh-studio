@@ -30,8 +30,9 @@ export async function persistenceFixture() {
     const context = new Context()
     contexts.push(context)
     await context.plugin(SessionStore)
+    const frameOptions = frameEvents === undefined ? {} : { frameEvents }
     const provider = storage === 'sqlite'
-      ? await context.plugin(SqlitePersistence, { root, compression, ...(frameEvents === undefined ? {} : { frameEvents }) })
+      ? await context.plugin(SqlitePersistence, { root, compression, ...frameOptions })
       : await context.plugin(JsonlPersistence, { root, compression })
     return { context, persistence: context.sessionPersistence, provider }
   }

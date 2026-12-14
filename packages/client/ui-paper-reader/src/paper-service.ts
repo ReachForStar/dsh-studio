@@ -112,7 +112,7 @@ async function readDocument(root: string, id: string): Promise<PaperDocument> {
     throw new PaperRequestError(404, 'paper: unknown paper')
   }
   const value: unknown = JSON.parse(source)
-  if (typeof value !== 'object' || value === null) throw new Error(`paper: ${id}.json is not an object`)
+  if (typeof value !== 'object' || value === null) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`paper: ${id}.json is not an object`)
   const document = value as Record<string, unknown>
   const annotations = Array.isArray(document.annotations) ? document.annotations.map(parseAnnotation) : []
   return {

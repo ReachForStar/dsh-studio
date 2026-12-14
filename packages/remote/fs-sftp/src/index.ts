@@ -79,7 +79,12 @@ function isMissingSftpError(error: unknown): boolean {
 
 /** Map one remote stat to seam metadata (the version is mtime: size: mode). */
 function metaOf(entry: { type: string; size: number; mtimeMs: number; mode: number }): SftpMeta {
-  const type = entry.type === 'dir' ? 'directory' : entry.type === 'file' ? 'file' : entry.type === 'symlink' ? 'symlink' : 'other'
+  const type = ((): 'directory' | 'file' | 'symlink' | 'other' => {
+    if (entry.type === 'dir') return 'directory'
+    if (entry.type === 'file') return 'file'
+    if (entry.type === 'symlink') return 'symlink'
+    return 'other'
+  })()
   return {
     version: FsVersion(`${entry.mtimeMs}:${entry.size}:${entry.mode}`),
     type,
@@ -261,7 +266,11 @@ export class SftpFileSystem extends FileSystem {
     if (meta === undefined) return undefined
     return {
       version: meta.version,
-      type: meta.type === 'directory' ? 'directory' : meta.type === 'file' ? 'file' : 'other',
+      type: ((): 'directory' | 'file' | 'other' => {
+        if (meta.type === 'directory') return 'directory'
+        if (meta.type === 'file') return 'file'
+        return 'other'
+      })(),
       size: meta.size,
     }
   }
@@ -419,7 +428,11 @@ export class SftpFileSystem extends FileSystem {
       const childMeta = metaOf(entry)
       result.push({
         name: entry.name,
-        type: childMeta.type === 'directory' ? 'directory' : childMeta.type === 'file' ? 'file' : 'other',
+        type: ((): 'directory' | 'file' | 'other' => {
+          if (childMeta.type === 'directory') return 'directory'
+          if (childMeta.type === 'file') return 'file'
+          return 'other'
+        })(),
         target: { targetKey: FsTargetKey(childPath), displayPath: childPath },
         version: childMeta.version,
         ...childMeta.type === 'file' ? { size: childMeta.size } : {},

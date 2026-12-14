@@ -189,7 +189,7 @@ function snapshotAppend(
   const ignorable = 'ignorable' in (opts ?? {}) && (opts as LogOnlyEventOptions).ignorable === true
   // The surface never sees an ignorable event, so a message-shaped type may not claim the
   // marker: a reader without that vocabulary would silently drop model-visible history.
-  if (ignorable && isSurfaceEligibleType(type)) throw new Error(`${subject} is model-visible and cannot be marked ignorable`)
+  if (ignorable && isSurfaceEligibleType(type)) throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error(`${subject} is model-visible and cannot be marked ignorable`)
   const dataSnapshot = snapshotJsonValue(data)
   if (dataSnapshot === undefined) throw new Error(`${subject} carries non-JSON-serializable data`)
   const surface = snapshotJsonValue({

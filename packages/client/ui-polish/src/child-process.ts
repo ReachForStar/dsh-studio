@@ -43,20 +43,20 @@ export function awaitChildOutput(
     }
     const timer = setTimeout(() => {
       child.kill('SIGKILL')
-      fail(new Error(timeoutMessage(timeoutMs)))
+      fail(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(timeoutMessage(timeoutMs)))
     }, timeoutMs)
     child.stdout.on('data', (chunk: Buffer) => {
       stdout += chunk.toString('utf8')
       if (stdout.length > maxBuffer) {
         child.kill('SIGKILL')
-        fail(new Error(overflowMessage(maxBuffer)))
+        fail(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(overflowMessage(maxBuffer)))
       }
     })
     child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf8')
       if (stderr.length > maxBuffer) {
         child.kill('SIGKILL')
-        fail(new Error(overflowMessage(maxBuffer)))
+        fail(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(overflowMessage(maxBuffer)))
       }
     })
     child.on('error', (error) => { fail(error) })

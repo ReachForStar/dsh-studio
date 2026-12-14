@@ -137,7 +137,7 @@ export function toHeaderLine(
     ...header.backend !== undefined ? { backend: header.backend } : {},
   }, cut)
   /* v8 ignore next -- the current codec's encoder emits exactly the header line this log reads back */
-  if (!isHeaderLine(line)) throw new Error('session header encoder produced a line outside the physical header')
+  if (!isHeaderLine(line)) throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error('session header encoder produced a line outside the physical header')
   return line
 }
 

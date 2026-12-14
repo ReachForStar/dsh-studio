@@ -104,7 +104,7 @@ export function createPaperTranslator(ctx: Context): PaperTranslator {
           failures.push(`${route.provider}/${route.model}: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
-      throw new Error(`paper translate: no model produced a translation — ${failures.join('; ')}`)
+      throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`paper translate: no model produced a translation — ${failures.join('; ')}`)
     },
   }
 }
@@ -164,18 +164,18 @@ async function streamRoute(
     if (chunk.type === 'finish') {
       finished = true
       if (chunk.reason.kind !== 'stop' && !signal.aborted) {
-        throw new Error(`paper translate: model ended with ${chunk.reason.kind}`)
+        throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`paper translate: model ended with ${chunk.reason.kind}`)
       }
     }
   }
-  if (!finished && !signal.aborted) throw new Error('paper translate: model stream emitted no terminal finish')
+  if (!finished && !signal.aborted) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper translate: model stream emitted no terminal finish')
   if (signal.aborted) return
   const text = assembler.blocks()
     .filter(block => block.type === 'text')
     .map(block => (block as { text: string }).text)
     .join('')
     .trim()
-  if (text === '') throw new Error('paper translate: model returned no text')
+  if (text === '') throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper translate: model returned no text')
 }
 
 /**

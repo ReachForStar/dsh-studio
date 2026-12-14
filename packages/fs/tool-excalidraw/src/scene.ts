@@ -1257,7 +1257,7 @@ async function drawSceneLocked(
  * @returns the absolute path, guaranteed inside the workspace.
  */
 export async function resolveWorkspacePath(workspace: string, relPath: string, tool: string): Promise<string> {
-  const reject = () => new Error(`${tool}: \`path\` must stay inside the workspace`)
+  const reject = () => /* plain-error: 画布场景处理失败按消息返回 */ new Error(`${tool}: \`path\` must stay inside the workspace`)
   if (relPath.includes('..') || relPath.startsWith('/') || relPath.includes('\\')) {
     throw reject()
   }

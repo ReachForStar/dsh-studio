@@ -35,12 +35,12 @@ export function readJsonObject(req: IncomingMessage, label: string): Promise<Rec
       try {
         const value: unknown = JSON.parse(raw)
         if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-          reject(new Error(`${label}: JSON body must be an object`))
+          reject(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`${label}: JSON body must be an object`))
           return
         }
         resolveBody(value as Record<string, unknown>)
       } catch (error) {
-        reject(new Error(`${label}: invalid JSON body: ${String(error)}`))
+        reject(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`${label}: invalid JSON body: ${String(error)}`))
       }
     })
     req.on('error', reject)

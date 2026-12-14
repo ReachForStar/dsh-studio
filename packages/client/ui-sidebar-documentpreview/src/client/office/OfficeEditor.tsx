@@ -49,7 +49,12 @@ export interface OfficeEditorProps {
 export function OfficeEditor({
   blocks, editing, onEditing, onDraft, dirty, saving, failure, onSave, copy,
 }: OfficeEditorProps): ReactNode {
-  const status = failure ?? (saving ? copy.saving : dirty ? copy.unsaved : undefined)
+  const editStatus = ((): string | undefined => {
+    if (saving) return copy.saving
+    if (dirty) return copy.unsaved
+    return undefined
+  })()
+  const status = failure ?? editStatus
   const set = (block: number, text: number, value: string): void => {
     const next = blocks.map((entry, blockIndex) => blockIndex === block
       ? entry.texts.map((line, textIndex) => textIndex === text ? value : line)

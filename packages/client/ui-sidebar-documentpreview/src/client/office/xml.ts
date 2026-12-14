@@ -20,7 +20,7 @@
 export function parseXml(xml: string, what: string): XMLDocument {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
   const failure = doc.querySelector('parsererror')
-  if (failure !== null) throw new Error(`${what}: the XML part could not be parsed: ${failure.textContent}`)
+  if (failure !== null) throw /* plain-error: 预览面板把失败按 message 展示 */ new Error(`${what}: the XML part could not be parsed: ${failure.textContent}`)
   return doc
 }
 

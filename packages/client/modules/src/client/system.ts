@@ -508,7 +508,7 @@ export class ClientModuleSystem implements ClientModuleLoader {
       const hint = spec.startsWith('./')
         ? 'a sibling chunk the combo did not register before materialization'
         : 'a build-time externals drift, or a dynamic dependency that did not arrive'
-      throw new Error(
+      throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error(
         `client-modules: require("${spec}") missed the module table — not a platform seed word, not a materialized module, `
         + `and no registered factory (${hint})`,
       )

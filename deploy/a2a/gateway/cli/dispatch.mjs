@@ -40,9 +40,11 @@ const pushAuth = (() => {
   const [scheme, ...rest] = spec.trim().split(/\s+/);
   return { scheme, ...(rest.length ? { credentials: rest.join(" ") } : {}) };
 })();
-const pushCfg = pushUrl
-  ? { url: pushUrl, ...(get("push-token") ? { token: get("push-token") } : {}), ...(pushAuth ? { authentication: pushAuth } : {}) }
-  : undefined;
+const pushCfg = (() => {
+  if (!pushUrl) return undefined;
+  const token = get("push-token");
+  return { url: pushUrl, ...(token ? { token } : {}), ...(pushAuth ? { authentication: pushAuth } : {}) };
+})();
 
 /** bus 模式：任务由网关消费时才落库，注册 push 配置需有界重试等待任务创建。
  *  窗口给到 30s：强杀过的网关会留下消费者组残留成员，新实例接手分区需等 sessionTimeout */

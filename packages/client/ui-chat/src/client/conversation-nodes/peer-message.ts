@@ -60,7 +60,7 @@ export const peerMessageDefinition: ConversationNodeDefinition<PeerMessageNode> 
     : null,
   start: (_context, match) => {
     if (match.event.type !== 'assistant/peer-message') {
-      throw new Error('peer-message start requires assistant/peer-message')
+      throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error('peer-message start requires assistant/peer-message')
     }
     const event = match.event
     const source = event.data.message.source

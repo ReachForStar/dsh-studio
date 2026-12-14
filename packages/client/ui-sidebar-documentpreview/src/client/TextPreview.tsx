@@ -372,6 +372,63 @@ export function TextPreview({
     setDraft(undefined)
     setBaseline(undefined)
   }
+  // The failure pane picks its recourse from the content state; the failure itself owns the code attribute.
+  const saveFailure = current?.writeFailure === undefined ? undefined : failureLine(t, current.writeFailure)
+  const editStatus = ((): string => {
+    if (saveFailure !== undefined) return 'failed'
+    if (current?.writing === true) return 'saving'
+    if (dirty) return 'dirty'
+    return 'clean'
+  })()
+  const editHint = ((): string => {
+    if (saveFailure !== undefined) return t('saveFailed', { message: saveFailure })
+    if (current?.writing === true) return t('saving')
+    if (dirty) return t('unsaved')
+    return t('saved')
+  })()
+  const failureBody = ((): React.ReactNode => {
+    if (current?.failure === undefined) return null
+    if (hasContent) {
+      return (
+        <p className={css.statusLine} data-textpreview-failed={current.failure.code}>
+          <span>{failureLine(t, current.failure)}</span>
+          <button
+            type="button"
+            className={css.action}
+            data-textpreview-retry
+            onClick={loadNext}
+          >
+            {t('retry')}
+          </button>
+        </p>
+      )
+    }
+    return (
+      // With no content, the failure names its recourse: retry the
+      // selected renderer's read when a second read may resolve it, hand
+      // a file this preview cannot render to the unpreviewable
+      // contributions, and offer nothing for a path with nothing to show.
+      // Metadata observation remains owned by the resource provider.
+      <div className={css.empty} data-textpreview-failed={current.failure.code}>
+        <FileTypeIcon kind={classifyFileType(name)} size={36} className={css.emptyIcon} />
+        <p className={css.emptyLine}>{failureLine(t, current.failure)}</p>
+        {emptyFailureRecourse(current.failure) === 'open' && fileOwner !== undefined
+          && renderSlot('sidebar.right.tab.document.unpreviewable', fileOwner)}
+        {emptyFailureRecourse(current.failure) === 'retry' && (
+          <button
+            type="button"
+            className={css.retry}
+            data-textpreview-retry
+            onClick={reload}
+          >
+            <IconRefreshOutlineRegular size={14} />
+            {t('retry')}
+          </button>
+        )}
+      </div>
+
+    )
+  })()
   return (
     <PreviewFrame
       {...frame}
@@ -506,14 +563,8 @@ export function TextPreview({
       handoff={handoff}
     >
       {editing && (draft !== undefined || completeText === undefined) && (
-        <p className={css.changed} data-textpreview-edit-status={current?.writeFailure !== undefined ? 'failed' : current?.writing === true ? 'saving' : dirty ? 'dirty' : 'clean'}>
-          <span>
-            {current?.writeFailure !== undefined
-              ? t('saveFailed', { message: failureLine(t, current.writeFailure) })
-              : current?.writing === true
-                ? t('saving')
-                : dirty ? t('unsaved') : t('saved')}
-          </span>
+        <p className={css.changed} data-textpreview-edit-status={editStatus}>
+          <span>{editHint}</span>
         </p>
       )}
       <div
@@ -560,49 +611,12 @@ export function TextPreview({
             resourceAddress: tab.contentId, content, wrap: state.wrap, scrollportRef: bindScrollport,
             addResource: add, setResources: set,
             saveBytes: commitBytes, saving: current?.writing === true,
-            saveFailure: current?.writeFailure === undefined ? undefined : failureLine(t, current.writeFailure),
+            saveFailure,
           }, {
             entryKey: selected.id, hookContext: useTabInfo,
             fallback: <p className={css.statusLine}>{t('rendererUnavailable', { name: selected.title() })}</p>,
           })}
-        {current?.failure !== undefined && (hasContent
-          ? (
-            <p className={css.statusLine} data-textpreview-failed={current.failure.code}>
-              <span>{failureLine(t, current.failure)}</span>
-              <button
-                type="button"
-                className={css.action}
-                data-textpreview-retry
-                onClick={loadNext}
-              >
-                {t('retry')}
-              </button>
-            </p>
-          )
-          : (
-            // With no content, the failure names its recourse: retry the
-            // selected renderer's read when a second read may resolve it, hand
-            // a file this preview cannot render to the unpreviewable
-            // contributions, and offer nothing for a path with nothing to show.
-            // Metadata observation remains owned by the resource provider.
-            <div className={css.empty} data-textpreview-failed={current.failure.code}>
-              <FileTypeIcon kind={classifyFileType(name)} size={36} className={css.emptyIcon} />
-              <p className={css.emptyLine}>{failureLine(t, current.failure)}</p>
-              {emptyFailureRecourse(current.failure) === 'open' && fileOwner !== undefined
-                && renderSlot('sidebar.right.tab.document.unpreviewable', fileOwner)}
-              {emptyFailureRecourse(current.failure) === 'retry' && (
-                <button
-                  type="button"
-                  className={css.retry}
-                  data-textpreview-retry
-                  onClick={reload}
-                >
-                  <IconRefreshOutlineRegular size={14} />
-                  {t('retry')}
-                </button>
-              )}
-            </div>
-          ))}
+        {failureBody}
         {!editing && mode === 'text-pages' && current !== undefined && loaded.length > 0 && !current.eof && current.failure === undefined && (
           <button
             type="button"

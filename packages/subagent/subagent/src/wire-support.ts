@@ -18,7 +18,7 @@ export function toError(value: unknown): Error {
   // `Error`s; the `String(value)` arm is a defensive fallback for a non-Error
   // throw the typed surfaces cannot produce.
   /* v8 ignore next */
-  return value instanceof Error ? value : new Error(String(value))
+  return value instanceof Error ? value : /* plain-error: 子代理线协议失败按消息上报 */ new Error(String(value))
 }
 
 /**
@@ -30,17 +30,17 @@ export function toError(value: unknown): Error {
  */
 export function assertTaskText(prefix: string, prompt: readonly ContentBlock[]): string[] {
   if (prompt.length === 0) {
-    throw new Error(`${prefix}: the one-shot task must contain only text blocks`)
+    throw /* plain-error: 子代理线协议失败按消息上报 */ new Error(`${prefix}: the one-shot task must contain only text blocks`)
   }
   const texts: string[] = []
   for (const block of prompt) {
     if (block.type !== 'text') {
-      throw new Error(`${prefix}: the one-shot task must contain only text blocks`)
+      throw /* plain-error: 子代理线协议失败按消息上报 */ new Error(`${prefix}: the one-shot task must contain only text blocks`)
     }
     texts.push(block.text)
   }
   if (texts.every(text => text.trim().length === 0)) {
-    throw new Error(`${prefix}: the one-shot task must not be empty`)
+    throw /* plain-error: 子代理线协议失败按消息上报 */ new Error(`${prefix}: the one-shot task must not be empty`)
   }
   return texts
 }

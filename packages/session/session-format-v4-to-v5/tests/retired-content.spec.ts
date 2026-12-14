@@ -12,8 +12,11 @@ const content = [wrapper]
 const user = { id: 'user', role: 'user', source: { kind: 'user' }, content }
 const message = (role: string): SessionFormatJsonObject => ({
   id: role, role, content,
-  source: role === 'assistant' ? { kind: 'model', provider: 'test', model: 'test' }
-    : role === 'tool' ? { kind: 'tool', callId: 'call' } : { kind: `${role}-prompt` },
+  source: ((): SessionFormatJsonObject => {
+    if (role === 'assistant') return { kind: 'model', provider: 'test', model: 'test' }
+    if (role === 'tool') return { kind: 'tool', callId: 'call' }
+    return { kind: `${role}-prompt` }
+  })(),
   ...(role === 'tool' ? { toolCallId: 'call' } : {}),
 })
 const cases: readonly { name: string; type: string; data: SessionFormatJsonObject; error?: RegExp }[] = [

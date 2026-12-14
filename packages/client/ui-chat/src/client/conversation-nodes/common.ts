@@ -89,7 +89,7 @@ export function coordinate(value: unknown): number | undefined {
  * @throws when the Match is not a dispatch progress event.
  */
 export function dispatchProgress(match: ConversationMatch): DispatchProgress {
-  if (match.event.type !== 'xingchen/dispatch-progress') throw new Error('progress update requires xingchen/dispatch-progress')
+  if (match.event.type !== 'xingchen/dispatch-progress') throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error('progress update requires xingchen/dispatch-progress')
   const data = match.event.data
   return { ...data.state === undefined ? {} : { state: data.state }, text: data.text }
 }

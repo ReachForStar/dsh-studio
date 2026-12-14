@@ -202,9 +202,9 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
       .then(async (response) => {
         if (response.status === 404) return // blank start
         const body = await response.json().catch(() => ({})) as Record<string, unknown>
-        if (!response.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
+        if (!response.ok) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
         const scene = asScenePayload(body)
-        if (scene === null) throw new Error('excalidraw panel: /scene/current returned no appState')
+        if (scene === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('excalidraw panel: /scene/current returned no appState')
         applyScene(api, scene)
         const fingerprint = sceneFingerprint(scene)
         if (fingerprint !== null) lastAppliedFingerprint.current = fingerprint
@@ -280,7 +280,7 @@ export function ExcalidrawPanel({ useSession, useWorkspaces, useTheme, t }: Exca
       })
         .then(response => response.json())
         .then((body: Record<string, unknown>) => {
-          if (body['ok'] !== true) throw new Error(typeof body.error === 'string' ? body.error : 'save failed')
+          if (body['ok'] !== true) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(typeof body.error === 'string' ? body.error : 'save failed')
           // The file now matches the canvas; remember it so the poll loop does
           // not treat this self-save as a model-driven change.
           const fingerprint = sceneFingerprint(scene)

@@ -228,7 +228,8 @@ export async function validateDesktopUploadFiles(
   }
 
   const base = `deepseek-harness-${buildVersion}-${target.os}-${target.arch}`
-  const updaterExtension = target.platform === 'darwin' ? 'zip' : target.platform === 'linux' ? 'AppImage' : 'exe'
+  const updaterExtensions: Record<string, string> = { darwin: 'zip', linux: 'AppImage' }
+  const updaterExtension = updaterExtensions[target.platform] ?? 'exe'
   const updaterInfo = updateFileInfo(metadata.files[0], `${metadataFilename}.files[0]`, `${base}.${updaterExtension}`)
   const updaterPath = await verifyChecksummedArtifact(artifactsRoot, updaterInfo)
   const artifacts: DesktopUploadArtifact[] = []

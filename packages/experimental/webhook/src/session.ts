@@ -42,7 +42,7 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
   }
   const record = candidate as Record<string, unknown>
   if (record['kind'] !== undefined && record['kind'] !== 'session') {
-    throw new TypeError(`webhook Session request kind must be "session", got ${JSON.stringify(record['kind'])}`)
+    throw /* plain-error: 调用方按 message 处理的运行期失败 */ new TypeError(`webhook Session request kind must be "session", got ${JSON.stringify(record['kind'])}`)
   }
   const workspacePath = requiredString(record, 'workspacePath')
   if (!isAbsolute(workspacePath)) {

@@ -43,7 +43,7 @@ function readBody(req: IncomingMessage, cap: number): Promise<Buffer> {
     req.on('data', (chunk: Buffer) => {
       size += chunk.length
       if (size > cap) {
-        reject(new Error('background: image too large'))
+        reject(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('background: image too large'))
         req.destroy()
         return
       }
@@ -73,9 +73,9 @@ export async function handleBackgroundRequest(
   try {
     if (method === 'POST' && path === '/bg/upload') {
       const bytes = await readBody(req, maxBytes)
-      if (bytes.length === 0) throw new Error('background: empty upload')
+      if (bytes.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('background: empty upload')
       const mime = sniffMime(bytes)
-      if (mime === null) throw new Error('background: not a supported image')
+      if (mime === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('background: not a supported image')
       await mkdir(dirname(imagePath), { recursive: true })
       await writeFile(imagePath, bytes)
       // A fresh cache-busting version on every upload: the browser stores the

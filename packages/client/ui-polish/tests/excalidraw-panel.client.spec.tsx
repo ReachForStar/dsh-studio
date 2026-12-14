@@ -208,7 +208,8 @@ beforeEach(() => {
   listReply = reply(200, { default: false, drawings: [] })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: { body?: string }) => {
     fetchCalls.push({ url, body: init?.body === undefined ? {} : JSON.parse(init.body) as Record<string, unknown> })
-    const current = url === '/scene/current' ? sceneReply : url === '/scene/list' ? listReply : writeReply
+    const replies: Record<string, typeof sceneReply> = { '/scene/current': sceneReply, '/scene/list': listReply }
+    const current = replies[url] ?? writeReply
     if (current.throws !== undefined) throw current.throws
     return {
       status: current.status,

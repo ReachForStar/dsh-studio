@@ -144,6 +144,42 @@ function PaperLibrary(props: {
     )
   }
 
+  // One notice or list per load state; the retry keeps the revision counter as its only trigger.
+  const listBody = ((): React.ReactNode => {
+    if (listFailed) {
+      return (
+        <p className={css.notice} role="alert">
+          {t('listFailed')}
+          <button type="button" className={css.inlineAction}
+            onClick={() => { setRevision(value => value + 1) }}>{t('retry')}</button>
+        </p>
+      )
+    }
+    if (papers === undefined) return <p className={css.notice} role="status">{t('loading')}</p>
+    if (papers.length === 0) return <p className={css.notice}>{t('emptyLibrary')}</p>
+    return (
+      <ul className={css.list}>
+        {papers.map(paper => (
+          <li key={paper.id} className={css.row}>
+            <button type="button" className={css.rowOpen} aria-label={t('openPaper', { name: paper.name })}
+              onClick={() => { onOpen(paper.id) }}>
+              <span className={css.rowName}>{paper.name}</span>
+              <span className={css.rowMeta}>
+                {formatSize(paper.size)}
+                {paper.annotationCount === 0
+                  ? undefined
+                  : <> · {t('annotationCount', { count: paper.annotationCount })}</>}
+              </span>
+            </button>
+            <button type="button" className={css.rowRemove} aria-label={t('deletePaper')}
+              onClick={() => { remove(paper.id) }}>
+              <IconTrashOutlineRegular size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  })()
   return (
     <>
       <header className={css.header}>
@@ -166,36 +202,7 @@ function PaperLibrary(props: {
       <div className={css.scroll}>
         {uploadFailed ? <p className={css.notice} role="alert">{t('uploadFailed')}</p> : undefined}
         {deleteFailed ? <p className={css.notice} role="alert">{t('deleteFailed')}</p> : undefined}
-        {listFailed
-          ? <p className={css.notice} role="alert">
-            {t('listFailed')}
-            <button type="button" className={css.inlineAction}
-              onClick={() => { setRevision(value => value + 1) }}>{t('retry')}</button>
-          </p>
-          : papers === undefined
-            ? <p className={css.notice} role="status">{t('loading')}</p>
-            : papers.length === 0
-              ? <p className={css.notice}>{t('emptyLibrary')}</p>
-              : <ul className={css.list}>
-                {papers.map(paper => (
-                  <li key={paper.id} className={css.row}>
-                    <button type="button" className={css.rowOpen} aria-label={t('openPaper', { name: paper.name })}
-                      onClick={() => { onOpen(paper.id) }}>
-                      <span className={css.rowName}>{paper.name}</span>
-                      <span className={css.rowMeta}>
-                        {formatSize(paper.size)}
-                        {paper.annotationCount === 0
-                          ? undefined
-                          : <> · {t('annotationCount', { count: paper.annotationCount })}</>}
-                      </span>
-                    </button>
-                    <button type="button" className={css.rowRemove} aria-label={t('deletePaper')}
-                      onClick={() => { remove(paper.id) }}>
-                      <IconTrashOutlineRegular size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>}
+        {listBody}
       </div>
     </>
   )
@@ -272,6 +279,16 @@ function PaperView(props: {
     persist(annotations.filter(annotation => annotation.id !== id))
   }, [annotations, persist])
 
+  // The viewer renders only with loaded bytes; the load and failure notices share one slot.
+  const viewerBody = ((): React.ReactNode => {
+    if (failed) return <p className={css.notice} role="alert">{t('loadFailed')}</p>
+    if (loaded === undefined) return <p className={css.notice} role="status">{t('loading')}</p>
+    return (
+      <PdfViewer data={loaded.data} annotations={annotations} signal={lifetime.signal} t={t}
+        translateTarget={translateTarget} translateRoute={effectiveRoute} ask={ask}
+        onCreate={create} onRemove={remove} />
+    )
+  })()
   return (
     <>
       <header className={css.header}>
@@ -294,13 +311,7 @@ function PaperView(props: {
         </label>
       </header>
       {saveFailed ? <p className={css.notice} role="alert">{t('annotationFailed')}</p> : undefined}
-      {failed
-        ? <p className={css.notice} role="alert">{t('loadFailed')}</p>
-        : loaded === undefined
-          ? <p className={css.notice} role="status">{t('loading')}</p>
-          : <PdfViewer data={loaded.data} annotations={annotations} signal={lifetime.signal} t={t}
-            translateTarget={translateTarget} translateRoute={effectiveRoute} ask={ask}
-            onCreate={create} onRemove={remove} />}
+      {viewerBody}
     </>
   )
 }

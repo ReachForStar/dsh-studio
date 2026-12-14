@@ -431,7 +431,7 @@ export class AgentRegistry extends Service {
    */
   setFactory(factory: AgentFactory, backend: AgentBackend = DEFAULT_AGENT_BACKEND): () => void {
     const dispose = this.ctx.effect(() => {
-      if (this.factories.has(backend)) throw new Error(`an agent factory is already registered for backend "${backend}"`)
+      if (this.factories.has(backend)) throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error(`an agent factory is already registered for backend "${backend}"`)
       // Avoid stacking two Cordis shadow layers when a caller passes a Service
       // already read through a context. Calls are re-traced through their
       // actual owner context below.
@@ -451,7 +451,7 @@ export class AgentRegistry extends Service {
   private requireFactory(backend: AgentBackend = DEFAULT_AGENT_BACKEND): FactorySlot {
     const slot = this.factories.get(backend)
     if (slot === undefined) {
-      throw new Error(backend === DEFAULT_AGENT_BACKEND
+      throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error(backend === DEFAULT_AGENT_BACKEND
         ? NO_FACTORY_MESSAGE
         : `no agent factory registered for backend "${backend}" (load an agent-loop plugin)`)
     }

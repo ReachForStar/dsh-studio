@@ -41,11 +41,15 @@ export function assertV4MessageSources(event: SessionFormatEvent): void {
 export function assertReleasedSourceRowAdmission(row: unknown, generation: ReleasedGeneration): void {
   if (!isSessionFormatJsonObject(row) || !isSessionFormatJsonObject(row['data'])) return
   const data = row['data']
-  const messages = row['type'] === 'user/message' ? [data]
-    : row['type'] === 'system/message' || row['type'] === 'assistant/message'
-      || (generation.peerMessages && row['type'] === 'assistant/peer-message') || row['type'] === 'tool/result' ? [data['message']]
-      : row['type'] === 'agent/inbox/spliced' ? data['inserted']
-        : row['type'] === 'session/title-llm-request' ? data['messages'] : []
+  const messages = ((): unknown => {
+    const type = row['type']
+    if (type === 'user/message') return [data]
+    if (type === 'system/message' || type === 'assistant/message'
+      || (generation.peerMessages && type === 'assistant/peer-message') || type === 'tool/result') return [data['message']]
+    if (type === 'agent/inbox/spliced') return data['inserted']
+    if (type === 'session/title-llm-request') return data['messages']
+    return []
+  })()
   if (!Array.isArray(messages)) return
   for (const message of messages) {
     if (!isSessionFormatJsonObject(message)) continue

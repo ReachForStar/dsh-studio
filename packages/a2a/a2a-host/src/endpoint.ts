@@ -27,7 +27,7 @@ export function endpointOf(config: { host?: string; port?: number }): { host: st
 export function boundAddress(server: { address(): string | AddressInfo | null }): AddressInfo {
   const address = server.address()
   if (typeof address !== 'object' || address === null) {
-    throw new Error('the A2A listener did not bind a TCP socket')
+    throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error('the A2A listener did not bind a TCP socket')
   }
   return address
 }

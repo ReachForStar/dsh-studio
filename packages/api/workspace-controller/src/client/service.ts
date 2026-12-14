@@ -38,7 +38,7 @@ export class WorkspaceArchiveError extends Error {
  * (`workspace/session-active`) from a carrier fault; nothing was removed for
  * either refusal.
  */
-export class WorkspaceDeleteSessionError extends Error {
+export class WorkspaceDeleteSessionError extends /* plain-error: 调用方按 message 处理的运行期失败 */ Error {
   override readonly name = 'WorkspaceDeleteSessionError'
 
   /** @param rpcError - Host business or folded carrier failure. */

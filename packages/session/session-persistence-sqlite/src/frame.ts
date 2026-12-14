@@ -62,6 +62,6 @@ export async function decodeFrame(codec: number, bytes: Uint8Array): Promise<str
   switch (codec) {
     case FRAME_CODEC_UTF8: return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('utf8').split('\n')
     case FRAME_CODEC_ZSTD: return (await decompress(bytes)).toString('utf8').split('\n')
-    default: throw new RangeError(`unknown SQLite frame codec ${String(codec)}`)
+    default: throw /* plain-error: 调用方按 message 处理的运行期失败 */ new RangeError(`unknown SQLite frame codec ${String(codec)}`)
   }
 }

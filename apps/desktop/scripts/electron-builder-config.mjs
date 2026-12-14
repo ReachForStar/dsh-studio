@@ -116,9 +116,12 @@ export function createElectronBuilderConfig(
   // unsigned macOS application is excluded: Squirrel.Mac validates the code
   // signature it installs, and the unsigned target emits no zip to fetch.
   const releaseFeed = resolveDesktopReleaseFeed(env)
-  const update = releaseFeed !== undefined && !(unsigned && resolvedPlatform === 'darwin')
-    ? { publicUrl: releaseFeed.publicUrl, channel: resolveDesktopUpdateChannel(env) }
-    : unsigned ? undefined : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
+  let update
+  if (releaseFeed !== undefined && !(unsigned && resolvedPlatform === 'darwin')) {
+    update = { publicUrl: releaseFeed.publicUrl, channel: resolveDesktopUpdateChannel(env) }
+  } else if (!unsigned) {
+    update = resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
+  }
   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.

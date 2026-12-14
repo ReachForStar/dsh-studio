@@ -129,7 +129,7 @@ export function rememberFinished(
 const GROUP_READY_TIMEOUT_MS = 15_000
 
 /** Raised when a task outruns its deadline, which is terminal rather than retryable. */
-class TaskTimeoutError extends Error {}
+class TaskTimeoutError extends /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ Error {}
 
 /** Read a thrown value's message without assuming it is an `Error`. */
 function detailOf(error: unknown): string {

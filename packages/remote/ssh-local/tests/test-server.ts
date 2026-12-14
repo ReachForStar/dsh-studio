@@ -53,7 +53,11 @@ interface SftpHandle {
 
 /** Map one node stat to the SFTP attrs record ssh2's name() helper wants. */
 function attrsOf(stats: Stats): Attributes {
-  const typeBit = stats.isDirectory() ? 0o040000 : stats.isSymbolicLink() ? 0o120000 : 0o100000
+  const typeBit = ((): number => {
+    if (stats.isDirectory()) return 0o040000
+    if (stats.isSymbolicLink()) return 0o120000
+    return 0o100000
+  })()
   return {
     mode: typeBit | (stats.mode & 0o7777),
     uid: stats.uid,

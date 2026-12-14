@@ -53,7 +53,7 @@ const runCommand: CommandRunner = (program, args, input) => new Promise<void>((r
   child.once('exit', (code) => {
     if (code === 0) { resolve(); return }
     const tail = stderr.trim()
-    reject(new Error(`${program} ${args.join(' ')} 退出码 ${code}${tail === '' ? '' : `：${tail}`}`))
+    reject(/* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`${program} ${args.join(' ')} 退出码 ${code}${tail === '' ? '' : `：${tail}`}`))
   })
   child.stdin.end(input)
 })

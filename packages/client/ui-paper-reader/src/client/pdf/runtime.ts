@@ -46,7 +46,7 @@ export function openPdf(
   let removeReady: (() => void) | undefined
 
   const workerFailed = (event: Event): void => {
-    const error = new Error('paper: PDF worker failed', { cause: event })
+    const error = /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper: PDF worker failed', { cause: event })
     failed.reject(error)
     broken.resolve(undefined)
     try {

@@ -79,7 +79,11 @@ export class A2AStatusGateway extends TypertRemoteService {
     return {
       hostRunning,
       hostPort,
-      kafkaPhase: state === undefined ? 'starting' : (kafkaReady ? 'ready' : 'unavailable'),
+      kafkaPhase: ((): 'starting' | 'ready' | 'unavailable' => {
+        if (state === undefined) return 'starting'
+        if (kafkaReady) return 'ready'
+        return 'unavailable'
+      })(),
       kafkaReady,
       kafkaBrokers: [...(state?.brokers ?? DEFAULT_BROKERS)],
       // 本次探测已可达时不再回放历史失败，避免「已恢复但显示故障原因」。

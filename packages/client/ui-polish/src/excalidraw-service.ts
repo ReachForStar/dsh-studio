@@ -34,7 +34,7 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
         resolveBody(text.length === 0 ? {} : JSON.parse(text) as Record<string, unknown>)
       } catch (error) {
         /* v8 ignore next -- JSON.parse is the only thrower here and always throws an Error */
-        reject(error instanceof Error ? error : new Error(String(error)))
+        reject(error instanceof Error ? error : /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(String(error)))
       }
     })
     req.on('error', reject)
@@ -42,7 +42,7 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 }
 
 /** A request the client can fix; reported as 400 instead of an opaque 500. */
-class BadRequestError extends Error {}
+class BadRequestError extends /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ Error {}
 
 /**
  * Read the drawing id a request targets.

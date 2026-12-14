@@ -73,9 +73,13 @@ function hostAddonBuilt(): boolean {
   // `build:native-system` compiles the host addon only; static landlock and the
   // other libc's binaries belong to full packaging builds and are not required
   // for the entry to load here.
-  const libc = platform === 'linux'
-    ? ((process.report.getReport() as { header: { glibcVersionRuntime?: string } }).header.glibcVersionRuntime ? 'glibc' : 'musl')
+  const glibcVersion = platform === 'linux'
+    ? (process.report.getReport() as { header: { glibcVersionRuntime?: string } }).header.glibcVersionRuntime
     : undefined
+  const libc = ((): 'glibc' | 'musl' | undefined => {
+    if (platform !== 'linux') return undefined
+    return glibcVersion === undefined ? 'musl' : 'glibc'
+  })()
   const shipped = manifest.binaries.filter(binary => binary.tool === 'flock'
     && (libc === undefined || binary.libc === libc))
   return shipped.length > 0 && shipped.every(binary => existsSync(join(dirname(prebuilds), binary.path)))

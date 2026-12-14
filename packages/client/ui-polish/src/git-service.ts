@@ -94,7 +94,7 @@ interface GitRunOptions {
 function gitRun(options: GitRunOptions): Promise<string> {
   return gitRunTolerant(options).then(({ stdout, stderr, code }) => {
     if (code === 0) return stdout
-    throw new Error(`git ${options.args.slice(0, 2).join(' ')} failed: ${(stderr.trim().length > 0 ? stderr : stdout).trim()}`)
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git ${options.args.slice(0, 2).join(' ')} failed: ${(stderr.trim().length > 0 ? stderr : stdout).trim()}`)
   })
 }
 
@@ -171,7 +171,7 @@ export async function gitShowBuffer(cwd: string, ref: string): Promise<Buffer> {
       /* v8 ignore next -- every settle path clears the timer, so it fires only while unsettled */
       if (!settled) {
         settled = true
-        rejectShow(new Error(`git show ${ref} timed out`))
+        rejectShow(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git show ${ref} timed out`))
       }
     }, 30_000)
     child.stdout.on('data', (chunk: Buffer) => {
@@ -182,7 +182,7 @@ export async function gitShowBuffer(cwd: string, ref: string): Promise<Buffer> {
         if (!settled) {
           settled = true
           clearTimeout(timer)
-          rejectShow(new Error(`git show ${ref} exceeds ${MAX_BLOB_BYTES} bytes`))
+          rejectShow(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git show ${ref} exceeds ${MAX_BLOB_BYTES} bytes`))
         }
       }
     })
@@ -202,7 +202,7 @@ export async function gitShowBuffer(cwd: string, ref: string): Promise<Buffer> {
       settled = true
       clearTimeout(timer)
       if (code === 0) resolveShow(Buffer.concat(chunks))
-      else rejectShow(new Error(`git show ${ref} failed: ${stderr.trim()}`))
+      else rejectShow(/* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git show ${ref} failed: ${stderr.trim()}`))
     })
   })
 }
@@ -300,8 +300,11 @@ export function findRepos(root: string): GitRepo[] {
     }
   }
   /* v8 ignore next 2 -- the root is enqueued first, so a sort comparison never leads with it */
-  repos.sort((a, b) =>
-    a.path === root ? -1 : b.path === root ? 1 : a.path.localeCompare(b.path))
+  repos.sort((a, b) => {
+    if (a.path === root) return -1
+    if (b.path === root) return 1
+    return a.path.localeCompare(b.path)
+  })
   return repos
 }
 
@@ -597,7 +600,7 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 function bodyString(body: Record<string, unknown>, field: string): string {
   const value = body[field]
   if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`git panel: body field "${field}" must be a non-empty string`)
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git panel: body field "${field}" must be a non-empty string`)
   }
   return value
 }
@@ -613,7 +616,7 @@ function bodyPaths(body: Record<string, unknown>, field: string): string[] {
   const value = body[field]
   if (!Array.isArray(value) || value.length === 0
     || !value.every(item => typeof item === 'string' && item.length > 0)) {
-    throw new Error(`git panel: body field "${field}" must be a non-empty string array`)
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git panel: body field "${field}" must be a non-empty string array`)
   }
   return value as string[]
 }
@@ -622,7 +625,7 @@ function bodyPaths(body: Record<string, unknown>, field: string): string[] {
 function bodyRepoName(body: Record<string, unknown>, field: string): string {
   const name = bodyString(body, field)
   if (name.includes('/') || name.includes('\\') || name.includes('\0') || name.length > 64) {
-    throw new Error('git panel: invalid repository name')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: invalid repository name')
   }
   return name
 }
@@ -634,12 +637,12 @@ function bodyRepoName(body: Record<string, unknown>, field: string): string {
  */
 export function resolveRepoPath(cwd: string, filePath: string): string {
   if (filePath.includes('..') || filePath.startsWith('/') || filePath.includes('\\')) {
-    throw new Error('git panel: invalid path')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: invalid path')
   }
   const abs = resolve(join(cwd, filePath))
   const root = resolve(cwd)
   if (abs !== root && !abs.startsWith(root + sep)) {
-    throw new Error('git panel: path escapes the workspace')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: path escapes the workspace')
   }
   return abs
 }
@@ -765,9 +768,11 @@ export function parseStatusV2(raw: string, renameFrom: Map<string, string>): {
     // Entry fields: the new layout carries a leading type character ('1' plain,
     // '2' rename with an extra score field, 'u' unmerged with three hashes);
     // the old layout starts at XY.
-    const pathIndex = newLayout === null
-      ? (unmerged ? 10 : 8)
-      : newLayout[1] === 'u' ? 10 : newLayout[1] === '2' ? 9 : 8
+    const layoutKind = newLayout?.[1]
+    let pathIndex = 8
+    if (newLayout === null) pathIndex = unmerged ? 10 : 8
+    else if (layoutKind === 'u') pathIndex = 10
+    else if (layoutKind === '2') pathIndex = 9
     const pathField = fields[pathIndex] ?? ''
     let path = pathField
     let source: string | undefined
@@ -1038,7 +1043,7 @@ export async function handleGitRequest(
     if (method === 'GET' && path === '/git/show') {
       const cwd = resolveCwd(queryCwd)
       const hash = url.searchParams.get('hash') ?? ''
-      if (hash.length === 0) throw new Error('git panel: /git/show needs a hash')
+      if (hash.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: /git/show needs a hash')
       const message = (await git(cwd, ['show', '-s', '--format=%B', hash])).trim()
       const numstat = await gitLenient(cwd, ['diff-tree', '--root', '--no-commit-id', '--numstat', '-r', hash])
       const files: GitShowFile[] = numstat.split('\n').filter(l => l.length > 0).map((l) => {
@@ -1060,10 +1065,10 @@ export async function handleGitRequest(
     if (method === 'GET' && path === '/git/blob') {
       const cwd = resolveCwd(queryCwd)
       const filePath = url.searchParams.get('path') ?? ''
-      if (filePath.length === 0) throw new Error('git panel: /git/blob needs a path')
+      if (filePath.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: /git/blob needs a path')
       const source = url.searchParams.get('source') ?? ''
       if (!['head', 'index', 'worktree'].includes(source)) {
-        throw new Error('git panel: /git/blob source must be head, index, or worktree')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: /git/blob source must be head, index, or worktree')
       }
       let buffer: Buffer
       if (source === 'worktree') {
@@ -1071,7 +1076,7 @@ export async function handleGitRequest(
         try {
           buffer = await readFile(abs)
         } catch {
-          throw new Error('git panel: file is not in the worktree')
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: file is not in the worktree')
         }
       } else {
         buffer = await gitShowBuffer(cwd, source === 'head' ? `HEAD:${filePath}` : `:${filePath}`)
@@ -1086,7 +1091,7 @@ export async function handleGitRequest(
     }
 
     if (method === 'GET' && path === '/git/models') {
-      if (bridge === undefined) throw new Error('git panel: no LLM service is available')
+      if (bridge === undefined) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: no LLM service is available')
       writeJson(res, 200, { models: await bridge.listModels() })
       return
     }
@@ -1094,8 +1099,8 @@ export async function handleGitRequest(
     if (method === 'GET' && path === '/git/rules') {
       const cwd = resolveCwd(queryCwd)
       const repo = url.searchParams.get('repo') ?? ''
-      if (repo.length === 0) throw new Error('git panel: /git/rules needs a repo name')
-      if (repo.includes('/') || repo.includes('\\')) throw new Error('git panel: invalid repository name')
+      if (repo.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: /git/rules needs a repo name')
+      if (repo.includes('/') || repo.includes('\\')) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: invalid repository name')
       const rule = await effectiveRule(repo, cwd)
       writeJson(res, 200, rule)
       return
@@ -1169,12 +1174,12 @@ export async function handleGitRequest(
       const body = await readJson(req)
       const cwd = resolveCwd(bodyString(body, 'cwd'))
       const message = bodyString(body, 'message')
-      if (message.length > 4_096) throw new Error('git panel: commit message too long')
+      if (message.length > 4_096) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: commit message too long')
       const raw = await git(cwd, ['status', '--porcelain=v2', '-b'])
       // Porcelain v2: unmerged entries are the lines starting with "u ".
       const conflictedCount = raw.split('\n').filter(l => l.startsWith('u ')).length
       if (conflictedCount > 0) {
-        throw new Error(`git panel: ${conflictedCount} file(s) still have unmerged changes; resolve them first`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`git panel: ${conflictedCount} file(s) still have unmerged changes; resolve them first`)
       }
       // Message through stdin: immune to Windows command-line length and quoting.
       await gitRun({ cwd, args: ['commit', '-F', '-'], stdin: `${message}\n` })
@@ -1190,10 +1195,10 @@ export async function handleGitRequest(
       const hash = bodyString(body, 'hash')
       const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim()
       if (head !== hash) {
-        throw new Error('git panel: HEAD moved since the failed push; refusing to undo a different commit')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: HEAD moved since the failed push; refusing to undo a different commit')
       }
       const count = Number((await git(cwd, ['rev-list', '--count', 'HEAD'])).trim())
-      if (count <= 1) throw new Error('git panel: the repository only has its first commit; nothing to undo')
+      if (count <= 1) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: the repository only has its first commit; nothing to undo')
       await gitRun({ cwd, args: ['reset', '--soft', 'HEAD~1'] })
       audit('undo-commit', `ok=1 repo=${basename(cwd)} hash=${hash.slice(0, 7)}`)
       writeJson(res, 200, { ok: true })
@@ -1225,7 +1230,7 @@ export async function handleGitRequest(
       const body = await readJson(req)
       const cwd = resolveCwd(bodyString(body, 'cwd'))
       if ((await detectMergeState(cwd)) !== null) {
-        throw new Error('git panel: a merge or rebase is in progress; resolve it or abort before pulling')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: a merge or rebase is in progress; resolve it or abort before pulling')
       }
       await gitRun({ cwd, args: ['fetch', '--all', '--prune'], timeoutMs: 120_000 })
       const upstream = (await gitLenient(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])).trim()
@@ -1242,7 +1247,7 @@ export async function handleGitRequest(
       const cwd = resolveCwd(bodyString(body, 'cwd'))
       const branch = bodyString(body, 'branch')
       if (branch.includes('/') || branch.includes('\\') || branch.includes('\0') || branch.length > 128) {
-        throw new Error('git panel: invalid branch name')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: invalid branch name')
       }
       if (body['create'] === true) {
         await gitRun({ cwd, args: ['switch', '-c', branch] })
@@ -1274,7 +1279,7 @@ export async function handleGitRequest(
         audit('stash', `ok=1 repo=${basename(cwd)} op=pop`)
         writeJson(res, 200, { ok: true })
       } else {
-        throw new Error('git panel: stash op must be list, push, or pop')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: stash op must be list, push, or pop')
       }
       return
     }
@@ -1303,7 +1308,7 @@ export async function handleGitRequest(
       const cwd = resolveCwd(bodyString(body, 'cwd'))
       const mode = bodyString(body, 'mode')
       if (!['soft', 'mixed', 'hard'].includes(mode)) {
-        throw new Error('git panel: reset mode must be soft, mixed, or hard')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: reset mode must be soft, mixed, or hard')
       }
       await gitRun({ cwd, args: ['reset', `--${mode}`, 'HEAD'] })
       audit('reset', `ok=1 repo=${basename(cwd)} mode=${mode}`)
@@ -1317,7 +1322,7 @@ export async function handleGitRequest(
       const repo = bodyRepoName(body, 'repo')
       const scope = bodyString(body, 'scope')
       if (scope !== 'global' && scope !== 'repo') {
-        throw new Error('git panel: rules-save scope must be global or repo')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: rules-save scope must be global or repo')
       }
       const systemPrompt = bodyString(body, 'systemPrompt')
       const userContext = bodyOptionalString(body, 'userContext') ?? BUILTIN_RULE.userContext
@@ -1338,7 +1343,7 @@ export async function handleGitRequest(
       const repo = bodyRepoName(body, 'repo')
       const scope = bodyString(body, 'scope')
       if (scope !== 'global' && scope !== 'repo') {
-        throw new Error('git panel: rules-reset scope must be global or repo')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: rules-reset scope must be global or repo')
       }
       const key = ruleKey(repo, cwd)
       const file = scope === 'global'
@@ -1358,7 +1363,7 @@ export async function handleGitRequest(
     if (method === 'POST' && path === '/git/generate') {
       const body = await readJson(req)
       const cwd = resolveCwd(bodyString(body, 'cwd'))
-      if (bridge === undefined) throw new Error('git panel: no LLM service is available')
+      if (bridge === undefined) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: no LLM service is available')
       const token = bodyString(body, 'token')
       const controller = new AbortController()
       activeGenerations.set(token, controller)
@@ -1378,7 +1383,7 @@ export async function handleGitRequest(
           return
         }
         if (staged.trim().length === 0) {
-          throw new Error('git panel: nothing staged to generate a message from')
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('git panel: nothing staged to generate a message from')
         }
         const repoName = basename(cwd)
         const branch = await branchName(cwd)

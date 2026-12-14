@@ -32,7 +32,7 @@ export class IframePresentation implements BrowserPresentation {
   /** @param viewportId - mounted placeholder. @returns removes only the iframe presentation. */
   mount(viewportId: string): () => void {
     const host = document.getElementById(viewportId)
-    if (host === null) throw new Error('iframe presentation: viewport is not mounted')
+    if (host === null) throw /* plain-error: 预览面板把失败按 message 展示 */ new Error('iframe presentation: viewport is not mounted')
     this.element?.remove()
     this.element = undefined
     this.host = host

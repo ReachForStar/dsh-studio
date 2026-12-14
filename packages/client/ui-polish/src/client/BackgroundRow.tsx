@@ -47,9 +47,9 @@ export function BackgroundRow({ t, setBackgroundImage, useStore }: BackgroundRow
       try {
         const response = await fetch('/bg/upload', { method: 'POST', body: file })
         const body = await response.json().catch(() => ({})) as Record<string, unknown>
-        if (!response.ok) throw new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
+        if (!response.ok) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(typeof body.error === 'string' ? body.error : `HTTP ${response.status}`)
         const url = body['url']
-        if (typeof url !== 'string') throw new Error('background: upload returned no url')
+        if (typeof url !== 'string') throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('background: upload returned no url')
         setBackgroundImage(url)
       } catch (e) {
         setError(e instanceof Error ? e.message : 'background.uploadFailed')

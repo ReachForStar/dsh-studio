@@ -297,32 +297,25 @@ export function apply(ctx: ClientContext): void {
     payload: Record<string, unknown>,
     signal?: AbortSignal,
   ): Promise<SshPanelRpcResult> => {
-    const result = method === 'ssh.list'
-      ? await ctx.remote.ssh.list()
-      : method === 'ssh.exec'
-        ? await ctx.remote.ssh.exec(payload as never, signal)
-        : method === 'ssh.pty.open'
-          ? await ctx.remote.ssh.ptyOpen(payload as never, signal)
-          : method === 'ssh.pty.attach'
-            ? await ctx.remote.ssh.ptyAttach(payload as never)
-            : method === 'ssh.pty.write'
-              ? await ctx.remote.ssh.ptyWrite(payload as never)
-              : method === 'ssh.pty.resize'
-                ? await ctx.remote.ssh.ptyResize(payload as never)
-                : method === 'ssh.pty.close'
-                  ? await ctx.remote.ssh.ptyClose(payload as never)
-                  : method === 'ssh.sftp.list'
-                    ? await ctx.remote.ssh.sftpList(payload as never, signal)
-                    : method === 'ssh.sftp.mkdir'
-                      ? await ctx.remote.ssh.sftpMkdir(payload as never, signal)
-                      : method === 'ssh.sftp.remove'
-                        ? await ctx.remote.ssh.sftpRemove(payload as never, signal)
-                        : method === 'ssh.sftp.rename'
-                          ? await ctx.remote.ssh.sftpRename(payload as never, signal)
-                          : method === 'ssh.sftp.stat'
-                            ? await ctx.remote.ssh.sftpStat(payload as never, signal)
-                            : undefined
-    if (result === undefined) throw new Error(t('ssh.unsupportedMethod', { method }))
+    // One table keeps the wire method names in one place; an unknown method reports the same refusal below.
+    type SshCall = { ok: true; value: unknown } | { ok: false; error: { code: string; message: string } }
+    const dispatch: Record<string, (() => Promise<SshCall>) | undefined> = {
+      'ssh.list': () => ctx.remote.ssh.list(),
+      'ssh.exec': () => ctx.remote.ssh.exec(payload as never, signal),
+      'ssh.pty.open': () => ctx.remote.ssh.ptyOpen(payload as never, signal),
+      'ssh.pty.attach': () => ctx.remote.ssh.ptyAttach(payload as never),
+      'ssh.pty.write': () => ctx.remote.ssh.ptyWrite(payload as never),
+      'ssh.pty.resize': () => ctx.remote.ssh.ptyResize(payload as never),
+      'ssh.pty.close': () => ctx.remote.ssh.ptyClose(payload as never),
+      'ssh.sftp.list': () => ctx.remote.ssh.sftpList(payload as never, signal),
+      'ssh.sftp.mkdir': () => ctx.remote.ssh.sftpMkdir(payload as never, signal),
+      'ssh.sftp.remove': () => ctx.remote.ssh.sftpRemove(payload as never, signal),
+      'ssh.sftp.rename': () => ctx.remote.ssh.sftpRename(payload as never, signal),
+      'ssh.sftp.stat': () => ctx.remote.ssh.sftpStat(payload as never, signal),
+    }
+    const call = dispatch[method]
+    const result = call === undefined ? undefined : await call()
+    if (result === undefined) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(t('ssh.unsupportedMethod', { method }))
     return result.ok
       ? { ok: true, value: result.value }
       : { ok: false, error: { message: `${result.error.code}: ${result.error.message}` } }

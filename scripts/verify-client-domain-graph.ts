@@ -178,11 +178,11 @@ function checkPackage(pkgName: string, clientDir: string): Violation[] {
       violations.push({
         file: `${pkgName}/src/client/${rel}`,
         imported: spec,
-        reason: fromDomain === ''
-          ? `top-level non-assembly file imports domain "${toDomain}" (only apply/index may assemble)`
-          : shared.has(fromDomain)
-            ? `shared layer "${fromDomain}" imports domain "${toDomain}"`
-            : `domain "${fromDomain}" imports sibling domain "${toDomain}" (route shared API through contract/)`,
+        reason: ((): string => {
+          if (fromDomain === '') return `top-level non-assembly file imports domain "${toDomain}" (only apply/index may assemble)`
+          if (shared.has(fromDomain)) return `shared layer "${fromDomain}" imports domain "${toDomain}"`
+          return `domain "${fromDomain}" imports sibling domain "${toDomain}" (route shared API through contract/)`
+        })(),
       })
     }
   }

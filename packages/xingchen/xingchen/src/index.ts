@@ -401,7 +401,7 @@ export class XingchenService extends Service {
       const model = configuredSeat.model
       const slash = model?.indexOf('/') ?? -1
       if (model !== undefined && slash <= 0) {
-        throw new Error(`xingchen: seats.${role}.model must be "provider/model", got ${JSON.stringify(model)}`)
+        throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`xingchen: seats.${role}.model must be "provider/model", got ${JSON.stringify(model)}`)
       }
       const peer = peers[role] ?? DEFAULT_PEERS[role]
       const skill = configuredSeat.skill ?? DEFAULT_SKILLS[role]
@@ -479,11 +479,11 @@ export class XingchenService extends Service {
       }),
       execute: async (args, exec) => {
         const agent: Agent | undefined = exec.agent
-        if (agent === undefined) throw new Error(`${ROUTE_TOOL} requires a calling agent (no session to delegate from)`)
+        if (agent === undefined) throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`${ROUTE_TOOL} requires a calling agent (no session to delegate from)`)
         const role = args.role
         const task = args.task
         if (task.trim().length === 0) {
-          throw new Error(`${ROUTE_TOOL} requires a non-empty self-contained task`)
+          throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`${ROUTE_TOOL} requires a non-empty self-contained task`)
         }
         const reply = await this.dispatch(role, task, agent, exec.signal, { callId: exec.callId })
         return {
@@ -611,7 +611,7 @@ export class XingchenService extends Service {
     clearTimeout(timer)
     if (settled === 'timeout') {
       await activation.dispose().catch(() => undefined)
-      throw new Error(`${XINGCHEN_ROLE_NAMES[role]} 席位超过 ${String(seat.timeoutMs)}ms 未完成，已释放子运行`)
+      throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`${XINGCHEN_ROLE_NAMES[role]} 席位超过 ${String(seat.timeoutMs)}ms 未完成，已释放子运行`)
     }
     const outcome = settled.outcome
     if (outcome.state === 'completed') return { text: outcome.text, state: outcome.state }

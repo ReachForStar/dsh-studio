@@ -317,7 +317,7 @@ export const StatsFloat = memo(function StatsFloat({
     const poll = async (): Promise<void> => {
       try {
         const response = await fetch('/stats/process', { signal: controller.signal })
-        if (!response.ok) throw new Error(`ui-polish: stats HTTP ${response.status}`)
+        if (!response.ok) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`ui-polish: stats HTTP ${response.status}`)
         setRuntime(await response.json() as ProcessStats)
         setRuntimeFailed(false)
       } catch {
@@ -433,6 +433,11 @@ export const StatsFloat = memo(function StatsFloat({
     ? 0
     : timeline.buckets.reduce((sum, bucket) => sum + bucket.cost, 0)
   const span = timeline === null ? null : spanLabel(timeline.span)
+  const firstChip = tokenChips[0]
+  const capsuleValue = costDisplay?.label ?? (firstChip === undefined ? groups[0] : `${t(firstChip.key)} ${firstChip.value}`)
+  const sessionSuffix = reported.sessions > 1 ? ` · ${t('stats.workspace', { sessions: reported.sessions })}` : ''
+  const budgetFillClass = budgetView.over ? css.budgetOver : ''
+  const bucketHeight = (tokens: number): number => (tokens === 0 ? 0 : Math.max(4, Math.round(tokens / timelineMax * 100)))
   return (
     <div
       className={css.root}
@@ -457,7 +462,7 @@ export const StatsFloat = memo(function StatsFloat({
                 figure instead of an empty hero; either way the remaining
                 figures follow as labelled pairs. */}
             <span className={css.capsuleValue}>
-              {costDisplay?.label ?? (tokenChips[0] === undefined ? groups[0] : `${t(tokenChips[0].key)} ${tokenChips[0].value}`)}
+              {capsuleValue}
             </span>
             {costDisplay !== null && tokenChips.length > 0 && (
               <span className={css.capsuleMeta}>{tokenChips.map(chip => `${t(chip.key)} ${chip.value}`).join(' / ')}</span>
@@ -467,9 +472,7 @@ export const StatsFloat = memo(function StatsFloat({
         : (
           <>
             <div className={css.head}>
-              <span className={css.title}>{t('stats.title')}{reported.sessions > 1
-                ? ` · ${t('stats.workspace', { sessions: reported.sessions })}`
-                : ''}</span>
+              <span className={css.title}>{t('stats.title')}{sessionSuffix}</span>
               <span className={css.headHint}>{t('stats.collapse')}</span>
             </div>
             {costDisplay !== null && (
@@ -521,7 +524,7 @@ export const StatsFloat = memo(function StatsFloat({
                 {budgetView.ratio !== null && (
                   <div className={css.budgetBar} aria-hidden>
                     <span
-                      className={`${css.budgetFill} ${budgetView.over ? css.budgetOver : ''}`}
+                      className={`${css.budgetFill} ${budgetFillClass}`}
                       style={{ width: `${Math.min(100, Math.round(budgetView.ratio * 100))}%` }}
                     />
                   </div>
@@ -541,7 +544,7 @@ export const StatsFloat = memo(function StatsFloat({
                     <span
                       key={bucket.start}
                       className={css.timelineBar}
-                      style={{ height: `${bucket.tokens === 0 ? 0 : Math.max(4, Math.round(bucket.tokens / timelineMax * 100))}%` }}
+                      style={{ height: `${bucketHeight(bucket.tokens)}%` }}
                     />
                   ))}
                 </div>

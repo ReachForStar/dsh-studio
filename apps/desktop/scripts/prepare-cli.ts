@@ -9,7 +9,8 @@ import { join } from 'node:path'
  * @param platform - Target Desktop operating system.
  */
 export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win32' | 'linux'): void {
-  const source = platform === 'win32' ? 'dsh.cmd' : platform === 'linux' ? 'dsh-linux' : 'dsh'
+  const sources: Record<string, string> = { win32: 'dsh.cmd', linux: 'dsh-linux' }
+  const source = sources[platform] ?? 'dsh'
   const name = platform === 'win32' ? 'dsh.cmd' : 'dsh'
   const command = join(destination, 'bin', name)
   mkdirSync(join(destination, 'bin'), { recursive: true })

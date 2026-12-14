@@ -1340,8 +1340,11 @@ function clientConfig(
   }
   let requested: ReadonlySet<string> | undefined
   // 归一化 tsdown 的 plugins 联合类型（false/单插件/数组）为可展开数组。
-  const extraPlugins = Array.isArray(clientPlugins) ? clientPlugins
-    : (clientPlugins === false || clientPlugins === undefined || clientPlugins === null) ? [] : [clientPlugins]
+  const extraPlugins = (() => {
+    if (Array.isArray(clientPlugins)) return clientPlugins
+    if (clientPlugins === false || clientPlugins === undefined || clientPlugins === null) return []
+    return [clientPlugins]
+  })()
   // A provided id is bundled into the chunk of the file that re-exports it; every other request keeps its rule.
   const providedIds = new Set(provided?.map(module => module.id))
   // `<baseline>/client` counts as requested: the module table resolves both spellings to one row.
@@ -1350,9 +1353,11 @@ function clientConfig(
   const isolation = clientInputIsolation(id)
   const assets = packageAssets(manifest, packageDir)
   const styles = new Map<string, CompiledClientStyle>()
-  const resolveStylesheet = (source: string, importer: string | undefined): string => isBareSpecifier(source)
-    ? resolveDependencyStylesheet(source, importer).file
-    : importer === undefined ? source : sourceAssetPath(source, importer)
+  const resolveStylesheet = (source: string, importer: string | undefined): string => {
+    if (isBareSpecifier(source)) return resolveDependencyStylesheet(source, importer).file
+    if (importer === undefined) return source
+    return sourceAssetPath(source, importer)
+  }
   const styleMarker = `/*__dshChunkStyles_${randomBytes(16).toString('hex')}__*/`
   /**
    * Compile one physical stylesheet with its package-asset `url()` rewrite and register it as a watch dependency,

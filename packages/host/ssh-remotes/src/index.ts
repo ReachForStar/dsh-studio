@@ -62,7 +62,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 function requireString(record: Record<string, unknown>, key: string): string {
   const value = record[key]
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`ssh save: ${key} must be a non-empty string`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`ssh save: ${key} must be a non-empty string`)
   }
   return value.trim()
 }
@@ -71,7 +71,7 @@ function optionalNumber(record: Record<string, unknown>, key: string): number | 
   const value = record[key]
   if (value === undefined) return undefined
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`ssh save: ${key} must be a number`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`ssh save: ${key} must be a number`)
   }
   return value
 }
@@ -80,7 +80,7 @@ function optionalString(record: Record<string, unknown>, key: string): string | 
   const value = record[key]
   if (value === undefined) return undefined
   if (typeof value !== 'string') {
-    throw new Error(`ssh save: ${key} must be a string`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`ssh save: ${key} must be a string`)
   }
   return value
 }
@@ -160,23 +160,23 @@ export function toSaveInput(request: SshRemoteSaveRequest): Record<string, unkno
  * @returns the validated save request.
  */
 export function validateSaveRequest(value: unknown): SshRemoteSaveRequest {
-  if (!isPlainObject(value)) throw new Error('ssh save: payload must be an object')
+  if (!isPlainObject(value)) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh save: payload must be an object')
   const authKind = value['authKind']
   if (authKind !== 'password' && authKind !== 'privateKey') {
-    throw new Error(`ssh save: authKind must be "password" or "privateKey", got ${JSON.stringify(authKind)}`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`ssh save: authKind must be "password" or "privateKey", got ${JSON.stringify(authKind)}`)
   }
   const id = optionalString(value, 'id')
-  if (id !== undefined && id.length === 0) throw new Error('ssh save: id must be non-empty')
+  if (id !== undefined && id.length === 0) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh save: id must be non-empty')
   const port = optionalNumber(value, 'port')
   const connectTimeoutMs = optionalNumber(value, 'connectTimeoutMs')
   const password = optionalString(value, 'password')
   const privateKeyPath = optionalString(value, 'privateKeyPath')
   const passphrase = optionalString(value, 'passphrase')
   if (authKind === 'password' && password !== undefined && password.length === 0) {
-    throw new Error('ssh save: password must be non-empty')
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh save: password must be non-empty')
   }
   if (authKind === 'privateKey' && (privateKeyPath === undefined || privateKeyPath.length === 0)) {
-    throw new Error('ssh save: privateKeyPath must be non-empty for privateKey auth')
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh save: privateKeyPath must be non-empty for privateKey auth')
   }
   const request: SshRemoteSaveRequest = {
     name: requireString(value, 'name'),
@@ -195,13 +195,16 @@ export function validateSaveRequest(value: unknown): SshRemoteSaveRequest {
 
 function sftpEntryView(entry: SftpEntry, directory: string): SftpEntryView {
   const path = directory === '/' ? `/${entry.name}` : `${directory}/${entry.name}`
-  const type = entry.type === 'dir' ? 'directory'
-    : entry.type === 'file' || entry.type === 'symlink' ? entry.type : 'other'
+  const type = ((): 'directory' | 'file' | 'symlink' | 'other' => {
+    if (entry.type === 'dir') return 'directory'
+    if (entry.type === 'file' || entry.type === 'symlink') return entry.type
+    return 'other'
+  })()
   return { name: entry.name, path, type, size: entry.size, mtime: entry.mtimeMs }
 }
 
 function requirePositiveInteger(value: number, field: string): void {
-  if (!Number.isInteger(value) || value < 1) throw new Error(`ssh: ${field} must be a positive integer`)
+  if (!Number.isInteger(value) || value < 1) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`ssh: ${field} must be a positive integer`)
 }
 
 /** One live PTY and the shared connection it was opened on. */
@@ -278,7 +281,7 @@ export class SshGateway extends TypertRemoteService {
   @Remote('delete')
   async delete(id: string): Promise<{ removed: boolean }> {
     if (typeof id !== 'string' || id.length === 0) {
-      throw new Error('ssh delete: id must be a non-empty string')
+      throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('ssh delete: id must be a non-empty string')
     }
     return { removed: await this.ctx.sshSftp.remove(id) }
   }
@@ -298,7 +301,11 @@ export class SshGateway extends TypertRemoteService {
       const outcome = await this.ctx.sshSftp.test(id)
       return { ok: outcome.ok, latencyMs: outcome.latencyMs }
     } catch (error) {
-      const message = error instanceof SshError ? error.message : error instanceof Error ? error.message : String(error)
+      const message = ((): string => {
+        if (error instanceof SshError) return error.message
+        if (error instanceof Error) return error.message
+        return String(error)
+      })()
       return { ok: false, error: message }
     }
   }

@@ -144,7 +144,7 @@ export async function locateEngine(name: string): Promise<string | null> {
  */
 export async function requireEngine(name: string): Promise<string> {
   const found = await locateEngine(name)
-  if (found === null) throw new Error(`latex panel: ${name} not found (install TeX Live or add it to PATH)`)
+  if (found === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`latex panel: ${name} not found (install TeX Live or add it to PATH)`)
   return found
 }
 
@@ -168,7 +168,7 @@ export async function xelatexIfInstalled(): Promise<string | null> {
  */
 export async function xelatex(): Promise<string> {
   const found = await xelatexIfInstalled()
-  if (found === null) throw new Error('latex panel: xelatex not found (install TeX Live or add it to PATH)')
+  if (found === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: xelatex not found (install TeX Live or add it to PATH)')
   return found
 }
 
@@ -224,7 +224,7 @@ export function readJson(req: IncomingMessage): Promise<Record<string, unknown>>
 export function bodyString(body: Record<string, unknown>, field: string): string {
   const value = body[field]
   if (typeof value !== 'string' || value.length === 0) {
-    throw new Error(`latex panel: body field "${field}" must be a non-empty string`)
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`latex panel: body field "${field}" must be a non-empty string`)
   }
   return value
 }
@@ -250,7 +250,7 @@ export function bodyOptionalString(body: Record<string, unknown>, field: string)
 export function bodyText(body: Record<string, unknown>, field: string): string {
   const value = body[field]
   if (typeof value !== 'string') {
-    throw new Error(`latex panel: body field "${field}" must be a string`)
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`latex panel: body field "${field}" must be a string`)
   }
   return value
 }
@@ -263,16 +263,16 @@ export function bodyText(body: Record<string, unknown>, field: string): string {
 export function bodyHistory(body: Record<string, unknown>): AiWriteTurn[] {
   const value = body['history']
   if (value === undefined) return []
-  if (!Array.isArray(value)) throw new Error('latex panel: body field "history" must be an array')
+  if (!Array.isArray(value)) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: body field "history" must be an array')
   return value.map((entry) => {
     if (typeof entry !== 'object' || entry === null) {
-      throw new Error('latex panel: history entries must be objects')
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: history entries must be objects')
     }
     const turn = entry as Record<string, unknown>
     const role = turn['role']
     const text = turn['text']
     if ((role !== 'user' && role !== 'assistant') || typeof text !== 'string') {
-      throw new Error('latex panel: history entries need a role and a text')
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: history entries need a role and a text')
     }
     return { role, text }
   })
@@ -287,13 +287,13 @@ export function bodyHistory(body: Record<string, unknown>): AiWriteTurn[] {
  */
 export function resolveProjectPath(projectDir: string, filePath: string): string {
   if (filePath.includes('..') || filePath.startsWith('/') || filePath.startsWith('\\')) {
-    throw new Error('latex panel: invalid path')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: invalid path')
   }
   const abs = resolve(join(projectDir, filePath))
   const root = resolve(projectDir)
   /* v8 ignore next 3 -- the `..` and absolute-path guards above leave no input that resolves outside the project */
   if (abs !== root && !abs.startsWith(root + sep)) {
-    throw new Error('latex panel: path escapes the project')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: path escapes the project')
   }
   return abs
 }
@@ -309,7 +309,7 @@ export function resolveProjectDir(workspace: string, dir: string): string {
   const abs = resolve(join(workspace, dir))
   const root = resolve(workspace)
   if (abs !== root && !abs.startsWith(root + sep)) {
-    throw new Error('latex panel: project directory escapes the workspace')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: project directory escapes the workspace')
   }
   return abs
 }
@@ -736,7 +736,7 @@ export async function compileProject(
 ): Promise<{ ok: true; size: number; supplied: readonly string[] } | { ok: false; log: string }> {
   const key = cacheKey(projectDir, main)
   if (compiling.has(key)) {
-    throw new Error('latex panel: a compile for this project is already running')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: a compile for this project is already running')
   }
   compiling.add(key)
   const engine = await xelatex()
@@ -990,7 +990,7 @@ export async function aiWrite(
       failures.push(`${route.provider}/${route.model}: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
-  throw new Error(`latex panel: no model produced a result — ${failures.join('; ')}`)
+  throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`latex panel: no model produced a result — ${failures.join('; ')}`)
 }
 
 /**
@@ -1028,7 +1028,7 @@ export async function runAiWrite(
     .map(block => (block as { text: string }).text)
     .join('')
     .trim()
-  if (text.length === 0) throw new Error('the model returned no text (missing credentials or an empty response)')
+  if (text.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('the model returned no text (missing credentials or an empty response)')
   return text
 }
 
@@ -1074,7 +1074,7 @@ export async function handleLatexRequest(
       const projectDir = resolveProjectDir(workspace, bodyOptionalString(body, 'dir') ?? '.')
       const abs = resolveProjectPath(projectDir, bodyString(body, 'path'))
       const buffer = await readFile(abs)
-      if (buffer.length > MAX_FILE_BYTES) throw new Error('latex panel: file too large to edit')
+      if (buffer.length > MAX_FILE_BYTES) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: file too large to edit')
       writeJson(res, 200, { content: buffer.toString('utf8') })
       return
     }
@@ -1085,7 +1085,7 @@ export async function handleLatexRequest(
       const projectDir = resolveProjectDir(workspace, bodyOptionalString(body, 'dir') ?? '.')
       const abs = resolveProjectPath(projectDir, bodyString(body, 'path'))
       const content = bodyText(body, 'content')
-      if (content.length > MAX_FILE_BYTES) throw new Error('latex panel: file too large to save')
+      if (content.length > MAX_FILE_BYTES) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: file too large to save')
       await mkdir(dirname(abs), { recursive: true })
       await writeFile(abs, content, 'utf8')
       writeJson(res, 200, { ok: true })
@@ -1097,7 +1097,7 @@ export async function handleLatexRequest(
       const workspace = resolveCwd(bodyString(body, 'cwd'))
       const projectDir = resolveProjectDir(workspace, bodyOptionalString(body, 'dir') ?? '.')
       const main = bodyString(body, 'main')
-      if (!main.toLowerCase().endsWith('.tex')) throw new Error('latex panel: main must be a .tex file')
+      if (!main.toLowerCase().endsWith('.tex')) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: main must be a .tex file')
       writeJson(res, 200, await compileProject(projectDir, main, workspace))
       return
     }
@@ -1106,7 +1106,7 @@ export async function handleLatexRequest(
       const workspace = resolveCwd(url.searchParams.get('cwd') ?? '')
       const dir = url.searchParams.get('dir') ?? '.'
       const main = url.searchParams.get('main') ?? ''
-      if (main.length === 0) throw new Error('latex panel: /latex/pdf needs main')
+      if (main.length === 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: /latex/pdf needs main')
       const projectDir = resolveProjectDir(workspace, dir)
       const cached = pdfCache.get(cacheKey(projectDir, main))
       if (cached === undefined) {
@@ -1181,15 +1181,15 @@ export async function handleLatexRequest(
         const name = bodyString(body, 'name')
         const dot = name.lastIndexOf('.')
         if (dot < 0 || !FONT_EXTS.has(name.slice(dot + 1).toLowerCase())) {
-          throw new Error('latex panel: font must be a .ttf/.otf/.otc/.ttc file')
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: font must be a .ttf/.otf/.otc/.ttc file')
         }
         if (name.includes('/') || name.includes('\\') || name.includes('..') || name.length > 128) {
-          throw new Error('latex panel: invalid font name')
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: invalid font name')
         }
         const data = bodyString(body, 'data')
         const buffer = Buffer.from(data, 'base64')
         if (buffer.length === 0 || buffer.length > MAX_FONT_BYTES) {
-          throw new Error('latex panel: font data is empty or exceeds 20 MiB')
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: font data is empty or exceeds 20 MiB')
         }
         const fontsDir = join(projectDir, 'fonts')
         await mkdir(fontsDir, { recursive: true })
@@ -1200,15 +1200,15 @@ export async function handleLatexRequest(
       if (op === 'install-package') {
         const name = bodyString(body, 'name')
         if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(name)) {
-          throw new Error('latex panel: invalid tlmgr package name')
+          throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: invalid tlmgr package name')
         }
         const tool = await tlmgr()
         const out = await runCommand(tool, ['install', name], dirname(tool), 300_000)
-        if (out.code !== 0) throw new Error(`tlmgr install ${name} failed: ${out.stdout.slice(-1000)}`)
+        if (out.code !== 0) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`tlmgr install ${name} failed: ${out.stdout.slice(-1000)}`)
         writeJson(res, 200, { ok: true, log: out.stdout.slice(-1000) })
         return
       }
-      throw new Error('latex panel: fonts op must be list, install, or install-package')
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: fonts op must be list, install, or install-package')
     }
 
     if (method === 'POST' && path === '/latex/ai') {
@@ -1218,7 +1218,7 @@ export async function handleLatexRequest(
       const rel = bodyString(body, 'path')
       const abs = resolve(join(projectDir, rel))
       if (!abs.startsWith(resolve(projectDir) + sep)) {
-        throw new Error('latex panel: path escapes the project')
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('latex panel: path escapes the project')
       }
       const request: AiWriteRequest = {
         fileContent: (await readFile(abs, 'utf8').catch(() => '')).slice(0, 60_000),

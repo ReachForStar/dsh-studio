@@ -47,7 +47,7 @@ function envPrefix(env: Record<string, string | undefined> | undefined): string 
   const unset: string[] = []
   const assign: string[] = []
   for (const [key, value] of Object.entries(env)) {
-    if (!ENV_NAME.test(key)) throw new Error(`invalid environment variable name "${key}"`)
+    if (!ENV_NAME.test(key)) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid environment variable name "${key}"`)
     if (value === undefined) unset.push(`-u ${key}`)
     else assign.push(`${key}=${shellQuote(value)}`)
   }
@@ -100,7 +100,7 @@ class RemoteProcess implements SubprocessHandle {
     // A control channel needs a fourth file descriptor on the remote process;
     // the SSH exec channel only carries 0/1/2, so the request fails loud.
     if ((spec.stdio as typeof spec.stdio & { control?: 'pipe' }).control === 'pipe') {
-      throw new Error('the SSH subprocess provider cannot provide a control channel over one exec session')
+      throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the SSH subprocess provider cannot provide a control channel over one exec session')
     }
     this.control = undefined
     this.stdin = spec.stdio.stdin === 'pipe' ? this.inbound : undefined
@@ -136,7 +136,7 @@ class RemoteProcess implements SubprocessHandle {
     }, (error: unknown) => {
       // A connection that cannot be established must reject done, not hang it.
       this.settledDone = true
-      this.settleReject(error instanceof Error ? error : new Error(String(error)))
+      this.settleReject(error instanceof Error ? error : /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(String(error)))
       return undefined
     })
     void this.started.catch((error: unknown) => {
@@ -148,7 +148,7 @@ class RemoteProcess implements SubprocessHandle {
         this.settleResolve({ exitCode: null, signal: null })
         return
       }
-      this.settleReject(error instanceof Error ? error : new Error(String(error)))
+      this.settleReject(error instanceof Error ? error : /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(String(error)))
     })
     this.done = this.settled
     void this.done.catch(() => {})
@@ -221,15 +221,15 @@ class RemoteProcess implements SubprocessHandle {
     if (this.settledDone) return
     this.settledDone = true
     if (info.dropped) {
-      this.out.destroy(new Error('the remote exec session was dropped'))
-      this.err.destroy(new Error('the remote exec session was dropped'))
+      this.out.destroy(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the remote exec session was dropped'))
+      this.err.destroy(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the remote exec session was dropped'))
       if (this.terminatedByCaller) {
         // Caller-initiated close kills the remote command without a remote exit
         // status; that is a quiet outcome, not a transport failure.
         this.settleResolve({ exitCode: null, signal: null })
         return
       }
-      this.settleReject(new Error('the remote exec session was dropped before it exited'))
+      this.settleReject(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the remote exec session was dropped before it exited'))
       return
     }
     this.out.end()
@@ -313,7 +313,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
     this.spillDir = process.env.TMPDIR ?? (process.platform === 'win32' ? process.env.TEMP ?? '' : '/tmp')
     this.reportSpillFailure = logSpillFailure(ctx.logger, 'subprocess-sftp')
     ctx.effect(() => async () => {
-      this.lifetime.abort(new Error('the SSH subprocess provider was disposed'))
+      this.lifetime.abort(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the SSH subprocess provider was disposed'))
       const processes = [...this.live].map(handle => (async () => {
         handle.terminate()
         try {
@@ -345,7 +345,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
       return { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr }
     } catch (error: unknown) {
       if (error instanceof SshError) throw error
-      throw new Error(`remote exec failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+      throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`remote exec failed: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
     }
   }
 
@@ -376,7 +376,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
 
   override spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
     this.assertSpawnAllowed(spec)
-    if (spec.argv.length === 0) throw new Error('spawn requires at least one argv entry')
+    if (spec.argv.length === 0) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('spawn requires at least one argv entry')
     const handle = new RemoteProcess(this, spec, this.lifetime.signal)
     this.live.add(handle)
     void handle.done.then(() => handle.waitForExit()).catch(() => undefined).finally(() => {
@@ -399,7 +399,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
     const marker = `__DSH_SFTP_PTY__${token}`
     const envPrefix = spec.env === undefined ? '' : Object.entries(spec.env)
       .map(([key, value]) => {
-        if (!ENV_NAME.test(key)) throw new Error(`invalid environment variable name "${key}"`)
+        if (!ENV_NAME.test(key)) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid environment variable name "${key}"`)
         return `${key}=${shellQuote(value)}`
       }).join(' ')
     const command = [
@@ -448,7 +448,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
       }
       const timer = setTimeout(() => {
         settle(() => {
-          reject(new Error('the remote PTY wrapper did not publish its pid within 5s'))
+          reject(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the remote PTY wrapper did not publish its pid within 5s'))
         })
       }, 5_000)
       timer.unref()
@@ -464,12 +464,12 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
       })
       session.onExit(() => {
         settle(() => {
-          reject(new Error('the remote PTY session terminated before the wrapper published its pid'))
+          reject(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the remote PTY session terminated before the wrapper published its pid'))
         })
       })
       signal.addEventListener('abort', () => {
         settle(() => {
-          reject(new Error('terminal allocation aborted before the wrapper published its pid'))
+          reject(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('terminal allocation aborted before the wrapper published its pid'))
         })
       }, { once: true })
     })
@@ -509,7 +509,7 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
             resolve({ exitCode: null, signal: null })
             return
           }
-          reject(new Error('the remote PTY session was dropped before the shell exited'))
+          reject(/* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('the remote PTY session was dropped before the shell exited'))
           return
         }
         resolve({ exitCode: info.exitCode, signal: (info.signal as NodeJS.Signals | null) ?? null })
@@ -569,12 +569,12 @@ export class SftpSubprocessRuntime extends SubprocessRuntime {
       },
       signalForeground: async (signalName: SubprocessTerminalSignal) => {
         const foreground = await handle.inspectForeground()
-        if (foreground === undefined) throw new Error('no foreground process group can be resolved on the remote terminal')
+        if (foreground === undefined) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('no foreground process group can be resolved on the remote terminal')
         // Numeric signals: the remote shell is whatever the user runs (dash's
         // kill rejects `-SIGINT`); the five seam signals are POSIX-stable.
         const number = SftpSubprocessRuntime.REMOTE_SIGNAL_NUMBERS[signalName]
         const result = await this.exec(`kill -${String(number)} -${String(foreground.processGroupId)}`)
-        if (result.exitCode !== 0) throw new Error(`signalling remote process group ${String(foreground.processGroupId)} failed: ${result.stderr}`)
+        if (result.exitCode !== 0) throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`signalling remote process group ${String(foreground.processGroupId)} failed: ${result.stderr}`)
         return foreground.processGroupId
       },
       terminate: async () => {

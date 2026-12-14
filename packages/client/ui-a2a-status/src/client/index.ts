@@ -45,7 +45,7 @@ export function apply(ctx: Context): void {
   const remote: A2aStatusRemoteFace = {
     status: async () => {
       const result = await ctx.remote.a2a.status()
-      if (!result.ok) throw new Error(`a2a.status failed: ${result.error.code}: ${result.error.message}`)
+      if (!result.ok) throw /* plain-error: A2A 状态面板把失败按 message 展示 */ new Error(`a2a.status failed: ${result.error.code}: ${result.error.message}`)
       return result.value
     },
   }

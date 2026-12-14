@@ -114,7 +114,7 @@ export class WorkspaceActiveSessionsError extends Error {
  * log cannot be removed under the live writer, so the caller must close the
  * Session first; nothing was written.
  */
-export class WorkspaceLiveSessionError extends Error {
+export class WorkspaceLiveSessionError extends /* plain-error: 调用方按 message 处理的运行期失败 */ Error {
   /**
    * @param sessionId - The open session id.
    */

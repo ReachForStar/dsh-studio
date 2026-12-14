@@ -29,7 +29,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${PAPER_READER_CLIENT_ROUTE}${path}`, init)
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
-    throw new Error(`paper-reader: ${String(response.status)} ${detail}`.trim())
+    throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`paper-reader: ${String(response.status)} ${detail}`.trim())
   }
   return response.json() as Promise<T>
 }
@@ -73,7 +73,7 @@ export async function readPaper(id: string, signal: AbortSignal): Promise<PaperR
  */
 export async function readPaperBytes(id: string, signal: AbortSignal): Promise<Uint8Array<ArrayBuffer>> {
   const response = await fetch(`${PAPER_READER_CLIENT_ROUTE}/papers/${id}/file`, { signal })
-  if (!response.ok) throw new Error(`paper-reader: ${String(response.status)} reading paper ${id}`)
+  if (!response.ok) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`paper-reader: ${String(response.status)} reading paper ${id}`)
   return new Uint8Array(await response.arrayBuffer())
 }
 
@@ -114,12 +114,12 @@ export async function writeAnnotations(
  */
 function parseTranslateEvent(line: string): PaperTranslateEvent {
   const value: unknown = JSON.parse(line)
-  if (typeof value !== 'object' || value === null) throw new Error('paper-reader: malformed translation event')
+  if (typeof value !== 'object' || value === null) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper-reader: malformed translation event')
   const event = value as Record<string, unknown>
   if (event.type === 'delta' && typeof event.text === 'string') return { type: 'delta', text: event.text }
   if (event.type === 'finish') return { type: 'finish' }
   if (event.type === 'error' && typeof event.message === 'string') return { type: 'error', message: event.message }
-  throw new Error('paper-reader: malformed translation event')
+  throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper-reader: malformed translation event')
 }
 
 /**
@@ -159,9 +159,9 @@ export async function translateText(
   })
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
-    throw new Error(`paper-reader: ${String(response.status)} ${detail}`.trim())
+    throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(`paper-reader: ${String(response.status)} ${detail}`.trim())
   }
-  if (response.body === null) throw new Error('paper-reader: translation response has no body')
+  if (response.body === null) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper-reader: translation response has no body')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffered = ''
@@ -176,7 +176,7 @@ export async function translateText(
       onDelta(event.text)
     }
     if (event.type === 'finish') state.finished = true
-    if (event.type === 'error') throw new Error(event.message)
+    if (event.type === 'error') throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error(event.message)
   }
   for (;;) {
     const { done, value } = await reader.read()
@@ -189,6 +189,6 @@ export async function translateText(
   }
   buffered += decoder.decode()
   consume(buffered)
-  if (!state.finished && !signal.aborted) throw new Error('paper-reader: translation stream ended before finishing')
+  if (!state.finished && !signal.aborted) throw /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ new Error('paper-reader: translation stream ended before finishing')
   return text
 }

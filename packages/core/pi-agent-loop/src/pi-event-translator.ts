@@ -306,12 +306,13 @@ function convertToolResult(event: PiEvent): ToolResultMessage | undefined {
   const isError = event.isError === true
   // Pi tool results surface their content under a `content` array; fall back to
   // a bare scalar or an empty text block otherwise.
-  const raw = event.result
-  const contentValue = Array.isArray(raw)
-    ? raw
-    : raw !== null && typeof raw === 'object' && Array.isArray((raw as { content?: unknown }).content)
-      ? (raw as { content: unknown[] }).content
-      : undefined
+  const raw: unknown = event.result
+  const contentValue = ((): unknown[] | undefined => {
+    if (Array.isArray(raw)) return raw as unknown[]
+    if (raw === null || typeof raw !== 'object') return undefined
+    const content = (raw as { content?: unknown }).content
+    return Array.isArray(content) ? content : undefined
+  })()
   const blocks = convertContent(contentValue)
   return createToolResultMessage({
     callId: ToolCallId(callId),

@@ -46,13 +46,13 @@ export const inject = ['skills']
  */
 function parseSkill(raw: string, path: string): { description: string; content: string } {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
-  if (frontmatter?.[1] === undefined) throw new Error(`xingchen-skills: ${path} has no YAML frontmatter`)
+  if (frontmatter?.[1] === undefined) throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`xingchen-skills: ${path} has no YAML frontmatter`)
   const metadata: unknown = parseYaml(frontmatter[1])
   const description = typeof metadata === 'object' && metadata !== null && 'description' in metadata
     ? metadata.description
     : undefined
   if (typeof description !== 'string' || description.length === 0) {
-    throw new Error(`xingchen-skills: ${path} has no description`)
+    throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`xingchen-skills: ${path} has no description`)
   }
   return { description, content: raw.slice(frontmatter[0].length).trim() }
 }
@@ -64,11 +64,11 @@ function parseSkill(raw: string, path: string): { description: string; content: 
  */
 export function apply(ctx: Context, config: Config = {}): void {
   const assetRoot = config.assetRoot ?? fileURLToPath(new URL('../skills/', import.meta.url))
-  if (!isAbsolute(assetRoot)) throw new Error('xingchen-skills: assetRoot must be an absolute directory')
+  if (!isAbsolute(assetRoot)) throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error('xingchen-skills: assetRoot must be an absolute directory')
   const candidates: SkillCandidate[] = SKILL_NAMES.map((skillName) => {
     const directory = join(assetRoot, skillName)
     const path = join(directory, 'SKILL.md')
-    if (!statSync(path).isFile()) throw new Error(`xingchen-skills: ${path} is missing`)
+    if (!statSync(path).isFile()) throw /* plain-error: 星域路由配置或派发失败按消息上报 */ new Error(`xingchen-skills: ${path} is missing`)
     const { description } = parseSkill(readFileSync(path, 'utf8'), path)
     return {
       name: skillName,

@@ -27,7 +27,7 @@ export const inject = ['tools', 'sshSftp', 'systemPrompt']
 function requireString(value: unknown, label: string): string {
   /* v8 ignore next -- the tool schema rejects non-strings before this guard runs */
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`invalid ${label}: expected a non-empty string, got ${JSON.stringify(value)}`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid ${label}: expected a non-empty string, got ${JSON.stringify(value)}`)
   }
   return value.trim()
 }
@@ -37,7 +37,7 @@ function requireOptionalNumber(value: unknown, label: string): number | undefine
   if (value === undefined) return undefined
   /* v8 ignore next -- the tool schema rejects non-numbers before this guard runs */
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new Error(`invalid ${label}: expected a number, got ${JSON.stringify(value)}`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid ${label}: expected a number, got ${JSON.stringify(value)}`)
   }
   return value
 }
@@ -47,7 +47,7 @@ function requireOptionalBoolean(value: unknown, label: string): boolean | undefi
   if (value === undefined) return undefined
   /* v8 ignore next -- the tool schema rejects non-booleans before this guard runs */
   if (typeof value !== 'boolean') {
-    throw new Error(`invalid ${label}: expected a boolean, got ${JSON.stringify(value)}`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid ${label}: expected a boolean, got ${JSON.stringify(value)}`)
   }
   return value
 }
@@ -120,16 +120,15 @@ function renderResult(value: ReturnType<typeof canonicalResult>): string {
   if (value.stderr.text.length > 0) {
     body.push(`[stderr]\n${value.stderr.text.replace(/\n$/, '')}`)
   }
-  const marker = value.timedOut
-    ? `[timed out after ${value.timeoutMs} ms]`
+  const marker = ((): string => {
+    if (value.timedOut) return `[timed out after ${value.timeoutMs} ms]`
     // v8 ignore start -- the executor throws TOOL_ABORTED before an aborted result is returned,
     // and remote signal kills are not produced by the test server
-    : value.aborted
-      ? '[aborted]'
-      : value.signal !== null
-        ? `[killed by signal: ${value.signal}]`
-        : `[exit code: ${value.exitCode}]`
-  /* v8 ignore stop */
+    if (value.aborted) return '[aborted]'
+    if (value.signal !== null) return `[killed by signal: ${value.signal}]`
+    return `[exit code: ${value.exitCode}]`
+    /* v8 ignore stop */
+  })()
   const text = body.join('\n')
   return text.length > 0 ? `${text}\n${marker}` : marker
 }
@@ -172,7 +171,7 @@ function validateConnectArgs(args: Record<string, unknown>): Record<string, unkn
   const auth = args['auth']
   // v8 ignore next -- the schema enum rejects invalid auth before this guard runs
   if (auth !== 'password' && auth !== 'privateKey') {
-    throw new Error(`invalid auth: expected "password" or "privateKey", got ${JSON.stringify(auth)}`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid auth: expected "password" or "privateKey", got ${JSON.stringify(auth)}`)
   }
   const input: Record<string, unknown> = { name, host, username }
   const port = requireOptionalNumber(args['port'], 'port')
@@ -181,14 +180,14 @@ function validateConnectArgs(args: Record<string, unknown>): Record<string, unkn
   if (connectTimeoutMs !== undefined) input['connectTimeoutMs'] = connectTimeoutMs
   if (args['id'] !== undefined) {
     if (typeof args['id'] !== 'string' || args['id'].length === 0) {
-      throw new Error(`invalid id: expected a non-empty string, got ${JSON.stringify(args['id'])}`)
+      throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid id: expected a non-empty string, got ${JSON.stringify(args['id'])}`)
     }
     input['id'] = args['id']
   }
   if (auth === 'password') {
     const password = args['password']
     if (typeof password !== 'string' || password.length === 0) {
-      throw new Error('invalid password: password auth requires a non-empty password')
+      throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error('invalid password: password auth requires a non-empty password')
     }
     input['auth'] = { kind: 'password', password }
     return input
@@ -197,7 +196,7 @@ function validateConnectArgs(args: Record<string, unknown>): Record<string, unkn
   const passphrase = args['passphrase']
   /* v8 ignore next -- the schema rejects non-string passphrases before this guard runs */
   if (passphrase !== undefined && typeof passphrase !== 'string') {
-    throw new Error(`invalid passphrase: expected a string, got ${JSON.stringify(passphrase)}`)
+    throw /* plain-error: SSH/SFTP 连接与文件操作失败按 message 处理 */ new Error(`invalid passphrase: expected a string, got ${JSON.stringify(passphrase)}`)
   }
   // v8 ignore start -- the passphrase-present branch is covered by the keyed connect test
   input['auth'] = {
@@ -450,7 +449,11 @@ export function apply(ctx: Context): void {
         type: 'text',
         text: value.entries.length === 0
           ? `(empty directory ${value.path})`
-          : value.entries.map(entry => `${entry.type === 'dir' ? 'd' : entry.type === 'symlink' ? 'l' : '-'} ${entry.size.toString().padStart(10)} ${entry.name}`).join('\n'),
+          : value.entries.map(entry => `${((): string => {
+            if (entry.type === 'dir') return 'd'
+            if (entry.type === 'symlink') return 'l'
+            return '-'
+          })()} ${entry.size.toString().padStart(10)} ${entry.name}`).join('\n'),
       }],
     },
     async execute(args: Record<string, unknown>) {

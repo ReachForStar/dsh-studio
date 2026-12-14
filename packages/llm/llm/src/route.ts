@@ -59,7 +59,7 @@ export async function listLlmModels(ctx: Context): Promise<readonly LlmModelOpti
  */
 export async function llmRouteCandidates(ctx: Context, hint?: string): Promise<readonly LlmRoute[]> {
   const providers = ctx.llm.listProviders()
-  if (providers.length === 0) throw new Error('llm route: no LLM provider is available')
+  if (providers.length === 0) throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error('llm route: no LLM provider is available')
   const entries: { route: LlmRoute; name: string }[] = []
   for (const provider of providers) {
     for (const model of await ctx.llm.listModels(provider.id)) {
@@ -74,9 +74,9 @@ export async function llmRouteCandidates(ctx: Context, hint?: string): Promise<r
     const named = exact.length > 0
       ? exact
       : entries.filter(entry => entry.route.model === hint || entry.name === hint)
-    if (named.length === 0) throw new Error(`llm route: model "${hint}" is not available on any provider`)
+    if (named.length === 0) throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error(`llm route: model "${hint}" is not available on any provider`)
     return named.map(entry => entry.route)
   }
-  if (entries.length === 0) throw new Error('llm route: no LLM model is available')
+  if (entries.length === 0) throw /* plain-error: 调用方按 message 处理的运行期失败 */ new Error('llm route: no LLM model is available')
   return entries.map(entry => entry.route)
 }

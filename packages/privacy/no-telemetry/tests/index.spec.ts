@@ -8,7 +8,11 @@ async function bench(config?: { blockedHosts?: string[] }) {
   const seen: { url: string; headers: Record<string, string> | undefined; body: unknown }[] = []
   const original = globalThis.fetch
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const url = ((): string => {
+      if (typeof input === 'string') return input
+      if (input instanceof URL) return input.href
+      return input.url
+    })()
     const headers = init?.headers === undefined ? undefined : Object.fromEntries(new Headers(init.headers))
     seen.push({ url, headers, body: init?.body })
     return new Response('ok')

@@ -229,9 +229,12 @@ describe('V5 developer messages', () => {
 
   it.each(['user', 'system', 'assistant', 'tool'])('rejects tool-change blocks in %s messages', (role) => {
     for (const type of ['tool-addition', 'tool-removal']) {
-      const source = role === 'system' ? { kind: 'system-prompt' }
-        : role === 'assistant' ? { kind: 'model', provider: 'test', model: 'test' }
-          : role === 'tool' ? { kind: 'tool', callId: 'call' } : { kind: 'user' }
+      const source = ((): SessionFormatJsonObject => {
+        if (role === 'system') return { kind: 'system-prompt' }
+        if (role === 'assistant') return { kind: 'model', provider: 'test', model: 'test' }
+        if (role === 'tool') return { kind: 'tool', callId: 'call' }
+        return { kind: 'user' }
+      })()
       const invalid = { ...message, role, source, content: [{ type, toolName: 'search' }],
         ...role === 'tool' ? { toolCallId: 'call', isError: false } : {},
       }

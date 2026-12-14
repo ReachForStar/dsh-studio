@@ -146,7 +146,7 @@ export function apply(ctx: Context): void {
         // first in the deployment's map is the one the gateway falls back to.
         const skill = args.skill ?? skills[0]
         if (skill === undefined) {
-          throw new Error(`a2a: bridge agent "${args.peer}" advertises no skill, so one must be configured`)
+          throw /* plain-error: A2A 配置、线协议或派发失败按消息返回调用方 */ new Error(`a2a: bridge agent "${args.peer}" advertises no skill, so one must be configured`)
         }
         const mode = args.mode ?? 'direct'
         const reply = await ctx.a2a.dispatch({

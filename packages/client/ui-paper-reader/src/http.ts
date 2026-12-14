@@ -6,7 +6,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 /** A request the surface answers with a specific status instead of a server fault. */
-export class PaperRequestError extends Error {
+export class PaperRequestError extends /* plain-error: 论文库与 PDF 处理失败按 message 展示给读者 */ Error {
   /** HTTP status the surface answers with. */
   readonly status: number
 

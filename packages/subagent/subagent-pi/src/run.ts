@@ -126,7 +126,7 @@ export async function startPiRun(
 ): Promise<SubagentRun> {
   const text = textTask(request.prompt)
   if (request.signal.aborted) {
-    throw new Error('subagent-pi: request was aborted before Pi startup')
+    throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: request was aborted before Pi startup')
   }
 
   const child = spec.spawn({
@@ -148,7 +148,7 @@ export async function startPiRun(
   )
 
   const processFailure: Promise<never> = child.done.then(
-    outcome => Promise.reject(new Error(
+    outcome => Promise.reject(/* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error(
       'subagent-pi: Pi exited before the run settled '
       + `(code ${String(outcome.exitCode)}, signal ${String(outcome.signal)})`,
     )),
@@ -161,7 +161,7 @@ export async function startPiRun(
   const runAbort = new AbortController()
   const requestCancel = (): void => {
     if (runAbort.signal.aborted) return
-    runAbort.abort(new Error('subagent-pi: run cancelled locally'))
+    runAbort.abort(/* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: run cancelled locally'))
     wire.abort()
   }
   const onAbort = (): void => { requestCancel() }
@@ -175,13 +175,13 @@ export async function startPiRun(
     try {
       await disposeProcess()
     } catch (disposeError: unknown) {
-      throw new AggregateError(
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new AggregateError(
         [toError(error), toError(disposeError)],
         'subagent-pi: startup failed and Pi cleanup also failed',
       )
     }
     if (runAbort.signal.aborted) {
-      throw new Error('subagent-pi: request was aborted before run publication')
+      throw /* plain-error: Pi 子代理进程或协议失败按消息上报 */ new Error('subagent-pi: request was aborted before run publication')
     }
     throw toError(error)
   }

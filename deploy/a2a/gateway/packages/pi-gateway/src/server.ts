@@ -1,5 +1,5 @@
 // pi 网关：A2A server（pi SDK 执行）+ 总线消费
-import { createA2AServer, isTerminal, textOf, type A2AExecutor, type A2AServer, type StreamSink, type TaskSession } from "@a2a-bridge/shared";
+import { createA2AServer, isTerminal, terminalError, type A2AExecutor, type A2AServer, type StreamSink, type TaskSession } from "@a2a-bridge/shared";
 import type { AgentCard, BridgeConfig, BusEvent, BusTask } from "@a2a-bridge/shared";
 import type { Bus } from "@a2a-bridge/shared";
 import { PiSessionRegistry } from "./pi-registry.js";
@@ -143,7 +143,7 @@ export async function startPiGateway(cfg: BridgeConfig, bus: Bus): Promise<PiGat
           schema: "a2a.event/1", taskId: task.taskId, contextId: task.contextId, from: agentName,
           type: "terminal",
           state: t.status.state,
-          error: t.status.state === "TASK_STATE_FAILED" ? (t.status.message ? textOf(t.status.message.parts) : "failed") : undefined,
+          error: terminalError(t),
           final: true, ts: Date.now(),
         });
       }

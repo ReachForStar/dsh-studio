@@ -26,10 +26,18 @@ export function A2aStatusSection({ controller, useSnapshot, t }: A2aStatusSectio
   }, [controller])
 
   // 失败类别来自 Host，文案取自本地字典：同一快照在不同语言下都能正确呈现。
-  const failureText = state.kafkaFailure === 'no-runtime' ? t('kafkaNoRuntime')
-    : state.kafkaFailure === 'start-failed' ? t('kafkaStartFailed')
-      : state.kafkaFailure === 'not-listening' ? t('kafkaNotListening')
-        : null
+  const failureText = ((): string | null => {
+    if (state.kafkaFailure === 'no-runtime') return t('kafkaNoRuntime')
+    if (state.kafkaFailure === 'start-failed') return t('kafkaStartFailed')
+    if (state.kafkaFailure === 'not-listening') return t('kafkaNotListening')
+    return null
+  })()
+  const kafkaPhaseText = ((): string => {
+    if (state.kafkaPhase === 'starting') return t('kafkaStarting')
+    if (state.kafkaPhase === 'ready') return t('kafkaReady')
+    return t('kafkaUnavailable')
+  })()
+  const hostStatusText = state.hostRunning ? t('hostRunning').replace('{port}', String(state.hostPort)) : t('hostStopped')
 
   return (
     <div className={css.section}>
@@ -48,21 +56,19 @@ export function A2aStatusSection({ controller, useSnapshot, t }: A2aStatusSectio
         <dl className={css.grid}>
           <dt>{t('hostStatus')}</dt>
           <dd data-host-running={state.hostRunning}>
-            {state.hostRunning ? t('hostRunning').replace('{port}', String(state.hostPort)) : t('hostStopped')}
+            {hostStatusText}
           </dd>
           <dt>{t('kafkaStatus')}</dt>
           <dd data-kafka-phase={state.kafkaPhase}>
-            {state.kafkaPhase === 'starting' ? t('kafkaStarting')
-              : state.kafkaPhase === 'ready' ? t('kafkaReady')
-                : t('kafkaUnavailable')}
+            {kafkaPhaseText}
           </dd>
         </dl>
       ) : null}
       {state.status === 'ready' && state.kafkaPhase === 'unavailable' ? (
         <div className={css.diagnosis}>
-          {failureText === null ? null : <p className={css.reason}>{failureText}</p>}
+          {failureText !== null && <p className={css.reason}>{failureText}</p>}
           <p className={css.brokers}>{t('kafkaBrokers')}: {state.kafkaBrokers.join(', ')}</p>
-          {state.kafkaDiagnostic === '' ? null : (
+          {state.kafkaDiagnostic !== '' && (
             <p className={css.diagnostic}>{t('kafkaDiagnostic')}: {state.kafkaDiagnostic}</p>
           )}
         </div>

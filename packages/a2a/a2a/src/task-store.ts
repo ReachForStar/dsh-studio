@@ -190,9 +190,10 @@ export class TaskStore {
     if (filter.contextId !== undefined) rows = rows.filter(task => task.contextId === filter.contextId)
     if (filter.status !== undefined) rows = rows.filter(task => task.status.state === filter.status)
     // ISO 8601 UTC strings compare chronologically as plain strings.
-    return rows.sort((a, b) => a.status.timestamp === b.status.timestamp
-      ? (a.id < b.id ? -1 : 1)
-      : (a.status.timestamp < b.status.timestamp ? 1 : -1))
+    return rows.sort((a, b) => {
+      if (a.status.timestamp === b.status.timestamp) return a.id < b.id ? -1 : 1
+      return a.status.timestamp < b.status.timestamp ? 1 : -1
+    })
   }
 
   /** Drop the oldest terminal tasks once the table is over its bound. */

@@ -66,14 +66,14 @@ export const SEED_RATE_CARD: RateCardData = {
 /** Non-finite numbers corrupt every price computation; a card is rejected wholesale. */
 function finiteNonNegative(value: unknown, where: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    throw new Error(`rate card: ${where} must be a finite non-negative number`)
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: ${where} must be a finite non-negative number`)
   }
   return value
 }
 
 /** Validate one flat card payload. */
 function parseFlatCard(value: unknown, where: string): FlatRateCard {
-  if (typeof value !== 'object' || value === null) throw new Error(`rate card: ${where} must be an object`)
+  if (typeof value !== 'object' || value === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: ${where} must be an object`)
   const record = value as Record<string, unknown>
   return {
     inputPerMillion: finiteNonNegative(record['inputPerMillion'], `${where}.inputPerMillion`),
@@ -89,7 +89,7 @@ function parseFlatCard(value: unknown, where: string): FlatRateCard {
 
 /** Validate one billing-mode payload against the three supported shapes. */
 function parseModelBilling(value: unknown, model: string): ModelBilling {
-  if (typeof value !== 'object' || value === null) throw new Error(`rate card: model "${model}" entry must be an object`)
+  if (typeof value !== 'object' || value === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" entry must be an object`)
   const record = value as Record<string, unknown>
   if (record['mode'] === 'flat') {
     return { mode: 'flat', flat: parseFlatCard(record['flat'], `models.${model}.flat`) }
@@ -97,18 +97,18 @@ function parseModelBilling(value: unknown, model: string): ModelBilling {
   if (record['mode'] === 'time') {
     const time = record['time']
     if (typeof time !== 'object' || time === null) {
-      throw new Error(`rate card: model "${model}" time payload must be an object`)
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time payload must be an object`)
     }
     const timeRecord = time as Record<string, unknown>
     if (typeof timeRecord['timezone'] !== 'string') {
-      throw new Error(`rate card: model "${model}" time.timezone must be a string`)
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time.timezone must be a string`)
     }
     if (!Array.isArray(timeRecord['peak'])) {
-      throw new Error(`rate card: model "${model}" time.peak must be an array`)
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time.peak must be an array`)
     }
     const peak = timeRecord['peak'].map((entry, index) => {
       if (typeof entry !== 'object' || entry === null) {
-        throw new Error(`rate card: model "${model}" time.peak[${index}] must be an object`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time.peak[${index}] must be an object`)
       }
       const record2 = entry as Record<string, unknown>
       return {
@@ -117,15 +117,15 @@ function parseModelBilling(value: unknown, model: string): ModelBilling {
       }
     })
     if (!Array.isArray(timeRecord['tiers']) || timeRecord['tiers'].length === 0) {
-      throw new Error(`rate card: model "${model}" time.tiers must be a non-empty array`)
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time.tiers must be a non-empty array`)
     }
     const tiers = timeRecord['tiers'].map((entry, index) => {
       if (typeof entry !== 'object' || entry === null) {
-        throw new Error(`rate card: model "${model}" time.tiers[${index}] must be an object`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time.tiers[${index}] must be an object`)
       }
       const record3 = entry as Record<string, unknown>
       if (typeof record3['name'] !== 'string') {
-        throw new Error(`rate card: model "${model}" time.tiers[${index}].name must be a string`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" time.tiers[${index}].name must be a string`)
       }
       return {
         name: record3['name'],
@@ -140,18 +140,18 @@ function parseModelBilling(value: unknown, model: string): ModelBilling {
   }
   if (record['mode'] === 'len') {
     const len = record['len']
-    if (typeof len !== 'object' || len === null) throw new Error(`rate card: model "${model}" len payload must be an object`)
+    if (typeof len !== 'object' || len === null) throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" len payload must be an object`)
     const lenRecord = len as Record<string, unknown>
     if (!Array.isArray(lenRecord['tiers']) || lenRecord['tiers'].length === 0) {
-      throw new Error(`rate card: model "${model}" len.tiers must be a non-empty array`)
+      throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" len.tiers must be a non-empty array`)
     }
     const tiers = lenRecord['tiers'].map((entry, index) => {
       if (typeof entry !== 'object' || entry === null) {
-        throw new Error(`rate card: model "${model}" len.tiers[${index}] must be an object`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" len.tiers[${index}] must be an object`)
       }
       const record4 = entry as Record<string, unknown>
       if (typeof record4['name'] !== 'string') {
-        throw new Error(`rate card: model "${model}" len.tiers[${index}].name must be a string`)
+        throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" len.tiers[${index}].name must be a string`)
       }
       return {
         name: record4['name'],
@@ -174,7 +174,7 @@ function parseModelBilling(value: unknown, model: string): ModelBilling {
     })
     return { mode: 'len', len: { tiers } }
   }
-  throw new Error(`rate card: model "${model}" has unsupported mode "${String(record['mode'])}"`)
+  throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error(`rate card: model "${model}" has unsupported mode "${String(record['mode'])}"`)
 }
 
 /**
@@ -190,15 +190,15 @@ export function parseRateCard(json: string): RateCardData {
   try {
     parsed = JSON.parse(json)
   } catch {
-    throw new Error('rate card: not valid JSON')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('rate card: not valid JSON')
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('rate card: must be a JSON object with `default` and `models`')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('rate card: must be a JSON object with `default` and `models`')
   }
   const record = parsed as Record<string, unknown>
   const fallback = parseFlatCard(record['default'], 'default')
   if (typeof record['models'] !== 'object' || record['models'] === null || Array.isArray(record['models'])) {
-    throw new Error('rate card: `models` must be an object')
+    throw /* plain-error: 面板服务把失败上报给 UI，调用方按 message 展示 */ new Error('rate card: `models` must be an object')
   }
   const models: Record<string, ModelBilling> = {}
   for (const [model, value] of Object.entries(record['models'] as Record<string, unknown>)) {

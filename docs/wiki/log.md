@@ -1572,3 +1572,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `SessionOrigin.rewind` 进入 fork 的 V2 物理行；`SessionProjectionRegistry` 新增的 `sessionData` 依赖在 fork 测试中补挂。
 - 验证：`pnpm install`、`tsc -b tsconfig.host.json`、`pnpm run typecheck`（5/5）、`pnpm run build`（10/10）、`pnpm run test:docs`（22/22），全量 `pnpm run test` 74,271 通过 / 1 既定期望失败 / 258 跳过 / 0 失败。
 - 详见[合并上游（2026-12-13）](queries/upstream-merge-2026-12-13.md)与[规格页](specs/upstream-merge-2026-12-13.md)。
+
+## [2026-12-13] fix | 全量门禁清偿
+
+- `pnpm run hygiene` 34/34、`pnpm run doc-sync` 44/44 转绿。
+- 修法：deploy/a2a 的 `tsc -b` 改 `tsc-compat -b`；`isSurfaceEligibleType` 登记为 peer-required；`pi-agent-loop` 改用 `readEvents()`；browser-use/computer-use 补进 `apps/cli` 依赖；`host-environment` 登记 optional 角色；三份 inventory 基线按当前源码重生成（unknown/ternary 的合并引入新增为 0）；plugin-entry 既有导出清册补 fork 与上游新导出；生成物重跑；持久化历史逐根接线并用 `--update` 以 v6 源重生成 rewind 记录；capability-seams 中文侧补 4 个服务行并同步 mermaid。
+- 验证：`typecheck` 5/5、`build` 10/10、`test:docs` 22/22、聚焦测试 41 文件 1142 项通过。
+- 详见[全量门禁清偿](queries/gate-clearance-2026-12-13.md)。

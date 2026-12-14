@@ -91,6 +91,13 @@ export function localDisplayPath(cwd: string, path: string): string {
   return process.platform === 'win32' ? resolve(cwd, path) : physicalSpelling
 }
 
+/**
+ * Replace a leading `~` with the host user's home directory in a caller-supplied path.
+ * `~/` is recognized on every platform and `~\` only on Windows; `~user` and later `~`
+ * segments stay literal. The rest of the spelling is kept so parent traversal still resolves physically.
+ * @param requested - requested path from a model, plugin, or other caller; never a directory entry name.
+ * @returns the path with its home prefix replaced, or `requested` unchanged.
+ */
 export function expandHomePrefix(requested: string): string {
   /* v8 ignore next -- Native Windows tests cover the `~\` prefix; POSIX keeps it literal. */
   if (requested === '~' || requested.startsWith('~/') || (process.platform === 'win32' && requested.startsWith('~\\'))) return `${homedir()}${requested.slice(1)}`

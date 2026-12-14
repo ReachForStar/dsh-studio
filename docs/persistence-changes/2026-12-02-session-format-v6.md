@@ -35,7 +35,7 @@ changes:
     after: "504f29df25e8ebce5a12a07c862b6c160add2ef8cc9340ac1fc7484d8a7490f2"
     decision: version-bump
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-24-todo-reminder-source"
+    previous: "2026-11-25-latest-reminder-source"
     after: "78485e76a24e0a31343155ca362f5a46e2dc1b5ff57c5fd931768e44f19b35a0"
     decision: version-bump
   - root: "event:assistant/peer-message"
@@ -43,15 +43,15 @@ changes:
     after: "1377ab6ba7fc3cbfe4ef2b64c1858a0e9b815d34c1a4247d30a7f99134cc4d44"
     decision: version-bump
   - root: "event:developer/message"
-    previous: "2026-11-24-todo-reminder-source"
+    previous: "2026-11-25-latest-reminder-source"
     after: "ac6dec69c01e52e89703c49b9e633a3029e55aaf8af8177cbc74cfde8f54533a"
     decision: version-bump
   - root: "event:session/title-llm-request"
-    previous: "2026-11-24-todo-reminder-source"
+    previous: "2026-11-25-latest-reminder-source"
     after: "d0619e8aa9b3e7b2237f2b7bddcbbccfd18ef663b03ea7a7fd3fc39cbfb76f4c"
     decision: version-bump
   - root: "event:user/message"
-    previous: "2026-11-24-todo-reminder-source"
+    previous: "2026-11-25-latest-reminder-source"
     after: "46906fb946809dc6cb8befcde7b99072a84d2f36be01d4fda44920c1cdf5f0d6"
     decision: version-bump
 ```

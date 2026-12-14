@@ -55,6 +55,7 @@ export const PRODUCT_PACKAGE_POLICY: Readonly<Record<string, ProductPackagePolic
   // this build ships with telemetry switched off, so these packages stay explicit opt-ins.
   'packages/telemetry/otel': { category: 'optional', reason: 'OTLP transport for the ordinary-event and Session-log channels, reached only from the disabled telemetry rows.' },
   'packages/session/session-telemetry': { category: 'optional', reason: 'Session-event capture, projection and redaction seam whose only consumer is the disabled session-telemetry-otel row.' },
+  'packages/telemetry/host-environment': { category: 'optional', reason: 'Static host facts read by telemetry reporting channels; the default compositions mount no telemetry exporter.' },
   'packages/session/session-telemetry-otel': { category: 'optional', reason: 'Feedback-authorized Session-log exporter mounted disabled in the base composition.' },
   'packages/host/product-telemetry-otel': { category: 'optional', reason: 'Desktop product-usage exporter mounted disabled in the Web composition.' },
   'packages/llm/deepseek-llm-api-extensions': { category: 'optional', reason: 'Additive request fields for the official DeepSeek LLM API adapter, mounted disabled in the base and sdk-minimal compositions.' },

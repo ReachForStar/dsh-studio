@@ -37,7 +37,9 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
     'rpcMessageSchema', 'rpcResultSchema', 'serverResponseSchema', 'transportError',
   ],
   '@deepseek-ai/dsh-client-locale': ['LOCALE_IDS', 'LOCALE_PREFERENCE_FIELD', 'LOCALE_SETTINGS_NAMESPACE'],
-  '@deepseek-ai/dsh-client-modules': ['bootInjections', 'orderByModuleGraph', 'stripClientSuffix'],
+  '@deepseek-ai/dsh-client-modules': [
+    'bootInjections', 'orderByModuleGraph', 'stripClientSuffix', 'syncChunkClosure',
+  ],
   '@deepseek-ai/dsh-client-ui-chat': [
     'CHAT_SETTINGS_NAMESPACE', 'DEFAULT_TRANSCRIPT_VIEW_MODE', 'LEGACY_EXPANDED_TRANSCRIPT_VIEW_MODE',
     'LEGACY_TRANSCRIPT_VIEW_MODE', 'TRANSCRIPT_VIEW_FIELD', 'TRANSCRIPT_VIEW_MODES',
@@ -89,19 +91,20 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-jobs-local': ['TASK_WAIT_TIMEOUT'],
   '@deepseek-ai/dsh-llm': [
     'ACCOUNT_QUOTA_EXCEEDED_CODE', 'APP_IDENTITY', 'AssistantStreamAccumulator', 'BlockAssembler',
-    'CONTEXT_SUMMARY_MAX_CHARS', 'CONTEXT_WINDOW_EXCEEDED_CODE', 'EMPTY_RESPONSE_CODE', 'IMAGE_OFFLOAD_REQUIRED_CODE',
-    'INVALID_CREDENTIAL_CODE', 'LLM_FAILURE_CODES', 'LlmAdapter', 'LlmAttemptId', 'MessageId', 'ProviderRequestId',
-    'QUOTA_EXCEEDED_CODE', 'RETRY_CODE_CHOICES', 'ReasoningEffortId', 'RetryPolicySchema', 'ToolCallId',
-    'assembleAssistantStream', 'assistantStreamChunks', 'assistantStreamFirstTokenTime',
-    'assistantStreamHasVisibleContent', 'assistantStreamHasVisibleText', 'attributionHeaders', 'boundContextSummary',
-    'callConfigEquals', 'chunkHasVisibleText', 'contentHasFile', 'contentHasImage', 'createAssistantMessage',
-    'createDeveloperMessage', 'createMessage', 'createSystemMessage', 'createToolResultMessage', 'createUserMessage',
+    'CONTEXT_SUMMARY_MAX_CHARS', 'CONTEXT_WINDOW_EXCEEDED_CODE', 'EMPTY_RESPONSE_CODE',
+    'IMAGE_OFFLOAD_REQUIRED_CODE', 'INVALID_CREDENTIAL_CODE', 'LLM_FAILURE_CODES', 'LlmAdapter',
+    'LlmAttemptId', 'MessageId', 'ProviderRequestId', 'QUOTA_EXCEEDED_CODE', 'RETRY_CODE_CHOICES',
+    'ReasoningEffortId', 'RetryPolicySchema', 'ToolCallId', 'assembleAssistantStream', 'assistantStreamChunks',
+    'assistantStreamFirstTokenTime', 'assistantStreamHasVisibleContent', 'assistantStreamHasVisibleText',
+    'attributionHeaders', 'boundContextSummary', 'callConfigEquals', 'chunkHasVisibleText', 'contentHasFile',
+    'contentHasImage', 'createAssistantMessage', 'createDeveloperMessage', 'createMessage',
+    'createPeerAssistantMessage', 'createSystemMessage', 'createToolResultMessage', 'createUserMessage',
     'errorChain', 'expandAssistantStream', 'fileHandleText', 'freezeMessage', 'isAgentLoopRequest',
     'isContextWindowExceededError', 'isHarnessError', 'isQuotaExceededError', 'isTokenDelta', 'isVisibleChunk',
-    'joinAssistantStreamText', 'lastAssistantStreamChunk', 'markAgentLoopRequest',
-    'offloadedImageText', 'projectFilesToText', 'projectImagesForTextModel', 'projectOffloadedImages',
-    'projectToolUpdates', 'requestImageHandleText', 'requiredImageOffload', 'resolveImageAttachmentAccess',
-    'resolveRetryPolicy', 'runFirstTokenTime', 'runFirstVisibleTime', 'textOnlyImageText', 'userAgent',
+    'joinAssistantStreamText', 'lastAssistantStreamChunk', 'markAgentLoopRequest', 'offloadedImageText',
+    'projectFilesToText', 'projectImagesForTextModel', 'projectOffloadedImages', 'projectToolUpdates',
+    'requestImageHandleText', 'requiredImageOffload', 'resolveImageAttachmentAccess', 'resolveRetryPolicy',
+    'runFirstTokenTime', 'runFirstVisibleTime', 'textOnlyImageText', 'userAgent',
   ],
   '@deepseek-ai/dsh-llm-pi-ai': ['PiAiAdapter', 'supportedProtocols'],
   '@deepseek-ai/dsh-llm-replay': [
@@ -243,5 +246,34 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-workflow-ptc': ['materializeFromRealm', 'validateMeta'],
   '@deepseek-ai/dsh-workspace': [
     'WorkspaceId', 'realpathNormalize', 'workspaceDomainSpec', 'workspaceDomainState', 'workspaceRecord',
+  ],
+  '@deepseek-ai/dsh-pi-agent-loop': [
+    'PiEventTranslator', 'PiLoopAgent', 'adaptDshTool', 'adaptPiTool',
+  ],
+  '@reachforstar/dsh-a2a': [
+    'A2AClient', 'A2A_PROTOCOL_VERSION', 'TaskStore', 'createA2ABus', 'createA2ARequestHandler',
+    'createA2AServer', 'isTerminal', 'loadA2ABridgeConfig', 'replyOf', 'teeSink', 'textOf',
+  ],
+  '@reachforstar/dsh-a2a-host': [
+    'DEFAULT_SKILL', 'DshA2AExecutor', 'assistantText', 'buildAgentCard', 'streamText',
+  ],
+  '@reachforstar/dsh-client-ui-paper-reader': [
+    'MAX_PAPER_BYTES', 'PAPER_LIBRARY_DIR',
+  ],
+  '@reachforstar/dsh-client-ui-polish': [
+    'BACKGROUND_IMAGE_FIELD', 'BACKGROUND_IMAGE_FILE', 'BACKGROUND_SETTINGS_NAMESPACE',
+    'MAX_BACKGROUND_IMAGE_BYTES', 'handleBackgroundRequest', 'handleExcalidrawRequest', 'handleGitRequest',
+    'handleLatexRequest', 'workspaceCwdResolver',
+  ],
+  '@reachforstar/dsh-host-ssh-remotes': [
+    'toRemoteDefinition', 'toSaveInput', 'validateSaveRequest',
+  ],
+  '@reachforstar/dsh-ssh-local': [
+    'Config', 'SSH_LOCAL_SETTINGS_NAMESPACE', 'SshConnectionId', 'shellQuote',
+  ],
+  '@reachforstar/dsh-xingchen': [
+    'ROUTE_TOOL', 'TIANLIANG_CHARTER', 'TIANQUAN_CHARTER', 'XINGCHEN_COMMAND_ROLES', 'XINGCHEN_ROLE_COMMANDS',
+    'XINGCHEN_ROLE_NAMES', 'XINGCHEN_ROLE_SUMMARIES', 'YAOGUANG_CHARTER', 'routeXingchen', 'turnReasonOf',
+    'xingchenProjectionDefinition',
   ],
 } as const satisfies Readonly<Record<string, readonly string[]>>

@@ -157,10 +157,13 @@ const PEER_REQUIRED_HOST_EXPORTS = {
   // The DeepSeek chat importer writes its seed header with the installed Session format version.
   // The side conversation's fork seed and offsets follow the installed Session log's event validation.
   // The Session Store declares the definition package as a peer: it checks, folds, and forks logs with the installed copy.
+  // `isSurfaceEligibleType` is the installed Session's own surface rule, so the store must fold with that copy rather
+  // than a second installation of the package.
   '@deepseek-ai/dsh-session': [
     'SESSION_FORMAT_VERSION', 'SessionLogOffset', 'buildForkSeed',
     'MESSAGE_PROJECTION_EVENT_TYPES', 'SessionSeq', 'assertSourceEventReferences', 'checkSessionLog',
-    'deriveEventMessage', 'needsInheritedSeedMarker', 'validateSessionEventData', 'validateSurfaceMetadata',
+    'deriveEventMessage', 'isSurfaceEligibleType', 'needsInheritedSeedMarker', 'validateSessionEventData',
+    'validateSurfaceMetadata',
   ],
   // appendPluginRecord writes through the Session class's private log; pluginRecordOf is stateless.
   // The DeepSeek chat importer validates its seed with the installed Session log validation before storing it.

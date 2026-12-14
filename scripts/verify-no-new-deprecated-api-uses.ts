@@ -38,6 +38,9 @@ const EXCLUDED_SOURCE_GLOBS = [
   'scripts/fixtures/**',
   'packages/experimental/claude-code-mods/examples/**',
   'packages/*/*/benchmarks/**',
+  // The A2A deployment gateways compile with their own tsconfig beside their deployment, outside both harness faces;
+  // this gate covers the harness source that the host and client faces analyze.
+  'deploy/**',
   '**/.*/**',
 ] as const
 

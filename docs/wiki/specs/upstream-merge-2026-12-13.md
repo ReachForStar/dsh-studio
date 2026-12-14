@@ -35,10 +35,10 @@ fork（`ReachForStar/dsh-studio`）与上游 `deepseek-ai/deepseek-harness` 自�
 
 ## 验证方式
 
-`pnpm install` → `pnpm exec tsc -b tsconfig.host.json` → `pnpm run typecheck` → `pnpm run build` → `pnpm run test:docs` → 受影响包聚焦测试 → 全量 `pnpm run test`。
+`pnpm install` → `pnpm exec tsc -b tsconfig.host.json` → `pnpm run typecheck` → `pnpm run build` → `pnpm run test:docs` → `pnpm run doc-sync` → `pnpm run hygiene` → 受影响包聚焦测试 → 全量 `pnpm run test`。
 
 ## 关联
 
 - 清单：[task-upstream-merge-2026-12-09.md](../../../task_todo/task-upstream-merge-2026-12-09.md)
-- 记录：[合并上游（2026-12-13）](../queries/upstream-merge-2026-12-13.md)
+- 记录：[合并上游（2026-12-13）](../queries/upstream-merge-2026-12-13.md)、[全量门禁清偿（2026-12-13）](../queries/gate-clearance-2026-12-13.md)
 - 决策：[2026-09-upstream-sync.md](../decisions/2026-09-upstream-sync.md)

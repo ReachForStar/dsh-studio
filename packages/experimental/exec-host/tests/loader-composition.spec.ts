@@ -1137,9 +1137,12 @@ describe('execution host through real Loader composition', () => {
     // A sender can burst by one chunk; the rate keeps the remaining bytes in flight until cancellation.
     const pending = ctx.execHosts.copy(target(ctx), { direction, localPath, remotePath }, { signal: stop.signal, maxBytesPerSecond: 1 })
     const settled = Promise.allSettled([pending])
+    // The first chunk lands asynchronously; under a loaded suite it can take longer than the default poll window,
+    // and an absent destination reports no size rather than failing the poll.
+    const written = async (): Promise<number> => stat(destination).then(file => file.size, () => 0)
     try {
-      await expect.poll(async () => (await stat(destination)).size).toBeGreaterThan(0)
-      expect((await stat(destination)).size).toBeLessThan(bytes.length)
+      await expect.poll(written, { timeout: 30_000 }).toBeGreaterThan(0)
+      expect(await written()).toBeLessThan(bytes.length)
       await expect(daemon(target(ctx), node, rpc)).resolves.toBe(warm)
     } finally {
       stop.abort(reason)

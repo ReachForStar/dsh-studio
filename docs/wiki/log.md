@@ -1579,3 +1579,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 修法：deploy/a2a 的 `tsc -b` 改 `tsc-compat -b`；`isSurfaceEligibleType` 登记为 peer-required；`pi-agent-loop` 改用 `readEvents()`；browser-use/computer-use 补进 `apps/cli` 依赖；`host-environment` 登记 optional 角色；三份 inventory 基线按当前源码重生成（unknown/ternary 的合并引入新增为 0）；plugin-entry 既有导出清册补 fork 与上游新导出；生成物重跑；持久化历史逐根接线并用 `--update` 以 v6 源重生成 rewind 记录；capability-seams 中文侧补 4 个服务行并同步 mermaid。
 - 验证：`typecheck` 5/5、`build` 10/10、`test:docs` 22/22、聚焦测试 41 文件 1142 项通过。
 - 详见[全量门禁清偿](queries/gate-clearance-2026-12-13.md)。
+
+## [2026-12-13] test | 全量套件二次与三次运行
+
+- 第二次全量 `pnpm run test`：3,542 文件通过 / 24 跳过；74,271 项通过 / 1 既定期望失败 / 258 跳过 / 0 失败。
+- 同时修掉两处并发抖动：exec-host 复制取消用例的轮询体改为「文件不存在即 0」并显式 30 秒上限；PTC 取消用例同样处理。第三次全量同样 0 失败。
+- 验证：`typecheck` 5/5、`lint` 通过。
+- 详见[全量套件并发抖动](queries/full-suite-concurrency-flakes.md)。

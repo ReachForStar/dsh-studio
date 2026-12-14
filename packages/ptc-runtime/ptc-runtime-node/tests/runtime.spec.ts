@@ -203,7 +203,9 @@ describe.each(modes)('Node program process in $executionMode with scoped REPL $r
       bindings: bindings({ enter: async () => null }),
     })
     try {
-      await expect.poll(async () => readFile(join(cwd, 'entered-loop'), 'utf8')).toBe('ready')
+      // Spawning the child and its first synchronous write can exceed the default poll window under a loaded suite.
+      await expect.poll(async () => readFile(join(cwd, 'entered-loop'), 'utf8').then(text => text, () => ''), { timeout: 30_000 })
+        .toBe('ready')
       controller.abort('stop')
       const result = await pending
       expect(result.error?.kind).toBe('abort')
@@ -224,7 +226,9 @@ describe.each(modes)('Node program process in $executionMode with scoped REPL $r
     // which this program never runs again; readiness is therefore a synchronous file write.
     const active = run({ ...timing, program: 'const fs = await import("node:fs"); fs.writeFileSync("entered-loop", "ready"); for (;;) {}', signal: controller.signal, bindings: [] })
     try {
-      await expect.poll(async () => readFile(join(cwd, 'entered-loop'), 'utf8')).toBe('ready')
+      // Spawning the child and its first synchronous write can exceed the default poll window under a loaded suite.
+      await expect.poll(async () => readFile(join(cwd, 'entered-loop'), 'utf8').then(text => text, () => ''), { timeout: 30_000 })
+        .toBe('ready')
       controller.abort('stop')
       expect((await active).error).toEqual({ kind: 'abort', message: retained ? 'execution canceled; retained variables were cleared' : 'stop' })
     } finally { controller.abort(); await active }

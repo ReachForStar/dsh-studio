@@ -154,7 +154,8 @@ async function harness(stub: A2AStub = a2aStub(), mode: 'auto' | 'a2a' = 'a2a', 
   disposers.push(async () => { await plugin.dispose() })
   const projection = await ctx.sessionProjections.register(xingchen.xingchenProjectionDefinition)
   const { agent, session } = await stubAgent(ctx, `xingchen-${Math.random()}`)
-  await ctx.agents.register(agent)
+  ctx.agents.enter(agent)
+  await ctx.agents.announce(agent, 'startup')
   return { ctx, agent, session, a2a: stub, subagents, plugin, projection }
 }
 
@@ -409,7 +410,8 @@ describe('本机专家席（默认）', () => {
     const plugin = await ctx.plugin(xingchen, { seats: { tianquan: { timeoutMs: 5 } } })
     disposers.push(async () => { await plugin.dispose() })
     const { agent } = await stubAgent(ctx, `xingchen-timeout-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     const execution = await ctx.commands.execute(agent, '/review 评估', [], signal)
     expect(execution?.result.kind).toBe('error')
     expect((execution?.result as { text: string }).text).toContain('未完成')
@@ -435,7 +437,8 @@ describe('本机专家席（默认）', () => {
     const plugin = await ctx.plugin(xingchen, { seats: { tianquan: { timeoutMs: 5 } } })
     disposers.push(async () => { await plugin.dispose() })
     const { agent } = await stubAgent(ctx, `xingchen-timeout-dispose-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     const execution = await ctx.commands.execute(agent, '/review 评估', [], signal)
     expect((execution?.result as { text: string }).text).toContain('已释放子运行')
     expect(stuck.dispose).toHaveBeenCalledTimes(1)
@@ -559,7 +562,8 @@ describe('本机专家席（默认）', () => {
     const plugin = await ctx.plugin(xingchen, { seats: { tianliang: { model: 'amax/qwen-3.8-27B' } } })
     disposers.push(async () => { await plugin.dispose() })
     const { agent } = await stubAgent(ctx, `xingchen-seat-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     await ctx.commands.execute(agent, '/planning 排期', [], signal)
     const spec = subagents.startActivation.mock.calls[0]?.[0] as {
       agentOptions?: { provider: string; model: string }
@@ -625,7 +629,8 @@ describe('直接构造与工具展示面', () => {
     ctx.provide('subagents', subagents as never)
     const service = new xingchen.XingchenService(ctx, {})
     const { agent } = await stubAgent(ctx, `xingchen-direct-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     // 空配置下席位留在本机、章程取默认、技能取默认。
     const reply = await service.dispatch('tianquan', '称量架构', agent)
     expect(reply).toEqual({ text: '本机专家回答', state: 'completed' })
@@ -750,7 +755,8 @@ describe('@reachforstar/dsh-xingchen/clear', () => {
     const plugin = await ctx.plugin(xingchenClear)
     disposers.push(async () => { await plugin.dispose() })
     const { agent } = await stubAgent(ctx, `xingchen-clear-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     return { ctx, agent, compactNow }
   }
 
@@ -901,7 +907,8 @@ describe('进度上报 xingchen/dispatch-progress', () => {
     const plugin = await ctx.plugin(xingchen, {})
     disposers.push(async () => { await plugin.dispose() })
     const { agent } = await stubAgent(ctx, `xingchen-fail-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     const execution = await ctx.commands.execute(agent, '/review 评估一下', [], signal)
     expect(progressEvents(agent.session)).toEqual([])
     const result = execution?.result as { kind: string; text: string }
@@ -1087,7 +1094,8 @@ describe('自动路由：专家消息不经路由代理的工具调用', () => {
     const plugin = await ctx.plugin(xingchen, { autoRoute: { enabled: true } })
     disposers.push(async () => { await plugin.dispose() })
     const { agent, session } = await stubAgent(ctx, `xingchen-auto-fail-${Math.random()}`)
-    await ctx.agents.register(agent)
+    ctx.agents.enter(agent)
+    await ctx.agents.announce(agent, 'startup')
     const admitted = await runStep(ctx, agent, userStep('这个 bug 崩溃了，帮我复现根因'))
     expect(admitted).toHaveLength(1)
     expect(seatReplies(session)).toEqual([])

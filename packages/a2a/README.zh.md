@@ -24,6 +24,7 @@ kind: "package-group"
 |---|---|---|
 | [`a2a/`](a2a/README.zh.md) | 实现 A2A 协议（服务端、客户端、任务存储、agent card），并把已配置的 peer 变成具名调用。 | `ctx.a2a` |
 | [`a2a-host/`](a2a-host/README.zh.md) | 绑定对外宣告的端点，并通过 `DshA2AExecutor` 驱动 peer 指名的 harness 会话。 | `ctx.a2aHost` |
+| [`a2a-status/`](a2a-status/README.zh.md) | 查询 a2a-host 监听状态与 Kafka 可达性的 Host Remote 网关 | `ctx.a2aStatus` |
 | [`tool-a2a/`](tool-a2a/README.zh.md) | 给模型 `a2a_peers`（本部署可调用的对象）与 `a2a_send`（向具名 peer 发一条消息）。 | （注册两个工具） |
 
 只向外调用的部署单独挂 `a2a`；只应答 peer 的部署挂 `a2a` + `a2a-host`。peer 来自配置，绝不来自模型。

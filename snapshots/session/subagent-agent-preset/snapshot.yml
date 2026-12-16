@@ -5,6 +5,7 @@ composition: subagent-agent-preset
 recording: authored
 header:
   class: subagent-agent-preset
+  systemPromptSource: subagent-no-message-tool
   pin: true
   childSystemPrompts: [1]
   childToolSchemas: [1]

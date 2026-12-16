@@ -9,5 +9,5 @@ header:
   pin: true
   promptChanges: 1
   systemPromptSource: compaction-recovery
-  toolSchemasSource: compaction-recovery
+  toolSchemasSource: agent-instructions
   changes: 1

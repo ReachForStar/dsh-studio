@@ -39,7 +39,7 @@ status: active
 | `packages/client/ui-polish`、`ui-settings-general` | `@excalidraw` 的 CSS 不在 exports 中导致客户端测试整片失败 | `vitest.config.ts` 恢复 `excalidrawCssAlias`；`PRODUCT_SECTIONS` 按实际 roster 对齐 |
 | `apps/desktop/tests/cli-launcher.spec.ts` | 工作区 `dsh-linux` 为 CRLF，shebang 解析失败 | 恢复 LF 行尾（`.gitattributes` 的 `eol=lf`） |
 | `packages/bundle/base/package.json` | 取上游后丢失 `@reachforstar/*` 依赖 | 补回 `no-telemetry`、`ssh-local`、`tool-ssh`、`a2a`、`tool-a2a`、`fs-sftp`、`subprocess-sftp` |
-| `packages/experimental/cua-bundle` | 缺 `cua-driver-native` 与 `linux` 平台声明 | 补 optionalDependency 与 `dsh.bundle.platforms` |
+| `packages/computer-use/cua-bundle` | 缺 `cua-driver-native` 与 `linux` 平台声明 | 补 optionalDependency 与 `dsh.bundle.platforms` |
 | `packages/bundle/sdk-preset` | 缺 pi/xingchen 预设依赖、`tool-ssh` 同时出现在主机面 | 依赖补 4 项；`cordis.patch.yml` 禁用主机面 `tool-ssh` |
 | `packages/telemetry/otel/src/probe.ts` | 中文 locale 下 `bash --version` 不匹配版本正则 | 探测子进程显式 `LC_ALL=C` / `LANG=C` |
 

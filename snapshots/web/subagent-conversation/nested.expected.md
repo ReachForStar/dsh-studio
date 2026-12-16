@@ -16,7 +16,7 @@
     - tab "LaTeX"
     - tab "SSH"
   - button "More conversation views"
-- slider "Adjust the conversation content width": "896"
+- slider "Adjust the conversation content width": "880"
 - text: Give one concrete event sourcing example. {{clock}}
 - button "Copy"
 - status: Completed

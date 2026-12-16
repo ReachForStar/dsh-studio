@@ -23,13 +23,13 @@ status: active
 
 ## 解法
 
-1. **组合层按平台门控客户端页**：`packages/experimental/cua-bundle/cordis.patch.yml` 的 `ui-cua` 加 `disabled: !!js process.platform !== 'darwin' && process.platform !== 'win32'`，与两个提供方同口径——没有提供方的宿主不再渲染这张页面。`platform.spec.ts` 改为断言 `dsh-cua` 只在 darwin/win32 被导入。
+1. **组合层按平台门控客户端页**：`packages/computer-use/cua-bundle/cordis.patch.yml` 的 `ui-cua` 加 `disabled: !!js process.platform !== 'darwin' && process.platform !== 'win32'`，与两个提供方同口径——没有提供方的宿主不再渲染这张页面。`platform.spec.ts` 改为断言 `dsh-cua` 只在 darwin/win32 被导入。
 2. **客户端把「服务缺失」当作组合事实**：`PermissionController` 新增 `serviceUnavailable` 状态，查询或操作失败且错误码为 `gateway/service-unavailable` 时置位，并清空分区 `error`；`PermissionPanel` 在该状态下只渲染一条说明（新增本地化键 `serviceUnavailable`，8 种语言），不再列四个分区失败。这覆盖了受支持宿主上提供方加载失败（例如原生 helper 未就绪）的同一类情形。
 
 ## 验证
 
 ```bash
-pnpm exec vitest run packages/experimental/cua packages/experimental/cua-bundle   # 855 通过 / 3 跳过
+pnpm exec vitest run packages/computer-use/cua packages/computer-use/cua-bundle   # 855 通过 / 3 跳过
 pnpm run typecheck          # 5 门
 pnpm run lint               # 0 error
 pnpm run build:artifacts && pnpm run build:check
@@ -46,6 +46,6 @@ pnpm run test:docs          # 21 门（含双语配对重记）
 
 ## 涉及模块
 
-- [Computer Use 子系统](../../../docs/subsystems/computer-use.md)、`packages/experimental/cua`（`src/client/controller.ts`、`src/client/PermissionPanel.tsx`、`src/client/locales.ts`）
-- `packages/experimental/cua-bundle`（`cordis.patch.yml`、`tests/platform.spec.ts`、双语 README）
+- [Computer Use 子系统](../../../docs/subsystems/computer-use.md)、`packages/computer-use/cua`（`src/client/controller.ts`、`src/client/PermissionPanel.tsx`、`src/client/locales.ts`）
+- `packages/computer-use/cua-bundle`（`cordis.patch.yml`、`tests/platform.spec.ts`、双语 README）
 - 网关错误码 `gateway/service-unavailable`（`packages/api/gateway/src/index.ts`）

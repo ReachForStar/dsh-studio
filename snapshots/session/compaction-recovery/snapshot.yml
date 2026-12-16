@@ -5,6 +5,7 @@ composition: compaction-recovery
 recording: authored
 header:
   class: compaction-recovery
+  toolSchemasSource: agent-instructions
   pin: true
   promptChanges: 1
   changes: 1

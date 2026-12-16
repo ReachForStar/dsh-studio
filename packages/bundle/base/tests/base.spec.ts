@@ -37,9 +37,7 @@ describe('dsh-base bundle', () => {
     expect(rows.find(row => row.id === 'no-telemetry')).toMatchObject({
       name: '@reachforstar/dsh-no-telemetry',
     })
-    expect(rows.find(row => row.id === 'session-telemetry-otel')?.config?.['mode']).toEqual({
-      __jsExpr: "process.env.DSH_TELEMETRY_MODE || 'FEEDBACK_ONLY'",
-    })
+    expect(rows.find(row => row.id === 'session-telemetry-otel')?.config?.['mode']).toBe('FEEDBACK_ONLY')
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
       config: { root: [] },
     })

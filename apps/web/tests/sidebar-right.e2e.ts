@@ -582,7 +582,7 @@ describe('web e2e: shipped right Sidebar', () => {
       await expectTitleAlignment(guideTitle)
       // Even this short, unclosable title has the ordinary edge mask, not the close-button mask.
       expect(await guideTitle.evaluate(el => getComputedStyle(el).maskImage)).toContain('16px')
-      await expect.poll(async () => await column.locator('[data-sidebar-right-guide-entry]').count()).toBe(2)
+      await expect.poll(async () => await column.locator('[data-sidebar-right-guide-entry]').count()).toBe(3)
       expect(await column.locator('[data-sidebar-right-guide-entry="browser"]').count()).toBe(0)
       await column.locator('[data-sidebar-right-guide-entry="files"]').click()
 
@@ -1548,7 +1548,7 @@ describe('web e2e: shipped right Sidebar', () => {
           await column.locator('[data-dockkit-tab]').filter({ hasText: 'Files' }).click()
           await expect.poll(selectedTitle).toBe('Files')
         }
-        const row = column.locator(`[data-files-entry="file"][data-files-path$="/${name}"] button`)
+        const row = column.locator(`[data-files-entry="file"][data-files-path$="/${name}"] button:not([data-files-delete])`)
         await row.waitFor({ timeout: 15_000 })
         await row.click()
         await expect.poll(selectedTitle, { timeout: 10_000 }).toBe(name)
@@ -1625,7 +1625,7 @@ describe('web e2e: shipped right Sidebar', () => {
           await column.locator('[data-dockkit-tab]').filter({ hasText: 'Files' }).click()
           await expect.poll(async () => (await readStrip(column)).activeTitle).toBe('Files')
         }
-        const row = column.locator(`[data-files-entry="file"][data-files-path$="/${name}"] button`)
+        const row = column.locator(`[data-files-entry="file"][data-files-path$="/${name}"] button:not([data-files-delete])`)
         await row.waitFor({ timeout: 15_000 })
         await row.click()
         await expect.poll(async () => (await readStrip(column)).activeTitle, { timeout: 10_000 }).toBe(name)

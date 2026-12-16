@@ -5,6 +5,8 @@ composition: subagent-tool-filter
 recording: authored
 header:
   class: subagent-tool-filter
+  toolSchemasSource: subagent-no-message-tool
+  systemPromptSource: subagent-no-message-tool
   pin: true
   childSystemPrompts: [1]
   childToolSchemas: [1]

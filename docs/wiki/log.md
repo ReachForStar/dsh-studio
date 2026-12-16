@@ -1147,7 +1147,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 现象：启用 Computer Use 组合包的宿主上，权限页四个分区各自显示 `typert gateway: cuaAccess/applicationIcons: active Service "cuaAccess" is unavailable`。
 - 根因：`ui-cua` 在所有平台挂载，而 `CuaAccess` 服务由 darwin/win32 提供方构造；网关按端点解析服务后返回 `gateway/service-unavailable`，控制器把每次同类失败写进各分区错误。
 - 修法：`ui-cua` 与提供方同口径按平台门控（`platform.spec.ts` 同步）；`PermissionController` 新增 `serviceUnavailable`，面板只渲染一条说明（8 语言新增 `serviceUnavailable` 文案）。
-- 验证：`packages/experimental/cua` + `cua-bundle` 855 通过 / 3 跳过，`typecheck`、`lint`、`build:check`、`test:docs`（21 门）全过。
+- 验证：`packages/computer-use/cua` + `cua-bundle` 855 通过 / 3 跳过，`typecheck`、`lint`、`build:check`、`test:docs`（21 门）全过。
 - 详见 [CUA 权限页在无提供方宿主上报服务缺失](queries/cua-permission-ui-without-provider.md)。
 
 ## [2026-11-15] fix | 旧版 harness 拒读新版 fork 会话
@@ -1310,7 +1310,7 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 ## [2026-11-24] feat(cua): `cua-bundle` 接入 Linux 原生 provider
 
-- `packages/experimental/cua-bundle`：`cordis.patch.yml` 新增 `cua-native`（`@deepseek-ai/dsh-experimental-computer-use-cua-driver-native`，仅 Linux 启用），`dsh.bundle.platforms` 加 `linux`，`optionalDependencies` 声明该包，`ui-cua` 在 Linux 仍禁用并改注释写明原因是缺少 `cuaAccess`。
+- `packages/computer-use/cua-bundle`：`cordis.patch.yml` 新增 `cua-native`（`@deepseek-ai/dsh-experimental-computer-use-cua-driver-native`，仅 Linux 启用），`dsh.bundle.platforms` 加 `linux`，`optionalDependencies` 声明该包，`ui-cua` 在 Linux 仍禁用并改注释写明原因是缺少 `cuaAccess`。
 - 新增 `tests/native-linux.e2e.ts`（opt-in）：用导出的真实 patch 经 Loader 挂载真实 SDK，断言 provider 与工具集；`tests/platform.spec.ts` 与 `scripts/optional-bundles.spec.ts` 同步三平台断言。
 - 踩坑：把 native provider 登记进 `DEFAULT_PRODUCT_EXPERIMENTAL_PACKAGES` 会让隔离门禁报 `stale default-product experimental exception`，可选 bundle 的 patch 不计入默认产品面。详见 [Linux 上的 computer use 方案](queries/linux-computer-use-options.md)。
 
@@ -1601,3 +1601,11 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 修法：仓库 Actions 设置层 `PUT /workflows/446801632/disable`，state 验证为 `disabled_manually`；不删文件，避免上游合并把 schedule 带回。
 - 验证：fork 近 60 条运行中其余失败均为 12-01 发布 0.2.3-alpha.4 的一次性 push/release 失败，无同类定时报红。
 - 详见[plugin-compat-publish 定时任务失败](queries/plugin-compat-publish-fork-schedule-failure.md)，规格页见 `specs/plugin-compat-publish-fork-schedule-failure.md`。
+
+## [2026-12-16] merge | 合并上游 0.3.0-rc.3
+
+- merge-base 为上游 0.3.0-rc.1 发布合并，上游推进 355 个提交；149 个冲突按来源取舍清零。
+- CUA 跟随上游迁入 builtin：删除 cua-bundle，Linux cua-driver-native 迁入 web-app cua.patch runtime group，并登记默认产品实验包例外；SQLite 保留 fork frame/traces 后端，只合入 continuation API；客户端统计改读 ChatSnapshot.nodes/order 与 finalNode。
+- 上游新增门禁（doc ownership、默认产品隔离、包版本约束、侧车唯一性）带来数据修补与快照 sidecar 收敛；移动包残留目录先 clean。
+- 验证：typecheck 5/5、build 10/10、doc-sync 44/44、hygiene 34/34、test:snapshot 330 项、聚焦单元测试 12,004 项；全量 test 74,665 项通过，2 项并发超时单独重跑通过。
+- 详见[合并上游（2026-12-16）](queries/upstream-merge-2026-12-16.md)。

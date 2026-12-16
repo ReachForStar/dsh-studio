@@ -4,8 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { ConversationSnapshot } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { ChatSnapshot } from '@deepseek-ai/dsh-client-ui-chat/client'
-import type { ConversationNode } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import { EMPTY_CHAT_SNAPSHOT, type ChatNode, type ChatSnapshot } from '@deepseek-ai/dsh-client-ui-chat/client'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { StatsFloat, formatBytes, formatDuration, formatTokens, formatTokensPerSecond, formatUptime, messageCosts, workspaceCost, workspaceUsage, type StatsFloatProps } from '../src/client/StatsFloat.tsx'
@@ -29,19 +28,31 @@ type Row = {
   projectionValues?: { tokenUsage?: TokenUsageProjection }
 }
 
+type ChatConversationNode = ChatNode | (Omit<ChatNode, 'kind' | 'data'> & { kind: 'user'; data: unknown })
+
 /** A chat target whose nodes feed StatsFloat through the conversation views. */
-function chatView(nodes: readonly ConversationNode[]): ChatSnapshot {
-  return { legacy: { nodes } } as unknown as ChatSnapshot
+function chatView(nodes: readonly ChatConversationNode[]): ChatSnapshot {
+  const byKey = new Map(nodes.map((node, index) => [String(index), node]))
+  const values = [...byKey.values()]
+  return {
+    ...EMPTY_CHAT_SNAPSHOT,
+    order: [...byKey.keys()],
+    nodes: {
+      ...EMPTY_CHAT_SNAPSHOT.nodes,
+      get: key => byKey.get(key),
+      values: () => values,
+    },
+  }
 }
 
-function makeSource(nodes: readonly ConversationNode[] = []) {
+function makeSource(nodes: readonly ChatConversationNode[] = []) {
   let snap = {
     views: { get: (target: string) => (target === 'chat' ? chatView(nodes) : undefined) },
     activeTargets: new Set<string>(),
   } as unknown as ConversationSnapshot
   const subs = new Set<() => void>()
   return {
-    set: (next: readonly ConversationNode[]): void => {
+    set: (next: readonly ChatConversationNode[]): void => {
       snap = {
         views: { get: (target: string) => (target === 'chat' ? chatView(next) : undefined) },
         activeTargets: new Set<string>(),
@@ -99,8 +110,49 @@ const sessionStats = (over: Record<string, number>): Record<string, number> => (
   ...over,
 })
 
-const assistant = (over: Record<string, unknown>): ConversationNode =>
-  ({ kind: 'assistant', seq: 1, time: 1_000, turn: 1, step: 1, blocks: [], ...over }) as unknown as ConversationNode
+let assistantKey = 0
+const assistant = (over: Record<string, unknown>): ChatNode<'assistant-step'> => {
+  const seq = typeof over.seq === 'number' ? over.seq : 1
+  const turn = typeof over.turn === 'number' ? over.turn : 1
+  const step = typeof over.step === 'number' ? over.step : 1
+  const time = typeof over.time === 'number' ? over.time : 1_000
+  const timing = over.timing as { stepStartTime?: number | null; completedTime?: number } | undefined
+  const finalTime = timing?.completedTime ?? time
+  const finalNode = {
+    kind: 'assistant', seq, time: finalTime, turn, step, blocks: [],
+    ...('usage' in over ? { usage: over.usage } : {}),
+    ...('requestConfig' in over ? { requestConfig: over.requestConfig } : {}),
+  } as NonNullable<ChatNode<'assistant-step'>['data']['finalNode']>
+  const startTime = timing?.stepStartTime
+  const location = (startTime === undefined || startTime === null
+    ? { kind: 'unresolved' as const }
+    : {
+      kind: 'step' as const,
+      turn: { turn, start: undefined, end: undefined, status: 'open' as const, steps: [], data: {} as never },
+      step: {
+        turn, step, status: 'open' as const, end: undefined,
+        start: { type: 'step/start' as const, seq, time: startTime, data: { turn, step } },
+        data: {} as never,
+      },
+    }) as ChatNode<'assistant-step'>['location']
+  return {
+    key: `assistant-${String(assistantKey++)}`, kind: 'assistant-step', id: `assistant-${String(seq)}`,
+    target: 'chat', anchorSeq: seq, visibility: 'visible', location,
+    data: {
+      status: 'settled', turn, step, blocks: [], time: finalTime,
+      ...('usage' in over ? { usage: over.usage } : {}), finalNode,
+    },
+  }
+}
+
+const toolResult = (over: { time: number; callTime: number | null }): ChatNode<'tool-call'> => ({
+  key: 'tool-1', kind: 'tool-call', id: 'tool-1', target: 'chat', anchorSeq: 2, visibility: 'visible',
+  location: { kind: 'unresolved' },
+  data: { root: {
+    kind: 'tool-result', seq: 2, time: over.time, callId: 'c', name: '', args: {} as never, call: null,
+    callTime: over.callTime, content: [], isError: false, subCalls: [],
+  } as ChatNode<'tool-call'>['data']['root'] },
+})
 
 afterEach(() => {
   cleanup()
@@ -307,10 +359,7 @@ describe('StatsFloat', () => {
     const timed = assistant({
       time: 1_000, timing: { stepStartTime: 1_000, firstTokenTime: 1_800, completedTime: 4_800 },
     })
-    const tool = {
-      kind: 'tool-result', seq: 2, time: 7_000, callId: 'c', call: null, callTime: 4_000, content: [],
-      isError: false, subCalls: [],
-    } as unknown as ConversationNode
+    const tool = toolResult({ time: 7_000, callTime: 4_000 })
     const { source } = makeSource([timed, tool])
     const view = render(<StatsFloat {...props(source, { tokenUsage: USAGE })} />)
     fireEvent.click(view.container.querySelector('[data-ui-polish-stats]') as HTMLElement)
@@ -431,11 +480,11 @@ describe('StatsFloat', () => {
   })
 
   it('window fold tolerates tool results without call time, non-assistant nodes, and untimed assistants', () => {
-    const bareTool = {
-      kind: 'tool-result', seq: 2, time: 7_000, callId: 'c', call: null, callTime: null, content: [],
-      isError: false, subCalls: [],
-    } as unknown as ConversationNode
-    const user = { kind: 'user', seq: 3, time: 3_000, content: [], source: null } as unknown as ConversationNode
+    const bareTool = toolResult({ time: 7_000, callTime: null })
+    const user: ChatConversationNode = {
+      key: 'user-1', kind: 'user', id: 'user-1', target: 'chat', anchorSeq: 3, visibility: 'visible',
+      location: { kind: 'unresolved' }, data: null,
+    }
     const untimed = assistant({ seq: 4, time: 4_000, turn: 2 })
     const noTtft = assistant({
       seq: 5, time: 5_000, turn: 3,

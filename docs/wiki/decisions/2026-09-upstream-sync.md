@@ -119,3 +119,15 @@ fork 此前的逐日任务报告位于 `doc/`（11 份，2026-09-03 ~ 09-05）�
 ## 后续轮次：2026-10-15 合并上游
 
 策略不变（全量合并、按来源逐文件取舍），差异在**判定口径**：本轮不再只凭「测试红灯」判断改动是否由合并引入，而是用 HEAD 的独立工作树跑同一批用例作基线，只有基线绿、合并后红的用例才算合并引入。新增的判定与修复记录见 [合并上游（2026-10-15）](../queries/upstream-merge-2026-10.md)。
+
+## 后续轮次：2026-12-16 合并上游（0.3.0-rc.3）
+
+策略不变（全量合并、按来源逐文件取舍、生成物一律重生成），新增五条可复用判定：
+
+1. **上游把 experimental 能力搬进 builtin 时，fork 的平台扩展随新宿主走并登记例外**。上游删除 `cua-bundle`、把 Computer Use 改为 Web app 的 `cua.patch.yml` 后，fork 的 Linux `cua-driver-native` 必须作为该补丁 runtime group 的一行存在，并在 `DEFAULT_PRODUCT_EXPERIMENTAL_PACKAGES` 登记，否则 `constraints` 与 `verify-default-product-isolation` 一起拒绝默认产品。旧 bundle 不复活。
+2. **上一轮选定的存储实现不因上游新重构反复改判**。fork 的 SQLite 沿用 frame/traces 设计，本轮只把上游 rc.3 的 `parentSource.continuation`／`checkForkSource` 合入并让测试跟随；上游 rows/derived-table 的测试文件维持删除。
+3. **上游删除兼容快照字段时，fork 插件改读新发布面而不是恢复兼容层**。`ChatSnapshot.legacy` 删除后，`StatsPills` 与 ui-polish `StatsFloat` 改从 `nodes`/`order` 和 `finalNode` 取数，fork 的子智能体汇总逻辑重接到新 props。
+4. **快照 sidecar 有唯一内容门禁，规范源要按既有消费者选择**。多个 headless 场景提示词相同时只保留一个本地 sidecar，其余用 `systemPromptSource`／`toolSchemasSource` 指向它；被 `rescope-vendor` 固定读取的路径要选为规范源，否则先报 ENOENT。authored 场景的 prompt 差异只能靠本地 sidecar，不能靠刷新自动收敛。
+5. **上游新增的目录/产品门禁会把 fork 自研包算成缺口，按门禁语义补数据而不是登记豁免**。本轮的 README 双向链接、四个自研分组、实验包登记与包版本对齐都是数据修补；只有真正的产品例外才登记。移动包后的 `lib/` 残留要先 `pnpm run clean`，否则 Web 模块表重复工厂会让整套浏览器测试在秒级失败。
+
+本轮细节见 [合并上游（2026-12-16）](../queries/upstream-merge-2026-12-16.md)。

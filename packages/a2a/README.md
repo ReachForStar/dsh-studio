@@ -24,6 +24,7 @@ The family makes one harness deployment both an A2A server and an A2A client: `a
 |---|---|---|
 | [`a2a/`](a2a/README.md) | Implements the A2A wire (server, client, task store, agent card) and turns configured peers into named calls. | `ctx.a2a` |
 | [`a2a-host/`](a2a-host/README.md) | Binds the advertised endpoint and drives the harness session a peer names through `DshA2AExecutor`. | `ctx.a2aHost` |
+| [`a2a-status/`](a2a-status/README.md) | Host Remote gateway querying a2a-host listener and Kafka readiness | `ctx.a2aStatus` |
 | [`tool-a2a/`](tool-a2a/README.md) | Gives the model `a2a_peers` (what this deployment can call) and `a2a_send` (one message to a named peer). | (registers two tools) |
 
 A deployment that only calls outward mounts `a2a` alone; one that only answers peers mounts `a2a` + `a2a-host`. Peers come from configuration, never from the model.

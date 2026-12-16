@@ -26,6 +26,8 @@ The packages play the host roles; each package README owns its contract and conf
 
 | Package | Role | ctx key |
 |---|---|---|
+| [`authentication-desktop/`](authentication-desktop/README.md) | Desktop private-channel authentication provider using an in-memory credential never exposed to the renderer | registers on `ctx.connection.authentication` |
+| [`authentication-token/`](authentication-token/README.md) | Default launch-token authentication provider and authority-bound HTTP cookie exchange | registers on `ctx.connection.authentication` |
 | [`device-hub/`](device-hub/README.md) | Directory and connection status of authenticated devices | `ctx.deviceHub` |
 | [`webserver/`](webserver/README.md) | Browser HTTP server: named routes, upgrades, index taps, and the fallback seat | `ctx.webServer` |
 | [`frontend-static/`](frontend-static/README.md) | SPA dist server on the webserver fallback seat | consumes `ctx.webServer` |
@@ -36,6 +38,7 @@ The packages play the host roles; each package README owns its contract and conf
 | [`open-in-app/`](open-in-app/README.md) | Application probe, icon, and launch routes opening the workspace directory in an installed application | consumes `ctx.webServer` |
 | [`plugin-inventory/`](plugin-inventory/README.md) | Read-only projection of current Loader entries | Remote `pluginInventory/list` |
 | [`product-telemetry-otel/`](product-telemetry-otel/README.md) | Explicit product usage events over OTLP/HTTP | `ctx.productTelemetry` |
+| [`ssh-remotes/`](ssh-remotes/README.md) | Host Remote gateway for SSH connection management, remote commands, PTY, and SFTP | consumes `ctx.sshSftp` |
 
 -----
 

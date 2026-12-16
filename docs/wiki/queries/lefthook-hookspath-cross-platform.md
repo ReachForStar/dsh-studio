@@ -67,7 +67,7 @@ rmdir 'D:\deepseek-harness\.git\dsh-hooks'
 
 - `scripts/install-lefthook.mjs` — 归属标记校验（`parseOwnershipMarker`、`inspectOwnedHooksDirectory`）与迁移替换（`worktreePathIsRelocated`）。
 - `.git/config.worktree` 与 `.git/dsh-hooks/.dsh-lefthook-owned` — 承载绝对路径的两个本地记录点，不进版本库。
-- [worktree 本地 Lefthook 钩子设计](../../../.agents/notes/implemented/process/2026-07-27-worktree-local-lefthook.md) — 标记用途与「只替换确切的陈旧自有值」这条约定的出处。
+- [worktree 本地 Lefthook 钩子设计](../../../.agents/notes/archived/process/2026-07-27-worktree-local-lefthook.md) — 标记用途与「只替换确切的陈旧自有值」这条约定的出处。
 
 ## 复发预防
 

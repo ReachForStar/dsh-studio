@@ -51,7 +51,7 @@ it('releases fork creation ownership after a competing SQLite writer blocks its 
   database.exec('PRAGMA busy_timeout = 1')
   const childHeader = { ...header('child'), isSeeded: true }
   const options = { inheritedEventCount: SessionLogOffset(1),
-    parentSource: { sessionId: parent.id, endSeq: SessionLogOffset(1), events: seed } }
+    parentSource: { sessionId: parent.id, endSeq: SessionLogOffset(1), continuation: seed.slice(1) } }
   const blocker = new DatabaseSync(path)
   try {
     blocker.exec('BEGIN IMMEDIATE')

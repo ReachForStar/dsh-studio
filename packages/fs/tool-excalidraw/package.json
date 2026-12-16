@@ -39,11 +39,15 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-tools": "workspace:*",
-    "@deepseek-ai/dsh-workspace": "workspace:*"
+    "@deepseek-ai/dsh-workspace": "workspace:*",
+    "@deepseek-ai/dsh-error": "workspace:*"
   },
   "dependencies": {
     "@reachforstar/excalidraw-export": "npm:@excalidraw/utils@0.1.5",
     "image-size": "^2.2.0",
     "playwright-core": "^1.61.1"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-error": "workspace:*"
   }
 }

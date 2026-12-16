@@ -7,6 +7,6 @@ platform: posix
 header:
   class: model-switch-compaction
   pin: true
-  toolSchemasSource: compaction-recovery
+  toolSchemasSource: agent-instructions
   changes: 1
   promptChanges: 2

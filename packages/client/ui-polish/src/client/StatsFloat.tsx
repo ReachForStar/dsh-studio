@@ -12,9 +12,8 @@ import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-cli
 // Type-only: merges the chat target into ConversationViewSnapshotMap and the
 // session hooks (useSession/useProjection/useSessions/useWorkspaces) into dock
 // slot props.
-import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
+import type { ChatNode, ChatSnapshot } from '@deepseek-ai/dsh-client-ui-chat/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
-import type { ConversationNode } from '@deepseek-ai/dsh-client-ui-conversation/client'
 // Type-only: merges the sessionStats key into SessionProjectionMap for useProjection.
 import type {} from '@deepseek-ai/dsh-session-stats/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -113,11 +112,6 @@ function projectionFromNodeUsage(usage: unknown): TokenUsageProjection | null {
   return { uncachedInputTokens: uncached, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite }
 }
 
-/** One assistant node's model id, from the node's recorded request config. */
-function modelOfNode(node: Extract<ConversationNode, { kind: 'assistant' }>): string | undefined {
-  return node.requestConfig?.model
-}
-
 /** One cost-attributable assistant message: usage, model, and settled time. */
 export interface MessageCostInput {
   usage: TokenUsageProjection
@@ -133,20 +127,22 @@ export interface MessageCostInput {
  * bills each step at its own rate. Nodes without a model or without usage are
  * skipped; the caller falls back to the durable projection when nothing is
  * attributable.
- * @param nodes - the conversation's settled nodes.
+ * @param nodes - the conversation's settled assistant-step nodes.
  * @returns per-message cost inputs; empty when no node carries both.
  */
-export function messageCosts(nodes: readonly ConversationNode[]): MessageCostInput[] {
+export function messageCosts(nodes: readonly ChatNode[]): MessageCostInput[] {
   const messages: MessageCostInput[] = []
   // 折叠读的是各包自己的节点类型与字段集，跨包共享需要 ui-chat 的运行时导出与 ui-polish 的运行时依赖边。
   /* jscpd:ignore-start */
   for (const node of nodes) {
-    if (node.kind !== 'assistant') continue
-    const model = modelOfNode(node)
+    if (node.kind !== 'assistant-step') continue
+    const final = node.data.finalNode
+    if (final === undefined) continue
+    const model = final.requestConfig?.model
     if (model === undefined) continue
-    const usage = projectionFromNodeUsage(node.usage)
+    const usage = projectionFromNodeUsage(final.usage ?? node.data.usage)
     if (usage === null) continue
-    messages.push({ usage, model, at: node.time })
+    messages.push({ usage, model, at: final.time })
   }
   return messages
 }
@@ -268,31 +264,37 @@ interface WindowStats {
   ttftSteps: number
 }
 
-function windowStats(nodes: readonly ConversationNode[]): WindowStats {
+function windowStats(chat: ChatSnapshot | undefined): WindowStats {
   const turns = new Set<number>()
   let steps = 0
   let llmMs = 0
   let toolMs = 0
-  let ttftMs = 0
-  let ttftSteps = 0
-  for (const node of nodes) {
-    if (node.kind === 'tool-result') {
-      if (node.callTime !== null) toolMs += Math.max(0, node.time - node.callTime)
+  if (chat === undefined) return { turns: 0, steps: 0, llmMs: 0, toolMs: 0, ttftMs: 0, ttftSteps: 0 }
+  /* jscpd:ignore-start */
+  const addTools = (root: ChatNode<'tool-call'>['data']['root']): void => {
+    if ('kind' in root && root.kind === 'tool-result' && root.callTime !== null) toolMs += Math.max(0, root.time - root.callTime)
+    for (const sub of root.subCalls) addTools(sub)
+  }
+  for (const key of chat.order) {
+    const node = chat.nodes.get(key)
+    if (node === undefined) continue
+    if (node.kind === 'tool-call') {
+      addTools((node as ChatNode<'tool-call'>).data.root)
       continue
     }
-    if (node.kind !== 'assistant') continue
-    turns.add(node.turn)
+    if (node.kind !== 'assistant-step') continue
+    const assistant = node as ChatNode<'assistant-step'>
+    const final = assistant.data.finalNode
+    if (final === undefined) continue
+    turns.add(final.turn)
     steps += 1
-    if (node.timing !== undefined && node.timing.stepStartTime !== null) {
-      llmMs += Math.max(0, node.timing.completedTime - node.timing.stepStartTime)
-      if (node.timing.firstTokenTime !== null) {
-        ttftMs += Math.max(0, node.timing.firstTokenTime - node.timing.stepStartTime)
-        ttftSteps += 1
-      }
+    if (assistant.location.kind === 'step') {
+      const start = assistant.location.step.start
+      if (start !== undefined) llmMs += Math.max(0, final.time - start.time)
     }
   }
   /* jscpd:ignore-end */
-  return { turns: turns.size, steps, llmMs, toolMs, ttftMs, ttftSteps }
+  return { turns: turns.size, steps, llmMs, toolMs, ttftMs: 0, ttftSteps: 0 }
 }
 
 /** Full component props: dock standard hooks + the ui-polish locale seat, budget store, and rate card. */
@@ -332,12 +334,12 @@ export const StatsFloat = memo(function StatsFloat({
       window.clearInterval(timer)
     }
   }, [expanded])
-  const settledNodes = useConversation(s => s.views.get('chat')?.legacy.nodes ?? [])
+  const chat = useConversation(s => s.views.get('chat'))
   const usage = useProjection('tokenUsage')
   const projected = useProjection('sessionStats')
   const stats = useMemo(
-    () => projected ?? windowStats(settledNodes),
-    [projected, settledNodes],
+    () => projected ?? windowStats(chat),
+    [projected, chat],
   )
   // Scope: the card answers for the whole workspace, not for whichever
   // sessions happen to be loaded. Every session the workspace holds reports
@@ -356,7 +358,15 @@ export const StatsFloat = memo(function StatsFloat({
   )
   // Cost prices the session on screen message by message (each at its own
   // model's rate and settle time) and the rest from the totals they report.
-  const messages = useMemo(() => messageCosts(settledNodes), [settledNodes])
+  const messages = useMemo(() => {
+    if (chat === undefined) return []
+    const nodes: ChatNode[] = []
+    for (const key of chat.order) {
+      const node = chat.nodes.get(key)
+      if (node !== undefined) nodes.push(node as ChatNode)
+    }
+    return messageCosts(nodes)
+  }, [chat])
   const watched: WatchedUsage = {
     sessionId,
     ...usage === undefined ? {} : { usage },

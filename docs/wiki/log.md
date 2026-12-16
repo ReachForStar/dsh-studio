@@ -1594,3 +1594,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 负控制：临时新增三类违规文件，三个门禁分别报错；删除后恢复全绿。
 - 验证：聚焦测试 457 文件 / 7213 项通过；`hygiene` 34/34、`doc-sync` 44/44、`typecheck`、`lint`、`build` 通过。
 - 详见[全量门禁清偿](queries/gate-clearance-2026-12-13.md)。
+
+## [2026-12-16] fix | 禁用 fork 上的 plugin-compat-publish 定时任务
+
+- CI 每日失败根因：继承自上游的 `.github/workflows/plugin-compat-publish.yml` 定时调用上游内部 action `deepseek-harness/deepseek-harness-check/plugin-compat@master`，fork 无权访问，action 解析即失败。
+- 修法：仓库 Actions 设置层 `PUT /workflows/446801632/disable`，state 验证为 `disabled_manually`；不删文件，避免上游合并把 schedule 带回。
+- 验证：fork 近 60 条运行中其余失败均为 12-01 发布 0.2.3-alpha.4 的一次性 push/release 失败，无同类定时报红。
+- 详见[plugin-compat-publish 定时任务失败](queries/plugin-compat-publish-fork-schedule-failure.md)，规格页见 `specs/plugin-compat-publish-fork-schedule-failure.md`。

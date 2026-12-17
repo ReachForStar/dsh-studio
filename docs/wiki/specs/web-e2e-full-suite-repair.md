@@ -25,6 +25,10 @@ status: active
 - `scaffold.ts` 为 fixture bundle 补齐其 `dsh.client` 依赖的 profile 软链，模拟 `dsh plugin add` 的安装结果；不修改产品加载逻辑。
 - forge worktree 用例把 worktree 放到会话工作区内，避免 sandbox 把同级目录视为 prunable。
 
+## 当前状态（2026-12-17）
+
+已通过 telemetry、settings、stats、chat-scroll、schedule、open-in-app、forge worktree 等聚焦重跑；全量 `test:web:ci` 为 302 文件 / 1509 项，1260 通过、26 跳过。剩余 `voice-setup`、`voice-input-cloud`（可选 voice bundle 的客户端 UI 在测试 profile 未挂载）与 `declared-reasoning` WebKit 180s 超时，登记为阻塞，未假称通过。
+
 ## 验证方式
 
 - 每组聚焦重跑：`pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/<file>.e2e.ts`。

@@ -1,0 +1,14 @@
+- id: no-telemetry
+  disabled: true
+# Fork disables DeepSeek session-log telemetry in the base bundle; this lane
+# explicitly enables the providers it asserts.
+- id: deepseek-llm-api-extensions
+  disabled: false
+- id: session-log-deepseek
+  disabled: false
+  config:
+    enabled: true
+- id: otel
+  disabled: false
+- id: session-telemetry-otel
+  disabled: false

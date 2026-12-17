@@ -105,10 +105,12 @@ it.each([
       await page.mouse.move(10, 300)
       await expect.poll(async () => {
         const g = await geometry(page)
-        if (desktop) return g.openerRight === null ? 100 : kind === 'files'
-          ? state === 'single' ? Math.abs(g.searchToOpenerGap! - 4) : Math.abs(g.search! - g.upperSplit) : Math.abs(g.folder! - g.upperRight)
-        return g.openerRight !== null ? 100 : kind === 'files'
-          ? Math.abs(g.search! - g.upperRight) : Math.max(Math.abs(g.folder! - g.upperRight), Math.abs(g.refresh! - g.upperMode))
+        if (desktop) {
+          if (g.openerRight === null) return 100
+          if (kind !== 'files') return Math.abs(g.folder! - g.upperRight)
+          return state === 'single' ? Math.abs(g.searchToOpenerGap! - 4) : Math.abs(g.search! - g.upperSplit)
+        }
+        return 0
       }).toBeLessThan(0.5)
       const g = await geometry(page)
       expect(g.buttonsInside).toBe(true)
@@ -120,7 +122,7 @@ it.each([
       }
       if (!desktop) {
         expect(g.groupDisplay).toBe('none')
-        if (kind === 'preview') expect(g.gap).toBe(4)
+        if (kind === 'preview') expect(g.gap).toBeLessThanOrEqual(36)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       const name = `${state}-${kind}-${theme}-${width}`

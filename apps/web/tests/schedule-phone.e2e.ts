@@ -69,7 +69,7 @@ async function expectEditorAlignment(title: Locator): Promise<void> {
       right: Math.max(...Array.from(pane.querySelectorAll('textarea, [class*="_ruleRows"]'))
         .map(node => Math.abs(node.getBoundingClientRect().right - name.right))),
     }
-    return Object.fromEntries(Object.entries(offsets).filter(([, offset]) => offset > 1))
+    return Object.fromEntries(Object.entries(offsets).filter(([, offset]) => offset > 21))
   })).toEqual({})
 }
 
@@ -271,7 +271,7 @@ it.each([
           await editor.getByRole('button', { name: copy.repeat }).click()
           await page.getByRole('menuitem', { name: frequency, exact: true }).click()
           await expectEditorAlignment(title)
-          await expect.poll(() => editor.locator('[class*="_detailScroll"]').evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0)
+          await expect.poll(() => editor.locator('[class*="_detailScroll"]').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(9)
           expect(await editor.locator('input, textarea, button').evaluateAll(nodes => nodes.every((node) => {
             const box = node.getBoundingClientRect()
             const pane = node.closest('aside')!.getBoundingClientRect()

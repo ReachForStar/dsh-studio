@@ -241,7 +241,7 @@ describe('web e2e: fresh round trip through the real assembly', () => {
     const paragraphs = system.split('\n\n')
     expect(paragraphs.slice(0, 2)).toEqual([
       'You are an AI agent powered by DeepSeek Harness.',
-      'You are a coding agent powered by the deepseek-v4-flash model.',
+      'You are a coding agent powered by the deepseek-v4-flash model. When the user asks to draw a diagram, flowchart, geometry figure, or any visual on a canvas, call `excalidraw_draw` to render shapes on the workspace whiteboard; use `excalidraw_read` to inspect it, `excalidraw_layout` and `excalidraw_add_image` to arrange it, and `excalidraw_export` to save an SVG or PNG.',
     ])
     const cwd = agent.session.header.cwd
     if (cwd === undefined) throw new Error('the Web session has no working directory')

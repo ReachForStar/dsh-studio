@@ -27,6 +27,7 @@ import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } f
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { createRequire } from 'node:module'
 import type { Page } from 'playwright'
 import { expect } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
@@ -614,7 +615,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       }),
       shutdownTimeoutMillis: 1_000,
     }
-    telemetryPatch = { id: 'session-telemetry-otel', config: telemetryConfig }
+    telemetryPatch = { id: 'session-telemetry-otel', disabled: false, config: telemetryConfig }
   }
   // The scaffold's own overrides, above every bundle layer like `--patch` overlays.
   const overlayPatches: PatchOptions[] = [
@@ -803,12 +804,31 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       const dependencies: Record<string, string> = {}
       const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', ...options.profile?.bundles ?? []]
       for (const entry of options.profile?.packages ?? []) {
-        const manifest = JSON.parse(await readFile(join(entry.dir, 'package.json'), 'utf8')) as { name: string }
+        const manifest = JSON.parse(await readFile(join(entry.dir, 'package.json'), 'utf8')) as {
+          name: string
+          dependencies?: Record<string, string>
+          peerDependencies?: Record<string, string>
+        }
         dependencies[manifest.name] = `file:${entry.dir}`
         if (entry.enabled === true) bundles.push(manifest.name)
         const link = join(profileDir, 'node_modules', manifest.name)
         await mkdir(dirname(link), { recursive: true })
         await symlink(entry.dir, link, 'junction')
+        // A real plugin install also puts each client package where the profile resolves client modules.
+        const requireFromBundle = createRequire(join(entry.dir, 'package.json'))
+        for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.peerDependencies })) {
+          let manifestPath: string
+          try { manifestPath = requireFromBundle.resolve(`${dependency}/package.json`) } catch (error) {
+            if (!(error instanceof Error)) throw error
+            continue
+          }
+          const dependencyPkg = JSON.parse(await readFile(manifestPath, 'utf8')) as { dsh?: { client?: unknown } }
+          if (dependencyPkg.dsh?.client === undefined) continue
+          const dependencyLink = join(profileDir, 'node_modules', dependency)
+          if (existsSync(dependencyLink)) continue
+          await mkdir(dirname(dependencyLink), { recursive: true })
+          await symlink(dirname(manifestPath), dependencyLink, 'junction')
+        }
       }
       // Fixture deployment defaults remain below editable profile values.
       const fixtureDir = join(profileDir, 'node_modules', SCAFFOLD_DEFAULTS_BUNDLE)

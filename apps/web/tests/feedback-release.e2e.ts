@@ -126,6 +126,7 @@ describe.each(MODE === 'record' ? ['deepseek-official'] : ['deepseek-official', 
       // that shared source with this lane's feedback events. Persistence and
       // collector assertions belong to this lane.
       compareReplaySession: false,
+      extraOverlayPath: fileURLToPath(new URL('./fixtures/feedback-release.overlay.yml', import.meta.url)),
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 5 }),
     })
     browser = await chromium.launch()

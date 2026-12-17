@@ -11,6 +11,7 @@
   position: relative;
   display: block;
   flex: none;
+  pointer-events: none;
   box-sizing: border-box;
   max-width: min(100vw - 32px, 480px);
   padding: 1px 12px;
@@ -60,6 +61,7 @@
 }
 
 .capsuleValue {
+  pointer-events: auto;
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;

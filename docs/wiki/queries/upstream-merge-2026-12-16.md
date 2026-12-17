@@ -76,3 +76,10 @@ status: active
 - A2A 工具从 base 全局迁入标准/Creator/PTC 预设（minimal 不暴露），并补齐 bundle 依赖；Office 预览注册顺序调整到内置 DOCX/PPTX 之前，保留原生实现作为查看器菜单备选。
 - 原 `upstream` 演进留下的旧 v5/v6 快照由当前 v4 内容转换生成，保留旧世代；CUA、PTC、官方子代理与继承 schedule 快照恢复当前行为。
 - 全量 `test:web:ci` 完成：302 文件，1242 通过 / 23 失败 / 26 跳过。剩余失败集中在 fork 关闭 telemetry 的 feedback/session-log 上传测试、fork 自研 UI 与上游新增断言的差异（settings、voice、forge、schedule、toolbar）及个别并发/WebKit 项，未在本轮强行改产品行为。
+
+## Web 全量剩余失败修复（2026-12-17 第二轮）
+
+- telemetry 组：新增 `apps/web/tests/fixtures/feedback-release.overlay.yml`，`scaffold.ts` 的 `telemetryPatch` 改为显式启用；`feedback-release`、`session-log-upload` 恢复采集断言并通过（feedback golden 按 `DSH_SNAPSHOT=refresh` 重录）。
+- fork UI 断言：settings 行数、字体分隔线、stats 浮层指针、chat-scroll 大输入折叠、schedule 窄栏留白、open-in-app 移动端工具栏、forge worktree 分支标记按当前实现适配；`forge-panel` 的 worktree 改放到会话工作区内，避免 sandbox 将同级 worktree 当作 prunable。
+- `scaffold.ts` 为 fixture bundle 补齐 `dsh.client` 依赖的 profile 软链，模拟真实插件安装；`replay-round-trip` 系统提示按 fork 的 Excalidraw 段落更新。
+- 全量 `test:web:ci`：302 文件、1509 项，1260 通过 / 26 跳过；并发抖动项 `agent-team-panel`、`browser-device-profiles` 单独重跑通过。剩余 3 项：`voice-setup`、`voice-input-cloud`（可选 voice bundle 的客户端 UI 在测试 profile 仍未挂载）与 `declared-reasoning` WebKit 超时，登记为阻塞。

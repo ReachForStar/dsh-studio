@@ -1615,3 +1615,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 修复会话面板/导航/宽表/Composer 几何测试的宽度手柄残留，改操作宽度滑块；统计浮层改为 dock 內联并固定顺序，消除点击遮挡与 DOM 顺序漂移。
 - 修复 WebWorker 预览的 pi-ai/assert/crypto/process 兼容与 Node-only 行禁用，A2A 工具迁入 preset 并补依赖，Office/原生 DOCX/PPTX 顺序与查看器菜单对齐。
 - 完成 `test:web:ci`：302 文件、1242 通过 / 23 失败 / 26 跳过；剩余见[合并上游记录](queries/upstream-merge-2026-12-16.md)。
+
+## [2026-12-17] test | Web 全量套件剩余失败修复（第二轮）
+
+- telemetry 组恢复采集 overlay，feedback/session-log 上传断言通过；feedback golden 重录。
+- fork UI 几何/文案断言按当前实现适配；forge worktree 移入工作区避开 sandbox；`scaffold.ts` 补 fixture bundle 的 `dsh.client` 依赖软链。
+- 全量 302 文件 / 1509 项：1260 通过、26 跳过；并发抖动项单独重跑通过。剩余 voice-setup、voice-input-cloud 与 WebKit declared-reasoning 登记为阻塞。
+- 详见[合并上游记录](queries/upstream-merge-2026-12-16.md)，规格见 `specs/web-e2e-full-suite-repair.md`。

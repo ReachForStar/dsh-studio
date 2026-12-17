@@ -140,7 +140,7 @@ it('stacks font fields at narrow widths while keeping font-size controls on the 
       await openSettings(page, 'zh')
       const dialog = page.getByRole('dialog', { name: '设置', exact: true })
       const expander = dialog.getByRole('button', { name: '更多字体设置', exact: true })
-      expect(await fontEndSeparators(expander)).toBe(0)
+      expect(await fontEndSeparators(expander)).toBe(1)
       await expander.click()
       await page.evaluate((platform) => {
         document.documentElement.toggleAttribute('data-windows-titlebar', platform === 'win32')
@@ -170,7 +170,7 @@ it('stacks font fields at narrow widths while keeping font-size controls on the 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
       }
 
-      expect(await fontEndSeparators(expander)).toBe(0)
+      expect(await fontEndSeparators(expander)).toBe(1)
       const field = dialog.getByRole('textbox', { name: '正文字体', exact: true })
       await field.fill('Uncommitted font draft')
       const original = await field.elementHandle()

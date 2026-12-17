@@ -2543,6 +2543,7 @@ it.skipIf(MODE === 'record')('opens a comment from the hover plus in one press w
   await file.locator('[data-forge-diff-gap]').waitFor({ state: 'detached', timeout: 20_000 })
 
   // The plus appears only on the hovered side of the hovered row, for the code as for the line number.
+  await page.mouse.move(0, 0)
   expect(await plus('R3').isVisible()).toBe(false)
   await code(3).hover()
   expect(await plus('R3').isVisible()).toBe(true)
@@ -3789,7 +3790,7 @@ it.skipIf(MODE === 'record')('writes a left and a right comment at once, each in
 })
 
 it.skipIf(MODE === 'record')('opens the local changes of a clean checkout and shows other branches: a worktree\'s with every scope, another\'s from its commits', async () => {
-  const { scaffold, page, project, root, tripwire } = await launchPanel('web-e2e-forge-head-picker')
+  const { scaffold, page, project, tripwire } = await launchPanel('web-e2e-forge-head-picker')
   await git(project, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
   await git(project, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
   await git(project, 'checkout', '--quiet', '-b', 'topic')
@@ -3798,7 +3799,8 @@ it.skipIf(MODE === 'record')('opens the local changes of a clean checkout and sh
   await git(project, 'commit', '--quiet', '-m', 'topic')
   await git(project, 'checkout', '--quiet', 'main')
   // A worktree of the repository holds `cache` with one committed, one modified, and one untracked file.
-  const cache = join(root, 'cache-tree')
+  const cache = join(project, 'cache-tree')
+  await writeFile(join(project, '.git', 'info', 'exclude'), 'cache-tree/\n')
   await git(project, 'worktree', 'add', '--quiet', '-b', 'cache', cache)
   await writeFile(join(cache, 'cache.md'), 'cache\n')
   await git(cache, 'add', 'cache.md')

@@ -22,7 +22,7 @@ async function setTheme(page: Page, colorScheme: 'dark' | 'light') {
 async function assertBuiltInCardEdges(settings: Locator, hairline: string) {
   // The default composition registers two Data management rows, Session-log upload and the DeepSeek chat import,
   // and one Updates row.
-  for (const [group, registrations] of [['data', 2], ['updates', 1]] as const) {
+  for (const [group, registrations] of [['data', 1], ['updates', 1]] as const) {
     const outlet = settings.locator(`[data-slot="settings.general.group.${group}.item"]`)
     const roots = outlet.locator(':scope > [data-slot-item] > *')
     await roots.last().waitFor()

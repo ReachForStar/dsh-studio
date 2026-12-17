@@ -7,7 +7,12 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Git"
+    - tab "Canvas"
+    - tab "LaTeX"
+    - tab "SSH"
   - button "More conversation views"
+- slider "Adjust the conversation content width": "880"
 - text: Use cua_run_code to select test.fixture, retain its application and window objects, click Increment, and capture the window. In a second call reuse those objects and a retained counter, increment again, and report the observed count and available program tools. {{clock}}
 - button "Copy"
 - status: Completed
@@ -56,3 +61,4 @@
 - button "Select model, current DeepSeek-V4-Flash-Vision-Exp, reasoning effort high": DeepSeek-V4-Flash-Vision-Exp high
 - button "Send message" [disabled]
 - button "1 turns 3 steps"
+- button "1 turns · 3 steps"

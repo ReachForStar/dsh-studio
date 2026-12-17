@@ -11,7 +11,7 @@
     - tab "LaTeX"
     - tab "SSH"
   - button "More conversation views"
-- slider "Adjust the conversation content width": "896"
+- slider "Adjust the conversation content width": "880"
 - text: "Assemble the link gallery: write the report and styles, inspect the sources, and summarize. {{clock}}"
 - button "Copy"
 - status: Completed
@@ -179,4 +179,5 @@
 - 'button "Agent preset: Standard mode"': Standard mode
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
+- button "1 turns 2 steps"
 - button "1 turns · 2 steps"

@@ -1,20 +1,19 @@
-/* Session stats card: pinned to the viewport's bottom-right via position:fixed,
-   so it never overlaps the conversation header or input. The dock only mounts
-   while a session is active, which is when the readout matters. Collapsed, it
-   is a capsule showing the workspace's total cost; expanded, the total is the
-   hero figure and token, bucket, and per-model detail sit under it.
-   The bucket bar and model shares are decorative: every figure they encode is
-   also written as text, so their colour carries no information on its own. */
+/* Session stats card: an in-flow composer dock entry, so it reserves its own
+   space beside the composer readings and never covers controls in narrow
+   viewports. The dock only mounts while a session is active, which is when the
+   readout matters. Collapsed, it is a capsule showing the workspace's total
+   cost; expanded, the total is the hero figure and token, bucket, and
+   per-model detail sit under it. The bucket bar and model shares are
+   decorative: every figure they encode is also written as text, so their
+   colour carries no information on its own. */
 
 .root {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 30;
+  position: relative;
   display: block;
+  flex: none;
   box-sizing: border-box;
   max-width: min(100vw - 32px, 480px);
-  padding: 8px 14px;
+  padding: 1px 12px;
   border-radius: 999px;
   corner-shape: round;
   background: var(--dsw-alias-button-floating-fill);

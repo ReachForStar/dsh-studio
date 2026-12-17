@@ -11,7 +11,7 @@
     - tab "LaTeX"
     - tab "SSH"
   - button "More conversation views"
-- slider "Adjust the conversation content width": "896"
+- slider "Adjust the conversation content width": "880"
 - text: "Use the read tool twice in one assistant message: read a.txt and b.txt. Then reply with the single word DONE and stop. {{clock}}"
 - button "Copy"
 - status: Stopped
@@ -30,4 +30,6 @@
 - 'button "Agent preset: Standard mode"': Standard mode
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
-- button "Input 15.8K"
+- button "1 turns 2 steps · {{throughput}} tok/s": 1 turns 2 steps{{throughput}} tok/s
+- button "Total tokens 16K"
+- button "16K tok · Cache hit 98%": 16K tokCache hit 98%

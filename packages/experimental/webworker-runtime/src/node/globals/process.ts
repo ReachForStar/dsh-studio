@@ -75,6 +75,8 @@ export interface ProcessShim {
   emit(): boolean
   readonly hrtime: { bigint(): bigint }
   uptime(): number
+  cpuUsage(): { user: number; system: number }
+  memoryUsage(): { rss: number; heapUsed: number }
   exit(code?: number): void
 }
 
@@ -142,6 +144,8 @@ export function installProcessGlobal(options: ProcessShimOptions): ProcessShim {
     emit: () => false,
     hrtime: { bigint: () => BigInt(Math.round((performance.now() - start) * 1e6)) },
     uptime: () => (performance.now() - start) / 1000,
+    cpuUsage: () => ({ user: 0, system: 0 }),
+    memoryUsage: () => ({ rss: 0, heapUsed: 0 }),
     exit: (code?: number) => { console.warn(`webworker process: exit(${String(code ?? 0)}) requested; the worker keeps running`) },
   }
   globalThis.global = globalThis

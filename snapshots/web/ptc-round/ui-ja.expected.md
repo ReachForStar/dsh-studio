@@ -8,11 +8,11 @@
     - tab "チャット" [selected]
     - tab "軌跡"
     - tab "Git"
-    - tab "Canvas"
+    - tab "キャンバス"
     - tab "LaTeX"
     - tab "SSH"
   - button "その他の会話ビュー"
-- slider "会话の内容幅を調整": "896"
+- slider "会话の内容幅を調整": "880"
 - text: "Using ONE run_code program: run bash `echo CODE_ROUND_OK`, then read the file missing.txt catching its error in the program. Use `inspect(...)` to display an object with both outcomes. Then reply DONE and stop. {{clock}}"
 - button "コピー"
 - status: 完了
@@ -43,5 +43,7 @@
 - 'button "アクセスモード、現在: ワークスペース書き込み"': ワークスペース書き込み
 - button "モデルを選択、現在 DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "メッセージを送信" [disabled]
-- button "¥0.01 Input 17.2K / Output 252 / Cache 9K"
+- button "1ターン 2ステップ · {{throughput}} tok/s": 1ターン 2ステップ{{throughput}} tok/s
+- button "¥0.01 合計トークン 17.5K / 入力 17.2K / 出力 252 / キャッシュ 9K"
+- button "17.5K tok · キャッシュヒット 52%": 17.5K tokキャッシュヒット 52%
 - button "コンテキストの7%を使用中": 7%

@@ -82,7 +82,7 @@
 
 ## Office unavailable
 
-- DOC, DOCX, PPT, PPTX viewer menus: 0 | 0 | 0 | 0
+- DOC, DOCX, PPT, PPTX viewer menus: 0 | 1 | 0 | 1
 - Guidance: Read failed: Office previews are unavailable. Enable the document preview service on the computer running DeepSeek Harness.
 - Binary text shown: false
 - Plain-text option and viewer picker: hidden

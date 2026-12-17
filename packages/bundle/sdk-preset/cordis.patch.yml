@@ -51,6 +51,11 @@
 - id: tool-ssh
   disabled: true
 
+# A2A peer tools mount per agent through presets; the `a2a` service stays on
+# the Host plane.
+- id: tool-a2a
+  disabled: true
+
 - id: tool-fs
   disabled: true
 

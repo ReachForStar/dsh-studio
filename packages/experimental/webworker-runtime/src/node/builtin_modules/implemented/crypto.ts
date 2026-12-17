@@ -123,6 +123,25 @@ export function randomInt(max: number): number {
   return Math.floor((sample / 2 ** 32) * max)
 }
 
+/**
+ * Cipher names OpenSSL reports on Node. ssh2 reads this list while its module
+ * initializes; this host implements no OpenSSL ciphers, so the list is empty
+ * and a request that needs one refuses when it reaches the cipher call.
+ * @returns an empty cipher-name list.
+ */
+export function getCiphers(): string[] {
+  return []
+}
+
+/**
+ * Hash names OpenSSL reports on Node. ssh2 reads this list while its module
+ * initializes; the worker serves no ssh transport, so it stays empty.
+ * @returns an empty digest-name list.
+ */
+export function getHashes(): string[] {
+  return []
+}
+
 /** WebCrypto instance, as Node exposes it. */
 export const webcrypto = globalThis.crypto
 
@@ -142,5 +161,5 @@ type NodeFace = Partial<Omit<typeof import('node:crypto'), 'createHash' | 'creat
 
 /** CommonJS default export: the members `require()` hands a caller of this module. */
 export default {
-  createHash, createHmac, randomBytes, randomUUID, getRandomValues, randomInt, webcrypto,
+  createHash, createHmac, randomBytes, randomUUID, getRandomValues, randomInt, webcrypto, getCiphers, getHashes,
 } satisfies NodeFace

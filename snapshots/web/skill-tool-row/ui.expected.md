@@ -11,7 +11,7 @@
     - tab "LaTeX"
     - tab "SSH"
   - button "More conversation views"
-- slider "Adjust the conversation content width": "896"
+- slider "Adjust the conversation content width": "880"
 - text: Load the editing-cordis-compositions skill with the skill tool, then reply DONE. {{date}} {{clock}}
 - button "Copy"
 - status: Completed
@@ -36,4 +36,6 @@
 - 'button "Agent preset: Standard mode"': Standard mode
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
-- button "Input 280"
+- button "1 turns 2 steps"
+- button "Total tokens 310"
+- button "310 tok · Cache hit 0%": 310 tokCache hit 0%

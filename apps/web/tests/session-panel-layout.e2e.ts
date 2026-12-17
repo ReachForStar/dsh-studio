@@ -4,8 +4,8 @@
  * by the transcript moving into its start gutter, and tells the plugin
  * through a 1px dock probe, and it lays out the rows that contributors mark.
  * jsdom cannot evaluate that stylesheet, so this measures the probe, the
- * panel, the toggle, the transcript, the composer, and the width handles
- * around the docking boundaries, a width drag beside the docked panel, the
+ * panel, the toggle, the transcript, the composer, and the width slider
+ * around the docking boundaries, a width change beside the docked panel, the
  * drag that reorders sections, and the working folder row without and with a
  * directory context menu.
  */
@@ -148,8 +148,8 @@ async function openSeed(page: Page): Promise<void> {
 /**
  * What the layout says around the panel: the frame and the transcript column
  * in it, the scrollport's end inset, how far the composer card's center sits
- * from the column's, each width handle's width and its distance from the
- * column edge it follows, the dock probe, the panel, and the toggle.
+ * from the column's, the width slider's width, the dock probe, the panel, and
+ * the toggle.
  */
 function layout(page: Page) {
   return page.evaluate(() => {
@@ -163,10 +163,7 @@ function layout(page: Page) {
     const card = need('[data-composer-card]').getBoundingClientRect()
     const panel = document.querySelector<HTMLElement>('[data-session-panel]')
     const box = panel?.getBoundingClientRect()
-    const handle = (side: 'left' | 'right'): { width: number; gap: number } => {
-      const strip = need(`[data-width-handle="${side}"]`).getBoundingClientRect()
-      return { width: strip.width, gap: side === 'left' ? flow.left - strip.right : strip.left - flow.right }
-    }
+    const slider = need('[data-conversation-width-slider]').getBoundingClientRect()
     return {
       frame: frame.width,
       column: flow.width,
@@ -174,7 +171,7 @@ function layout(page: Page) {
       after: frame.right - flow.right,
       inset: getComputedStyle(need('[data-conversation-scroll]')).paddingInlineEnd,
       composerOffset: (card.left + card.right - flow.left - flow.right) / 2,
-      handles: { left: handle('left'), right: handle('right') },
+      slider: { width: slider.width },
       probe: need('[data-session-panel-probe]').getBoundingClientRect().width,
       presentation: panel?.dataset['sessionPanel'] ?? null,
       expanded: need('[data-session-panel-toggle]').getAttribute('aria-expanded'),
@@ -254,7 +251,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     return setFrame(TRANSCRIPT + 2 * gutter)
   }
 
-  /** Forget a dragged transcript width, so the next resize publishes the default again. */
+  /** Forget a chosen transcript width, so the next resize publishes the default again. */
   function forgetWidth(): Promise<void> {
     return page.evaluate(() => { localStorage.removeItem('dsh.conversation.contentWidth') })
   }
@@ -299,7 +296,7 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       column: TRANSCRIPT, before: DOCK_GUTTER + 100, after: DOCK_GUTTER + 100, inset: '0px', composerOffset: 0, ...docked,
       panel: { width: 360, clear: 80, edge: 8 },
     })
-    expect([wide.handles.left.width, wide.handles.right.width]).toEqual([10, 10])
+    expect(wide.slider.width).toBe(TRANSCRIPT)
 
     // The narrowest gutter that holds the panel by itself.
     await setGutter(DOCK_GUTTER)
@@ -321,10 +318,8 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       column: TRANSCRIPT, before: 172, after: DOCK_GUTTER, inset: '176px', composerOffset: 0, ...docked,
       panel: { width: 300, clear: 40, edge: 8 },
     })
-    // The width handles moved with the column and keep their width.
-    expect([moved.handles.left.width, moved.handles.right.width]).toEqual([10, 10])
-    expect(moved.handles.left.gap).toBeCloseTo(wide.handles.left.gap, 1)
-    expect(moved.handles.right.gap).toBeCloseTo(wide.handles.right.gap, 1)
+    // The width slider keeps the transcript's width while the column moves.
+    expect(moved.slider.width).toBe(TRANSCRIPT)
     // Neither a press in the transcript's start gutter nor Escape closes the docked panel.
     await page.locator('[data-conversation-scroll]').click({ position: { x: 8, y: 8 } })
     await page.keyboard.press('Escape')
@@ -362,8 +357,8 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
       column: TRANSCRIPT, before: 32, after: DOCK_GUTTER, inset: '316px', composerOffset: 0, probe: 1, expanded: 'true',
       panel: { width: 300, clear: 40, edge: 8 },
     })
-    // The start handle has no gutter left to sit in; the end handle keeps its place before the panel.
-    expect([last.handles.left.width, last.handles.right.width]).toEqual([0, 10])
+    // The slider keeps the transcript's width at the narrowest frame that can still dock.
+    expect(last.slider.width).toBe(TRANSCRIPT)
 
     // One pixel less makes none: the column stays centered at its width and the panel hides.
     await setFrame(TRANSCRIPT + 32 + DOCK_GUTTER - 1)
@@ -391,47 +386,42 @@ describe.skipIf(MODE === 'record')('web e2e: Session panel layout', () => {
     expect(tripwire.pageErrors).toEqual([])
   })
 
-  it('resizes the transcript from either width handle beside the docked panel, moving only its start edge', async () => {
+  it('resizes the transcript from the width slider beside the docked panel, moving only its start edge', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-panel-width'))
     await openSession()
     await forgetWidth()
     onTestFinished(forgetWidth)
     await setGutter(260)
     await shows(page, 'docked')
-    /** Drag a width handle `dx` pixels in one move and wait for the width it stores. */
-    const drag = async (side: 'left' | 'right', dx: number, stored: string): Promise<void> => {
-      const strip = (await page.locator(`[data-width-handle="${side}"]`).boundingBox())!
-      const x = strip.x + strip.width / 2
-      await page.mouse.move(x, 400)
-      await page.mouse.down()
-      await page.mouse.move(x + dx, 400)
-      await page.mouse.up()
-      await expect.poll(() => page.evaluate(() => localStorage.getItem('dsh.conversation.contentWidth'))).toBe(stored)
+    /** Choose a width with the slider and wait for the width it stores. */
+    const resize = async (width: number): Promise<void> => {
+      await page.locator('[data-conversation-width-slider] input[type="range"]').fill(String(width))
+      await expect.poll(() => page.evaluate(() => localStorage.getItem('dsh.conversation.contentWidth'))).toBe(String(width))
     }
     const beside = { presentation: 'docked', panel: { width: 300, clear: 40, edge: 8 } }
 
-    // The panel holds the column's end edge: 40px of travel on the start handle moves the start edge 40px.
-    await drag('left', -40, '920')
+    // The panel holds the column's end edge: widening to 920px moves the start edge 40px.
+    await resize(920)
     expect(await layout(page)).toMatchObject({ column: 920, before: 132, after: DOCK_GUTTER, ...beside })
-    // The end handle sits between the column and the panel; travel toward the panel widens the column the same way.
-    await drag('right', 20, '940')
+    // Widening again moves only the start edge, not the end edge beside the panel.
+    await resize(940)
     expect(await layout(page)).toMatchObject({ column: 940, before: 112, after: DOCK_GUTTER, ...beside })
-    await drag('left', 60, '880')
+    await resize(880)
     expect(await layout(page)).toMatchObject({ column: TRANSCRIPT, before: 172, after: DOCK_GUTTER, ...beside })
 
-    // In a gutter that holds the panel the column is centered, and both edges move with the pointer.
+    // In a gutter that holds the panel the column is centered, and both edges move with the width.
     await setGutter(DOCK_GUTTER + 100)
-    await drag('right', 20, '920')
+    await resize(920)
     expect(await layout(page)).toMatchObject({ column: 920, before: 428, after: 428, inset: '0px', presentation: 'docked' })
 
-    // Dragged wider than the start gutter can give, the column takes its room back: the panel hides and the column centers.
+    // Widened beyond what the start gutter can give, the column takes its room back: the panel hides and the column centers.
     await setGutter(260)
     expect(await layout(page)).toMatchObject({ column: 920, before: 132, after: DOCK_GUTTER, ...beside })
-    await drag('left', -110, '1030')
+    await resize(1030)
     await shows(page, null)
     expect(await layout(page)).toMatchObject({ column: 1030, before: 185, after: 185, inset: '0px', probe: 0, expanded: 'false' })
     // Narrowed again, the panel docks without the toggle.
-    await drag('left', 20, '990')
+    await resize(990)
     await shows(page, 'docked')
     expect(await layout(page)).toMatchObject({ column: 990, before: 62, after: DOCK_GUTTER, ...beside })
     expect(tripwire.pageErrors).toEqual([])

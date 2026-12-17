@@ -7,7 +7,12 @@
   - tablist:
     - tab "对话" [selected]
     - tab "轨迹"
+    - tab "Git"
+    - tab "画布"
+    - tab "LaTeX"
+    - tab "SSH"
   - button "更多会话视图"
+- slider "调整会话内容宽度": "880"
 - text: 只回复 MESSAGES_WEB_READY，不调用工具。 {{clock}}
 - button "复制"
 - status: 已完成
@@ -25,5 +30,6 @@
 - button "选择模型，当前 DeepSeek-V4-Flash，推理等级 high": DeepSeek-V4-Flash high
 - button "发送消息" [disabled]
 - button "1 轮 1 步 · {{throughput}} tok/s": 1 轮 1 步{{throughput}} tok/s
+- button "¥0.01 总 token 8.2K / 输入 8.2K / 输出 9 / 缓存 1.3K"
 - button "8.2K tok · 缓存命中 16%": 8.2K tok缓存命中 16%
 - button "上下文已用 1%": 1%

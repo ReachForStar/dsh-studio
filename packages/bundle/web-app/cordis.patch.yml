@@ -663,6 +663,11 @@
 - id: tool-ssh
   disabled: true
 
+# A2A peer tools mount per agent through presets; the `a2a` service stays on
+# the host plane so every configured peer remains reachable.
+- id: tool-a2a
+  disabled: true
+
 # The background-job REGISTRY stays on the host plane; only the model-facing
 # `job_*` controls move. Its producers — `tool-bash` here and `tool-terminal`
 # elsewhere — are preset rows that resolve it

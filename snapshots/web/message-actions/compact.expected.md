@@ -1,1 +1,3 @@
-- text: {{throughput}} tok/s Cache hit 98%
+- text: {{throughput}} tok/s
+- button "Total tokens 7.9K"
+- text: Cache hit 98%

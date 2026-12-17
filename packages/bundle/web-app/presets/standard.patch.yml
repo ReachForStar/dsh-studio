@@ -39,6 +39,8 @@
           # (`<workspace>/.dsh/excalidraw/`).
           - id: tool-excalidraw
             name: '@reachforstar/dsh-tool-excalidraw'
+          - id: tool-a2a
+            name: '@reachforstar/dsh-tool-a2a'
           - id: tool-jobs
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: tool-schedule

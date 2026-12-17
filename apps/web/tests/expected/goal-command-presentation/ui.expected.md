@@ -12,7 +12,7 @@
     - tab "LaTeX"
     - tab "SSH"
   - button "More conversation views"
-- slider "Adjust the conversation content width": "896"
+- slider "Adjust the conversation content width": "880"
 - group "Command input": /goal
 - 'button "goal No goal is currently set. Usage: /goal [<objective>|clear|edit <objective>|pause|resume]"'
 - textbox "Message or run a task, / commands, @ files or sessions"

@@ -235,6 +235,7 @@
     "@reachforstar/dsh-client-ui-polish": "workspace:*",
     "@reachforstar/dsh-client-ui-ssh": "workspace:*",
     "@reachforstar/dsh-host-ssh-remotes": "workspace:*",
+    "@reachforstar/dsh-tool-a2a": "workspace:*",
     "@reachforstar/dsh-tool-excalidraw": "workspace:*",
     "@reachforstar/dsh-tool-ssh": "workspace:*",
     "@reachforstar/dsh-xingchen": "workspace:*",

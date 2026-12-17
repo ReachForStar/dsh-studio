@@ -211,7 +211,12 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     for (const entry of slots.entries('conversation.view')) {
       /* v8 ignore next -- list registration validates id at load. */
       if (entry.options.id === undefined) continue
-      if (!ctx.configForms.developerTools.enabled.getSnapshot() && entry.options.id === TRAJECTORY_VIEW_ID) continue
+      // Fork Git/Canvas/LaTeX/SSH views are developer surfaces too, so the
+      // developer-tools switch hides them with the Trajectory view.
+      const developerView = entry.options.id === TRAJECTORY_VIEW_ID
+        || entry.options.id === 'git' || entry.options.id === 'excalidraw'
+        || entry.options.id === 'latex' || entry.options.id === 'ssh'
+      if (!ctx.configForms.developerTools.enabled.getSnapshot() && developerView) continue
       tabs.push({
         id: entry.options.id,
         label: resolveSlotLabel(entry.options.label) ?? entry.options.id,

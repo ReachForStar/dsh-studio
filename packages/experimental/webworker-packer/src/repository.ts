@@ -157,8 +157,24 @@ export function platformHomePatch(repoRoot: string, profile: string): PatchOptio
  * @throws When the profile has no shipped template, or a bundle does not resolve or declares no patch.
  */
 export function previewProfilePatch(repoRoot: string, profile: string): PatchOptions[] {
-  return [{ insert: [PREVIEW_MOCK_ROW] }, ...overrideRows(composedRows(repoRoot, profile), PREVIEW_ENTRY_CONFIG)]
+  const composed = composedRows(repoRoot, profile)
+  return [
+    { insert: [PREVIEW_MOCK_ROW] },
+    ...overrideRows(composed, PREVIEW_ENTRY_CONFIG),
+    // Node-only host services cannot bind sockets or import Node crypto in the
+    // Worker; disabling them keeps preview boot free of inactive-row warnings.
+    ...PREVIEW_DISABLED_ENTRIES.filter(id => findRow(composed, id) !== undefined)
+      .map(id => ({ id, disabled: true })),
+  ]
 }
+
+/** Host rows the Worker profile disables because their runtime is Node-only. */
+const PREVIEW_DISABLED_ENTRIES: readonly string[] = [
+  'ssh-local',
+  'ssh-remotes',
+  'a2a-host',
+  'a2a-status',
+]
 
 /**
  * Patch rows that set `fields` over each named row's composed config. A patch replaces a row's whole config, so the

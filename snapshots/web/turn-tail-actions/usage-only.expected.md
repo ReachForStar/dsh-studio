@@ -1,2 +1,3 @@
+- button "¥0.01 Total tokens 15.8K / Input 15.7K / Output 112 / Cache 7.8K"
 - button "15.8K tok · Cache hit 50%": 15.8K tokCache hit 50%
 - button "6% of context used": 6%

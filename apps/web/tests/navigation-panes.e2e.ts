@@ -260,15 +260,9 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await rail.waitFor({ state: 'hidden' })
 
     await setFrame(920)
-    const handle = page.locator('[data-width-handle="right"]')
-    const box = await handle.boundingBox()
-    if (box === null || box.width === 0) throw new Error('Transcript resize handle is not visible')
-    const x = box.x + box.width / 2
-    const y = box.y + 40
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x - 20, y)
-    await page.mouse.up()
+    const slider = page.locator('[data-conversation-width-slider] input[type="range"]')
+    if (await slider.count() === 0) throw new Error('The chat width slider is not rendered')
+    await slider.fill('640')
     await expect.poll(() => width(transcript)).toBe(640)
 
     // A narrower transcript leaves room for the rail at the same viewport width.

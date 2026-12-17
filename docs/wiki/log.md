@@ -1609,3 +1609,9 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 上游新增门禁（doc ownership、默认产品隔离、包版本约束、侧车唯一性）带来数据修补与快照 sidecar 收敛；移动包残留目录先 clean。
 - 验证：typecheck 5/5、build 10/10、doc-sync 44/44、hygiene 34/34、test:snapshot 330 项、聚焦单元测试 12,004 项；全量 test 74,665 项通过，2 项并发超时单独重跑通过。
 - 详见[合并上游（2026-12-16）](queries/upstream-merge-2026-12-16.md)。
+
+## [2026-12-17] test | Web 宽度滑块与全量套件回归
+
+- 修复会话面板/导航/宽表/Composer 几何测试的宽度手柄残留，改操作宽度滑块；统计浮层改为 dock 內联并固定顺序，消除点击遮挡与 DOM 顺序漂移。
+- 修复 WebWorker 预览的 pi-ai/assert/crypto/process 兼容与 Node-only 行禁用，A2A 工具迁入 preset 并补依赖，Office/原生 DOCX/PPTX 顺序与查看器菜单对齐。
+- 完成 `test:web:ci`：302 文件、1242 通过 / 23 失败 / 26 跳过；剩余见[合并上游记录](queries/upstream-merge-2026-12-16.md)。

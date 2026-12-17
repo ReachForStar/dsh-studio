@@ -6,6 +6,8 @@
   - separator
   - menuitem "Copy Session ID"
   - separator
+  - menuitem "Delete session permanently"
+  - separator
   - menuitem "Export session"
   - menuitem "Copy session ID"
   - separator

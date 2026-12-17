@@ -11,12 +11,80 @@
  * instead of throwing: this deployment serves no pi-ai model. Everything on a
  * request path is loud.
  */
-import { notImplementedFail } from '../notImplementedFail.ts'
+import { notAvailableError, notImplementedFail } from '../notImplementedFail.ts'
 
 const MODULE = '@earendil-works/pi-ai'
 
-/** Provider factory (unavailable). */
-export const createProvider = notImplementedFail(MODULE, 'createProvider')
+/** Provider construction input read for metadata during activation. */
+interface PiAiProviderInput {
+  readonly id: string
+  readonly name: string
+  readonly baseUrl?: string
+  readonly auth: unknown
+  readonly models?: readonly unknown[]
+  readonly api?: unknown
+}
+
+/** Provider metadata usable during activation; request paths refuse. */
+export interface PiAiProviderStub {
+  readonly id: string
+  readonly name: string
+  readonly baseUrl?: string
+  readonly auth: unknown
+  getModels(): readonly unknown[]
+  getAllModels(): readonly unknown[]
+  stream(...args: unknown[]): never
+  streamSimple(...args: unknown[]): never
+}
+
+/** API binding whose request paths refuse. */
+export interface PiAiPendingApi {
+  stream(...args: unknown[]): never
+  streamSimple(...args: unknown[]): never
+}
+
+function refuseApi(method: string): (...args: unknown[]) => never {
+  return function refuse(): never {
+    throw notAvailableError(MODULE, method)
+  }
+}
+
+/**
+ * Provider factory for activation-time metadata. The returned provider keeps
+ * the id, name, endpoint, auth and empty catalog the settings directory reads;
+ * every request path refuses because this deployment serves no pi-ai model.
+ * @param input - provider fields read by llm-pi-ai activation.
+ * @returns an inert provider whose stream paths refuse.
+ */
+export function createProvider(input: PiAiProviderInput): PiAiProviderStub {
+  const models = input.models ?? []
+  return {
+    id: input.id,
+    name: input.name,
+    ...input.baseUrl === undefined ? {} : { baseUrl: input.baseUrl },
+    auth: input.auth,
+    getModels: () => models,
+    getAllModels: () => models,
+    stream: refuseApi('createProvider.stream'),
+    streamSimple: refuseApi('createProvider.streamSimple'),
+  }
+}
+
+/**
+ * API-key auth descriptor `llm-pi-ai` reads while declaring a catalog route.
+ * No environment or stored credential is resolved in the worker; a request
+ * through it refuses before auth is called.
+ * @param name - credential label shown by login UIs.
+ * @param envVars - environment variables the Node helper would read.
+ * @returns a descriptor with an unconfigured resolver.
+ */
+export function envApiKeyAuth(name: string, envVars: readonly string[]): {
+  readonly name: string
+  readonly envVars: readonly string[]
+  resolve(): Promise<undefined>
+} {
+  return { name, envVars, resolve: async () => undefined }
+}
 
 /** Model-list factory (unavailable). */
 export const createModels = notImplementedFail(MODULE, 'createModels')
@@ -84,8 +152,17 @@ export const anthropicMessagesApi = notImplementedFail(MODULE, 'anthropicMessage
 /** Google generative AI binding (unavailable). */
 export const googleGenerativeAIApi = notImplementedFail(MODULE, 'googleGenerativeAIApi')
 
-/** OpenAI completions API binding (unavailable). */
-export const openAICompletionsApi = notImplementedFail(MODULE, 'openAICompletionsApi')
+/**
+ * OpenAI completions API binding used by provider definitions at module scope.
+ * Its request methods refuse when a request reaches them.
+ * @returns an API object whose stream paths refuse.
+ */
+export function openAICompletionsApi(): PiAiPendingApi {
+  return {
+    stream: refuseApi('openAICompletionsApi.stream'),
+    streamSimple: refuseApi('openAICompletionsApi.streamSimple'),
+  }
+}
 
 /** OpenAI responses API binding (unavailable). */
 export const openAIResponsesApi = notImplementedFail(MODULE, 'openAIResponsesApi')
@@ -100,5 +177,5 @@ export const __esModule = true
 export default {
   createProvider, createModels, getSupportedThinkingLevels, isContextOverflow, builtinModels, builtinProviders,
   getBuiltinModels, getAllBuiltinModels, anthropicMessagesApi, googleGenerativeAIApi, openAICompletionsApi, openAIResponsesApi,
-  estimateTextAndImageContentTokens,
+  estimateTextAndImageContentTokens, envApiKeyAuth,
 }

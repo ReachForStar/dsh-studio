@@ -7,7 +7,12 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Git"
+    - tab "Canvas"
+    - tab "LaTeX"
+    - tab "SSH"
   - button "More conversation views"
+- slider "Adjust the conversation content width": "742"
 - navigation "Turn navigation":
   - button "Jump to turn 1"
   - button "Jump to turn 2"
@@ -36,5 +41,6 @@
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "2 turns 2 steps · {{throughput}} tok/s": 2 turns 2 steps{{throughput}} tok/s
+- button "Total tokens 7.9K"
 - button "7.9K tok · Cache hit 99%": 7.9K tokCache hit 99%
 - button "6% of context used": 6%

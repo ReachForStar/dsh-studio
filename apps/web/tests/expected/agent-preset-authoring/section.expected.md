@@ -5,6 +5,8 @@
     - button "模型"
     - button "Agent 预设"
     - button "远程连接"
+    - button "SSH 连接"
+    - button "A2A 服务"
   - button "打开配置文件"
   - button "关闭"
   - heading "Agent 预设" [level=2]
@@ -51,5 +53,17 @@
       - 'button "模式说明: 创造模式"': 模式说明
       - 'button "如何使用: 创造模式"': 如何使用
       - 'button "查看配置: 创造模式"': 查看配置
+    - listitem:
+      - 'button "设为新任务默认: 启明 · 星域路由"':
+        - text: 启明 · 星域路由 内置
+        - code: xingchen-qiming
+        - text: 通用全栈开发引导者，星域多智能体协作系统的默认路由角色；明确属于天权/瑶光/天梁的专家任务经 xingchen_route 委派给对应 A2A 专家。
+      - 'button "查看配置: 启明 · 星域路由"': 查看配置
+    - listitem:
+      - 'button "设为新任务默认: Pi 后端"':
+        - text: Pi 后端 内置
+        - code: pi
+        - text: 由 Pi coding-agent 运行时驱动的会话后端，可切换模型/工具。
+      - 'button "查看配置: Pi 后端"': 查看配置
   - heading "自定义" [level=3]
   - button "让 Agent 帮我创建预设模式"

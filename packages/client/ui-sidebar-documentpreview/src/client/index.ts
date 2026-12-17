@@ -147,9 +147,11 @@ export function apply(ctx: ClientContext, config: SyncedConfig<DocumentPreviewCo
   registerImage(ctx)
   registerPdf(ctx)
   registerVideo(ctx)
+  // Office owns the DOCX/PPTX preview when its Host renderer is available;
+  // the builtin Word/PowerPoint bodies remain alternatives in the viewer menu.
+  registerOffice(ctx, config.office.get() ?? OFFICE_DEFAULTS)
   registerDocx(ctx)
   registerPptx(ctx)
-  registerOffice(ctx, config.office.get() ?? OFFICE_DEFAULTS)
   registerExcel(ctx, config.excel.get() ?? EXCEL_DEFAULTS)
   registerCode(ctx)
   registerSource(ctx, config.newFilePreview)

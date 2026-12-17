@@ -67,3 +67,12 @@ status: active
 - 决策：[2026-09-upstream-sync.md](../decisions/2026-09-upstream-sync.md)
 - 上一轮：[upstream-merge-2026-12-13.md](upstream-merge-2026-12-13.md)
 - 并发抖动：[full-suite-concurrency-flakes.md](full-suite-concurrency-flakes.md)
+
+## 合并后的 Web 全量套件修复（2026-12-17）
+
+- `session-panel-layout`、`navigation-panes`、`markdown-wide-table`、`composer-tab-geometry` 仍按已移除的 `data-width-handle` 定位；改为操作 `[data-conversation-width-slider] input[type="range"]`，并同步更新统计条高度与 Composer 几何断言。
+- WebWorker 预览：`pi-ai` stub 增补 `envApiKeyAuth`/`createProvider`/`openAICompletionsApi` 的元数据实现，`assert`、`crypto.getCiphers/getHashes`、`process.cpuUsage/memoryUsage` 补齐，`kafka-detect` 的本地 `require` 改名；预览 profile 禁用 Node-only 的 SSH/A2A host 行。
+- `ui-polish` 统计浮层由 fixed 改为 composer dock 內联项并固定 `order: 0.5`，避免遮挡 Composer/侧栏动作按钮，也消除浏览器间 DOM 顺序漂移。
+- A2A 工具从 base 全局迁入标准/Creator/PTC 预设（minimal 不暴露），并补齐 bundle 依赖；Office 预览注册顺序调整到内置 DOCX/PPTX 之前，保留原生实现作为查看器菜单备选。
+- 原 `upstream` 演进留下的旧 v5/v6 快照由当前 v4 内容转换生成，保留旧世代；CUA、PTC、官方子代理与继承 schedule 快照恢复当前行为。
+- 全量 `test:web:ci` 完成：302 文件，1242 通过 / 23 失败 / 26 跳过。剩余失败集中在 fork 关闭 telemetry 的 feedback/session-log 上传测试、fork 自研 UI 与上游新增断言的差异（settings、voice、forge、schedule、toolbar）及个别并发/WebKit 项，未在本轮强行改产品行为。

@@ -6,4 +6,6 @@
   - separator
   - menuitem "Copy Session ID"
   - separator
+  - menuitem "Delete session permanently"
+  - separator
   - menuitem "Archive session"

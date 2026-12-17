@@ -90,8 +90,8 @@ const PROJECT_NAME = 'kafka'
 /** 启动命令执行后等待 broker 监听的默认时限。 */
 const DEFAULT_STARTUP_TIMEOUT_MS = 30_000
 
-const require = createRequire(import.meta.url)
-const DEFAULT_COMPOSE = join(dirname(require.resolve('@reachforstar/dsh-a2a-host/package.json')), 'infra', 'kafka', 'docker-compose.yml')
+const packageRequire = createRequire(import.meta.url)
+const DEFAULT_COMPOSE = join(dirname(packageRequire.resolve('@reachforstar/dsh-a2a-host/package.json')), 'infra', 'kafka', 'docker-compose.yml')
 
 /** 检测单个 host:port 是否可连（TCP 探测，500ms 超时）。 */
 function isPortReachable(host: string, port: number, timeoutMs = 500): Promise<boolean> {

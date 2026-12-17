@@ -6,7 +6,12 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Git"
+    - tab "Canvas"
+    - tab "LaTeX"
+    - tab "SSH"
   - button "More conversation views"
+- slider "Adjust the conversation content width": "880"
 - text: Use the web_fetch tool exactly once to fetch http://public.test:43117/menu.html, then reply with exactly DONE. Do not describe the content. 7/26 {{clock}}
 - button "Copy"
 - status: Completed
@@ -32,4 +37,5 @@
 - button "Select model"
 - button "Send message" [disabled]
 - button "1 turns 2 steps · {{throughput}} tok/s": 1 turns 2 steps{{throughput}} tok/s
+- button "¥0.01 Total tokens 11.2K / Input 11K / Output 137 / Cache 5.4K"
 - button "11.2K tok · Cache hit 49%": 11.2K tokCache hit 49%

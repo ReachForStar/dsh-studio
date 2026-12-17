@@ -1,6 +1,6 @@
 - text: {{cwd}}/other/example.txt
 - button "Line wrap" [pressed]
-- button "Edit"
 - button "Read the file again"
+- button "Edit"
 - button "Show file tree"
 - text: other file

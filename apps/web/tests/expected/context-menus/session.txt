@@ -3,4 +3,5 @@ Rename
 Mark as unread
 Fork session
 Copy Session ID
+Delete session permanently
 Archive session

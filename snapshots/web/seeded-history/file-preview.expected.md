@@ -1,7 +1,7 @@
 - text: {{cwd}}/a.txt
 - button "Line wrap" [pressed]
-- button "Edit"
 - button "Read the file again"
+- button "Edit"
 - button "Show file location"
 - button "Show file tree"
 - text: alpha

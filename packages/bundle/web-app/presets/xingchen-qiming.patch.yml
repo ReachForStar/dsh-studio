@@ -84,6 +84,10 @@
           - id: tool-ssh
             name: '@reachforstar/dsh-tool-ssh'
 
+          # ── A2A peers ─────────────────────────────────────────────────────
+          - id: tool-a2a
+            name: '@reachforstar/dsh-tool-a2a'
+
           # ── filesystem ────────────────────────────────────────────────────
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'

@@ -94,6 +94,7 @@
     "@deepseek-ai/dsh-tool-workflow": "workspace:*",
     "@deepseek-ai/dsh-workflow-ptc": "workspace:*",
     "@deepseek-ai/dsh-working-directory-context": "workspace:*",
+    "@reachforstar/dsh-tool-a2a": "workspace:*",
     "@reachforstar/dsh-tool-excalidraw": "workspace:*",
     "@reachforstar/dsh-tool-ssh": "workspace:*",
     "@reachforstar/dsh-xingchen": "workspace:*"

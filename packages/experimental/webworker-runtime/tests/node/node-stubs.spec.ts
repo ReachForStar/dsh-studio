@@ -72,7 +72,7 @@ const CALLED: [string, Record<string, unknown>, readonly string[]][] = [
     inMemory: piCodingAgent.SessionManager.inMemory, list: piCodingAgent.SessionManager.list,
   }, ['create', 'open', 'inMemory', 'list']],
   ['@earendil-works/pi-ai', piAi, [
-    'createProvider', 'createModels', 'openAICompletionsApi', 'openAIResponsesApi', 'anthropicMessagesApi', 'googleGenerativeAIApi',
+    'createModels', 'openAIResponsesApi', 'anthropicMessagesApi', 'googleGenerativeAIApi',
     'isContextOverflow', 'getSupportedThinkingLevels', 'builtinModels',
     'estimateTextAndImageContentTokens',
   ]],
@@ -123,6 +123,23 @@ describe('not-implemented stubs', () => {
       }
     })
   }
+
+  it('keeps pi-ai activation metadata while request paths refuse', () => {
+    quiet()
+    const auth = piAi.envApiKeyAuth('AMAX Token Router API key', ['AMAX_API_KEY'])
+    expect(auth.name).toBe('AMAX Token Router API key')
+    const api = piAi.openAICompletionsApi()
+    expect(() => api.stream()).toThrow(/openAICompletionsApi\.stream.*not available in the worker host/)
+    expect(() => api.streamSimple()).toThrow(/openAICompletionsApi\.streamSimple.*not available in the worker host/)
+    const provider = piAi.createProvider({
+      id: 'amax', name: 'AMAX Token Router', baseUrl: 'https://ai.amaxsmp.com/v1', auth, models: [], api,
+    })
+    expect(provider).toMatchObject({ id: 'amax', name: 'AMAX Token Router', baseUrl: 'https://ai.amaxsmp.com/v1' })
+    expect(provider.getModels()).toEqual([])
+    expect(provider.getAllModels()).toEqual([])
+    expect(() => provider.stream()).toThrow(/createProvider\.stream.*not available in the worker host/)
+    expect(() => provider.streamSimple()).toThrow(/createProvider\.streamSimple.*not available in the worker host/)
+  })
 
   it('refuses node:worker_threads construction with the Node platform code', () => {
     quiet()

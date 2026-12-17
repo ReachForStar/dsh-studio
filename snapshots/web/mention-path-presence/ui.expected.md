@@ -6,6 +6,8 @@
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Git"
+    - tab "Canvas"
   - button "More conversation views"
 - text: "@ceshi @随便写点文字"
 - button "LICENSE"
@@ -25,5 +27,6 @@
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "1 turns 1 steps · {{throughput}} tok/s": 1 turns 1 steps{{throughput}} tok/s
+- button "Total tokens 261"
 - button "261 tok · Cache hit 0%": 261 tokCache hit 0%
 - button "0% of context used": 0%

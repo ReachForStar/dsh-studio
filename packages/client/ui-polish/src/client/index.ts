@@ -279,7 +279,7 @@ export function apply(ctx: ClientContext): void {
     yield ctx.slots.register({
       name: 'conversation.composer.dock',
       id: 'polish-stats',
-      order: 0,
+      order: 0.5,
       store: budgetDockStore,
       locale: NS,
       inject: (sessionId: string, actions: BoundActions<typeof budgetDockStore>): {

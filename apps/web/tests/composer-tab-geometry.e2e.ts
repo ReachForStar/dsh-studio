@@ -305,17 +305,16 @@ describe('web e2e: input card position across view tabs', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('scrolls the Chat transcript when the wheel is over its width handle', async () => {
+  it('keeps the Chat width slider above the scrollport so it cannot cover the transcript', async () => {
     await setMeasuredViewport(page, WIDE_VIEWPORT, false)
     await showTab(page, 'Chat')
+    const slider = page.locator('[data-conversation-width-slider]')
     const scrollport = page.locator('[data-conversation-scroll]')
-    const top = () => scrollport.evaluate(element => element.scrollTop)
-    await scrollport.evaluate((element) => { element.scrollTop = element.scrollHeight })
-    await page.locator('[data-width-handle="right"]').hover({ position: { x: 5, y: 100 } })
-    const before = await top()
-    expect(before).toBeGreaterThan(120)
-    await page.mouse.wheel(0, -120)
-    await expect.poll(top).toBe(before - 120)
+    const [sliderBox, scrollBox] = await Promise.all([slider.boundingBox(), scrollport.boundingBox()])
+    if (sliderBox === null || scrollBox === null) throw new Error('Missing Chat width slider or scrollport geometry')
+    expect(sliderBox.y + sliderBox.height).toBeLessThanOrEqual(scrollBox.y + 1)
+    await slider.locator('input[type="range"]').fill('720')
+    await expect.poll(() => page.locator('[data-chat-flow]').first().evaluate(element => element.getBoundingClientRect().width)).toBe(720)
   })
 
   it('holds the input card in place when the tab changes', async () => {

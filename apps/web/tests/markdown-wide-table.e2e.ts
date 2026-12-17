@@ -442,17 +442,19 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 
-  it('keeps the width handle usable beside an overflowing table', async () => {
+  it('keeps the width slider above an overflowing table', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-markdown-width-handle-hit'))
     await settleAt(1680)
     const wide = page.locator('[class*="tableScroll"]', { hasText: WIDE_MARKER })
     await wide.evaluate((element) => { element.scrollIntoView({ block: 'center', behavior: 'instant' }) })
-    const handle = page.locator('[data-width-handle="right"]')
-    const [handleBox, tableBox] = await Promise.all([handle.boundingBox(), wide.boundingBox()])
-    if (handleBox === null || tableBox === null) throw new Error('Missing width handle or table geometry')
-    const x = handleBox.x + handleBox.width / 2
-    const y = tableBox.y + tableBox.height / 2
-    expect(await handle.evaluate((element, point) => document.elementFromPoint(point.x, point.y) === element, { x, y })).toBe(true)
+    const slider = page.locator('[data-conversation-width-slider]')
+    const sliderInput = slider.locator('input[type="range"]')
+    const [sliderBox, scrollBox] = await Promise.all([
+      slider.boundingBox(),
+      page.locator('[data-conversation-scroll]').boundingBox(),
+    ])
+    if (sliderBox === null || scrollBox === null) throw new Error('Missing width slider or scrollport geometry')
+    expect(sliderBox.y + sliderBox.height).toBeLessThanOrEqual(scrollBox.y + 1)
     const before = await readStop(page, 1680)
     // Restore this page's width preference before the later viewport checks.
     onTestFinished(async () => {
@@ -460,17 +462,14 @@ describe('web e2e: Markdown tables wrap before scrolling inside the message colu
       await settleAt(1679)
       await settleAt(1680)
     })
-    await page.mouse.move(x, y)
-    await page.mouse.down()
-    await page.mouse.move(x - 130, y)
-    await page.mouse.up()
+    await sliderInput.fill('640')
     await expect.poll(async () => (await readStop(page, 1680)).tables[1]!.clientWidth)
       .toBeLessThan(before.tables[1]!.clientWidth - 50)
     const resized = await readStop(page, 1680)
     const wrapped = resized.tables[1]!
     expect(wrapped.clientWidth).toBe(640)
     expect(withinProse(wrapped, resized.prose)).toBe(true)
-    expect(wrapped.overflow, 'the five columns fit at the minimum dragged width').toBe(0)
+    expect(wrapped.overflow, 'the five columns fit at the minimum slider width').toBe(0)
     expect(wrapped.tableRight - wrapped.tableLeft)
       .toBeLessThan(before.tables[1]!.tableRight - before.tables[1]!.tableLeft - 50)
     expect(withinProse(resized.tables[2]!, resized.prose)).toBe(true)

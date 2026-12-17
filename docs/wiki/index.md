@@ -121,4 +121,5 @@ updated: 2026-12-02
 - [会话快照基线债务清偿（test:snapshot 18 红 → 0 红，2026-12-02）](queries/snapshot-baseline-debt-repair.md) — 14 个夹具陈旧的四处变化根因（出厂禁用 apply_patch、Office 改名、连接器可执行位、A2A/SFTP 入列）与对应修法，以及 4 个压缩场景合成 `contextWindow` 随工具集变大而失效的调参修法；含「最高代际即脚本来源」的第三个实例。
 - [fork 上 plugin-compat-publish 定时任务每日失败（2026-12-16）](queries/plugin-compat-publish-fork-schedule-failure.md) — 上游内部 action `deepseek-harness-check` 在 fork 不可解析，schedule 每天报红；在 Actions 设置层禁用（state `disabled_manually`）而非删文件，避免上游合并复活；另附 specs 页记录验收口径。
 - [合并上游 upstream/master（2026-12-16，0.3.0-rc.3）](queries/upstream-merge-2026-12-16.md) — 355 个上游提交、149 个冲突；CUA 迁入 builtin、SQLite 保留 fork frame 设计并接 continuation、客户端统计改读新快照面、上游新门禁的 fork 数据补齐与快照 sidecar 收敛；记录全量验证、Web 套件剩余失败修复与 3 项阻塞（voice 客户端 UI、WebKit 超时）。
-- [Web 全量套件剩余失败修复（2026-12-17）](specs/web-e2e-full-suite-repair.md) — telemetry/feedback/session-log 恢复采集断言、fork UI 几何与文案适配、scaffold 客户端依赖软链、forge worktree 移入工作区；验收标准与剩余阻塞记录。
+- [Web 全量套件剩余失败修复（2026-12-17）](specs/web-e2e-full-suite-repair.md) — telemetry/feedback/session-log 恢复采集断言、fork UI 几何与文案适配、scaffold 客户端依赖软链、forge worktree 移入工作区、voice 用例遮蔽本机密钥；验收标准与剩余阻塞记录。
+- [WebKit 下模型菜单 Tab 聚焦挂起](queries/web-e2e-webkit-focus-scroll-hang.md) — WebKit 在 Tab 键分发期间执行 React 布局效应的 `scrollIntoView` 时渲染进程挂起；逐段替换焦点/滚动调用的定位过程、排除项清单与本机 libavif 准备方式。

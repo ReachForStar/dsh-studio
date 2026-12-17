@@ -404,6 +404,14 @@ export interface LaunchOptions {
    * keyless first-run configuration lane; the default disables the adapter.
    */
   deepSeekMissingCredential?: boolean
+  /**
+   * Mask the process environment's DEEPSEEK_API_KEY for this scaffold lifetime
+   * while leaving the shipped DeepSeek adapter disabled, so the account stays
+   * signed out and providers that read the key report it missing. Scenarios
+   * whose premise is a signed-out user need this: a developer's real key would
+   * otherwise make those providers ready and change the rendered UI.
+   */
+  deepSeekSignedOut?: boolean
   /** Leave the current welcome notice pending; ordinary scenarios pre-acknowledge it before browser boot. */
   welcomeNoticePending?: boolean
   /** Leave first-use Workspace initialization eligible; ordinary scenarios start after the default was removed. */
@@ -508,10 +516,11 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       throw new Error('web e2e record mode needs DEEPSEEK_API_KEY (env or repo-root .env)')
     }
   }
-  if (mode === 'record' && options.deepSeekMissingCredential === true) {
-    throw new Error('deepSeekMissingCredential is a keyless replay/refresh option')
+  if (mode === 'record' && (options.deepSeekMissingCredential === true || options.deepSeekSignedOut === true)) {
+    throw new Error('deepSeekMissingCredential and deepSeekSignedOut are keyless replay/refresh options')
   }
-  const maskDeepSeekCredential = mode !== 'record' && options.deepSeekMissingCredential === true
+  const maskDeepSeekCredential = mode !== 'record'
+    && (options.deepSeekMissingCredential === true || options.deepSeekSignedOut === true)
   // A keyless run that replays recorded model calls pins the snapshot replay placeholder: shipped
   // compositions offer web_search only while a DeepSeek search key is configured, and recordings
   // ran with a real key. Other runs keep the launching environment, as their goldens do.
@@ -623,7 +632,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     ...options.profile?.hmr === false ? [{ id: 'hmr', disabled: true }] : [],
     { id: 'session-log-deepseek', config: { enabled: false } },
     { id: 'ui-plugin-manager', config: { registryProbeEnabled: false } },
-    ...mode === 'record' || options.deepSeekMissingCredential === true
+    ...mode === 'record' || options.deepSeekMissingCredential === true || options.deepSeekSignedOut === true
       ? []
       : [{ id: 'agent-default-model', config: { provider: 'deepseek-official', model: 'deepseek-v4-flash' } }],
     ...extraOverlayPatches,
@@ -726,7 +735,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         ...options.deepSeekSearch.baseURL === undefined ? {} : { baseURL: options.deepSeekSearch.baseURL },
       },
     }],
-    { id: 'llm-deepseek', disabled: mode !== 'record' && !maskDeepSeekCredential },
+    { id: 'llm-deepseek', disabled: !(mode === 'record' || options.deepSeekMissingCredential === true) },
   ]
 
   // Live fields use a shared deployment layer; process-specific ports and roots stay in CLI overlays.

@@ -1622,3 +1622,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - fork UI 几何/文案断言按当前实现适配；forge worktree 移入工作区避开 sandbox；`scaffold.ts` 补 fixture bundle 的 `dsh.client` 依赖软链。
 - 全量 302 文件 / 1509 项：1260 通过、26 跳过；并发抖动项单独重跑通过。剩余 voice-setup、voice-input-cloud 与 WebKit declared-reasoning 登记为阻塞。
 - 详见[合并上游记录](queries/upstream-merge-2026-12-16.md)，规格见 `specs/web-e2e-full-suite-repair.md`。
+
+## [2026-12-18] fix | Web 全量套件剩余失败清零（voice 与 WebKit 定位）
+
+- `voice-setup`、`voice-input-cloud` 的前提是未登录用户；本机 shell 的 `DEEPSEEK_API_KEY` 让云端识别上报 ready，设置对话框不出现。`scaffold.ts` 新增 `deepSeekSignedOut`（遮蔽密钥、保持 DeepSeek 适配器禁用），两个用例改用它并通过。
+- `declared-reasoning` 的 WebKit 变体定位到「Tab 键分发期间 React 布局效应同步 `scrollIntoView`」导致渲染进程挂起；相关代码与上游一致，Chromium 通过，最小复现页正常，判定为本机 WebKit 环境问题，未改产品代码、未放宽断言。
+- 全量 `test:web:ci`：302 文件 / 1509 项，1263 通过 / 26 跳过；`agent-team-panel` 并发抖动单独重跑通过。
+- 详见[WebKit 下模型菜单 Tab 聚焦挂起](queries/web-e2e-webkit-focus-scroll-hang.md)。

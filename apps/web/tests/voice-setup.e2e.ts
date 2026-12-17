@@ -13,7 +13,7 @@ it('offers sign-in or local setup when a signed-out user enables the voice plugi
   onTestFinished(async () => {
     try { await resources.browser?.close() } finally { await resources.scaffold?.close() }
   })
-  const scaffold = await launchWebScaffold({ profile: { packages: [{ dir: bundle, enabled: false }] } })
+  const scaffold = await launchWebScaffold({ profile: { packages: [{ dir: bundle, enabled: false }] }, deepSeekSignedOut: true })
   resources.scaffold = scaffold
   const browser = await chromium.launch()
   resources.browser = browser

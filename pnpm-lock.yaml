@@ -3864,6 +3864,9 @@ importers:
       '@deepseek-ai/dsh-working-directory-context':
         specifier: workspace:*
         version: link:../../context/working-directory-context
+      '@reachforstar/dsh-tool-a2a':
+        specifier: workspace:*
+        version: link:../../a2a/tool-a2a
       '@reachforstar/dsh-tool-excalidraw':
         specifier: workspace:*
         version: link:../../fs/tool-excalidraw
@@ -4429,6 +4432,9 @@ importers:
       '@reachforstar/dsh-host-ssh-remotes':
         specifier: workspace:*
         version: link:../../host/ssh-remotes
+      '@reachforstar/dsh-tool-a2a':
+        specifier: workspace:*
+        version: link:../../a2a/tool-a2a
       '@reachforstar/dsh-tool-excalidraw':
         specifier: workspace:*
         version: link:../../fs/tool-excalidraw

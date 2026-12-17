@@ -108,7 +108,11 @@ describe.skipIf(MODE === 'record')('web e2e: cloud dictation after DeepSeek sign
     root = await mkdtemp(join(tmpdir(), 'dsh-web-voice-cloud-'))
     const overlay = join(root, 'voice-cloud.overlay.yml')
     await writeFile(overlay, (await readFile(OVERLAY_TEMPLATE, 'utf8')).replaceAll('{{origin}}', services.origin))
-    scaffold = await launchWebScaffold({ profile: { packages: [{ dir: BUNDLE, enabled: true }] }, extraOverlayPath: overlay })
+    scaffold = await launchWebScaffold({
+      profile: { packages: [{ dir: BUNDLE, enabled: true }] },
+      extraOverlayPath: overlay,
+      deepSeekSignedOut: true,
+    })
     browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
   })
   afterAll(async () => {

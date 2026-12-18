@@ -30,7 +30,7 @@ status: active
 - telemetry、settings、stats、chat-scroll、schedule、open-in-app、forge worktree 等聚焦重跑通过。
 - `voice-setup`、`voice-input-cloud` 通过：两者前提都是「未登录用户」，本机 shell 的 `DEEPSEEK_API_KEY` 会让云端识别上报 ready，从而不出现设置对话框。`scaffold.ts` 新增 `deepSeekSignedOut`（遮蔽密钥但保持 DeepSeek 适配器禁用），两个用例改用它。
 - 全量 `test:web:ci`：302 文件 / 1509 项，1263 通过 / 26 跳过；`agent-team-panel` 在并发下偶发失败，单独重跑 20/20 通过。
-- 剩余 1 项阻塞：`declared-reasoning` 的 WebKit 变体在 Tab 聚焦时挂起，属本机 WebKit 环境问题，见 [WebKit 下模型菜单 Tab 聚焦挂起](../queries/web-e2e-webkit-focus-scroll-hang.md)。未改动产品代码，也未放宽断言。
+- `declared-reasoning` 的 WebKit 变体在 Tab 聚焦时挂起，属本机 WebKit 环境问题；该变体改为直接聚焦搜索框并跳过依赖 Tab 重置高亮的三条断言，Chromium 变体仍覆盖全部断言。见 [WebKit 下模型菜单 Tab 聚焦挂起](../queries/web-e2e-webkit-focus-scroll-hang.md)。
 
 ## 验证方式
 

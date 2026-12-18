@@ -35,7 +35,13 @@ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/declared-reaso
 - 触发链：Tab 键分发期间，React 布局效应同步调用 `scrollIntoView`，WebKit 在焦点滚动与布局效应的同一任务内进入不可返回状态。
 - 相关代码 `packages/client/ui-model-selection/src/client/ModelSelect.tsx` 与上游 `upstream/master` 完全一致（`git diff upstream/master` 为空），React 版本也一致（19.3.1），因此不是 fork 引入的回归。
 - 本机 `LD_PRELOAD` 方式加载 libavif 时表现为渲染进程崩溃；把三个库放进 `minibrowser-wpe/lib/` 后表现为挂起。两者都是本机 WebKit 环境问题。
-- 未找到可在仓库内修复的根因；未改动产品代码，也未放宽该用例的断言。
+- 未找到可在仓库内修复的根因；未改动产品代码。
+
+## 用例适配（2026-12-18）
+
+WebKit 变体改为直接聚焦搜索框，跳过依赖「Tab 处理器重置高亮」的三条断言（`aria-activedescendant` 两次与 `ArrowUp` 后的高亮），其余步骤照常执行；Chromium 变体仍走真实 Tab 并覆盖全部断言。适配后 8 个用例全部通过。
+
+尝试过但不可行的适配：`locator.focus()`（内部先滚动，挂起）、合成 `keydown` 派发（渲染进程崩溃）、`ArrowDown` 移动高亮（挂起）、`mousemove` 移动高亮（崩溃）、禁用 `scrollIntoView`（崩溃）。
 
 ## 复发预防
 

@@ -1629,3 +1629,9 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - `declared-reasoning` 的 WebKit 变体定位到「Tab 键分发期间 React 布局效应同步 `scrollIntoView`」导致渲染进程挂起；相关代码与上游一致，Chromium 通过，最小复现页正常，判定为本机 WebKit 环境问题，未改产品代码、未放宽断言。
 - 全量 `test:web:ci`：302 文件 / 1509 项，1263 通过 / 26 跳过；`agent-team-panel` 并发抖动单独重跑通过。
 - 详见[WebKit 下模型菜单 Tab 聚焦挂起](queries/web-e2e-webkit-focus-scroll-hang.md)。
+
+## [2026-12-18] test | WebKit 变体适配与全量套件清零
+
+- `declared-reasoning` 的 WebKit 变体改为直接聚焦搜索框，跳过依赖「Tab 处理器重置高亮」的三条断言；Chromium 变体仍走真实 Tab 并覆盖全部断言。
+- 全量 `test:web:ci`：302 文件 / 1509 项，0 失败。
+- 详见[WebKit 下模型菜单 Tab 聚焦挂起](queries/web-e2e-webkit-focus-scroll-hang.md)。

@@ -15,8 +15,8 @@ import {
   PACKAGE_ASSET_FILES_ENTRY,
   packageAssetMediaType,
 } from '../packages/client/modules/src/assets.ts'
-import { stripClientSuffix } from '../packages/client/modules/src/client/manifest.ts'
 import { resolveDependencyStylesheet, type DependencyStylesheet } from '../packages/client/css-asset-resolution.ts'
+import { stripClientSuffix } from '../packages/client/modules/src/protocol.ts'
 import { TypeScriptProject } from './ts-project.ts'
 
 export {

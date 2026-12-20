@@ -60,7 +60,6 @@ Every package lives in exactly one group; new packages join existing groups, and
 | [`privacy/`](privacy/README.md) | Privacy additions: no-telemetry guard mounted by shipped bundles |
 | [`remote/`](remote/README.md) | Fork remote SSH/SFTP providers and model-facing remote tools |
 | [`xingchen/`](xingchen/README.md) | Star-domain multi-agent role routing |
-| [`workflow/`](workflow/README.md) | Workflow seam, PTC process engine, and the model-facing `workflow` tool |
 | [`web/`](web/README.md) | Web capability family: seam, search/fetch providers, model-facing web tools |
 | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
 | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |

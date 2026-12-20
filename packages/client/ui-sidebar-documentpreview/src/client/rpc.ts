@@ -6,61 +6,17 @@
  * session and a workspace path while a tab carries a `dsh-resource://file/`
  * session address, so this module also owns that translation.
  */
+import type { ClientRemote } from '@deepseek-ai/dsh-api-gateway/client'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+// Merges the generated `workspaceFiles` namespace into the Remote face.
+import type {} from '@deepseek-ai/dsh-api-workspace-files/remote'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { WorkspaceFileBytes, WorkspaceFileRange, WorkspaceFileStat, WorkspaceFileText } from '@deepseek-ai/dsh-api-workspace-files/types'
+import type { WorkspaceFileBytes, WorkspaceFileStat, WorkspaceFileText } from '@deepseek-ai/dsh-api-workspace-files/types'
 import { parseFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 
-/** The slice of the Client Remote this package calls. */
+/** The slice of the Client Remote this package calls: the generated `workspaceFiles.read`, one page of lines per call. */
 export interface WorkspaceFilesReadRemote {
-  readonly workspaceFiles: {
-    /**
-     * Read one page of lines.
-     * @param sessionId - the session whose workspace resolves `path`.
-     * @param path - workspace path, absolute or relative to the workspace root.
-     * @param range - 1-based start line; the Host's page cap applies when `limit` is absent.
-     * @param signal - cancels the call.
-     * @returns the page, or the failure the Host declares.
-     */
-    read(
-      sessionId: SessionId,
-      path: string,
-      range: WorkspaceFileRange,
-      signal?: AbortSignal,
-    ): Promise<RemoteResult<WorkspaceFileText>>
-    /**
-     * Replace one file's complete text.
-     * @param sessionId - the session whose workspace resolves `path`.
-     * @param path - workspace path, absolute or relative to the workspace root.
-     * @param text - the complete next content.
-     * @param guard - the version the editor read, so a newer file is not overwritten.
-     * @param signal - cancels the call.
-     * @returns the file's identity and the version this write produced.
-     */
-    write(
-      sessionId: SessionId,
-      path: string,
-      text: string,
-      guard: { expectedVersion?: string },
-      signal?: AbortSignal,
-    ): Promise<RemoteResult<WorkspaceFileStat>>
-    /**
-     * Replace one file's complete bytes.
-     * @param sessionId - the session whose workspace resolves `path`.
-     * @param path - workspace path, absolute or relative to the workspace root.
-     * @param data - the complete next content, base64 encoded.
-     * @param guard - the version the editor read, so a newer file is not overwritten.
-     * @param signal - cancels the call.
-     * @returns the file's identity and the version this write produced.
-     */
-    writeBytes(
-      sessionId: SessionId,
-      path: string,
-      data: string,
-      guard: { expectedVersion?: string },
-      signal?: AbortSignal,
-    ): Promise<RemoteResult<WorkspaceFileStat>>
-  }
+  readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'read' | 'write' | 'writeBytes'>
 }
 
 /**

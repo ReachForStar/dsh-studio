@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-session-format-v5-to-v6",
   "description": "Unchanged-row Session promotion and widened-declaration admission from V5 to V6",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "publishConfig": {
     "access": "public"
   },

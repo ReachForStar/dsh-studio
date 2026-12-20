@@ -34,7 +34,7 @@
       "path": "../../preset/agent-preset-registry"
     },
     {
-      "path": "../../compaction/compaction"
+      "path": "../../compaction/compaction/tsconfig.host.json"
     },
     {
       "path": "../../llm/llm"
@@ -49,7 +49,7 @@
       "path": "../../util/home-paths"
     },
     {
-      "path": "../../host/webserver"
+      "path": "../../host/webserver/tsconfig.host.json"
     },
     {
       "path": "../../workspace/workspace"

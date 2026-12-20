@@ -113,6 +113,7 @@ describe('desktop auto-update environment', () => {
     expect(resolveDesktopAutoUpdateTarget('linux', 'x64')).toBe('linux-x64')
     expect(() => resolveDesktopAutoUpdateTarget('linux', 'arm64')).toThrow(/unsupported target/u)
     expect(() => desktopBuildRecordFilename('linux-arm64' as 'mac-arm64')).toThrow(/unsupported target/u)
+    expect(desktopWebsiteInstallerUrl('linux-x64')).toBe('https://download.deepseek.com/desktop/dsh-latest-linux-x64.AppImage')
     expect(desktopBuildRecordFilename('linux-x64')).toBe('linux-x64-release.json')
   })
 

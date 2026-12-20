@@ -10,7 +10,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/exec-host-ssh-config': '@deepseek-ai/dsh-exec-host-ssh-config',
   'packages/experimental/exec-host': '@deepseek-ai/dsh-exec-host',
   'packages/experimental/exec-host-ssh': '@deepseek-ai/dsh-exec-host-ssh',
-  'packages/experimental/tool-exec-host': '@deepseek-ai/dsh-tool-exec-host',
+  'packages/experimental/exec-host-policy': '@deepseek-ai/dsh-exec-host-policy',
   'packages/experimental/timeline': '@deepseek-ai/dsh-timeline',
   'packages/experimental/client-ui-office-frame-forwarding': '@deepseek-ai/dsh-client-ui-office-frame-forwarding',
   'packages/experimental/office-frame-forwarding-bundle': '@deepseek-ai/dsh-office-frame-forwarding-bundle',
@@ -18,7 +18,6 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/session-title-all-prompts-llm': '@deepseek-ai/dsh-session-title-all-prompts-llm',
   'packages/experimental/tool-terminal': '@deepseek-ai/dsh-tool-terminal',
   'packages/experimental/terminal-panel': '@deepseek-ai/dsh-terminal-panel',
-  'packages/experimental/tool-ralph': '@deepseek-ai/dsh-tool-ralph',
   'packages/experimental/skill-badge': '@deepseek-ai/dsh-skill-badge',
   'packages/experimental/hook-protocol': '@deepseek-ai/dsh-hook-protocol',
   'packages/experimental/hooks-claude-code': '@deepseek-ai/dsh-hooks-claude-code',
@@ -79,7 +78,6 @@ export const LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[]
   'packages/experimental/liveshare',
   'packages/experimental/liveshare-protocol',
   'packages/experimental/plugin-market-bundle',
-  'packages/experimental/ralph-bundle',
   'packages/experimental/session-inspector',
   'packages/experimental/session-search',
   'packages/experimental/session-titles-bundle',
@@ -154,8 +152,6 @@ export function isPublicExperimentalPackageDirectory(
 export const DEFAULT_PRODUCT_EXPERIMENTAL_PACKAGES: Readonly<Record<string, string>> = {
   // 投递原语：Web 组合与 apps/cli 默认挂载，规则包（webhook-github）另有选择性接入。
   '@deepseek-ai/dsh-webhook': '默认组合的投递原语，由 webhook-github 注册规则',
-  // Ralph 循环工具：随可选 bundle `ralph-bundle` 提供。
-  '@deepseek-ai/dsh-tool-ralph': '可选 bundle ralph-bundle 的唯一工具',
   // Browser Use 后端：随可选 bundle `dsh-browser-use` 提供，只有安装该 bundle 才接入。
   '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp': '可选 bundle dsh-browser-use 的唯一后端',
   '@deepseek-ai/dsh-experimental-browser-use-runtime': '可选 bundle dsh-browser-use 的后端运行时',

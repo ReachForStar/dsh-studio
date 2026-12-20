@@ -25,7 +25,7 @@ import {
   type DesktopCorePackageRecord,
 } from '../src/core-package-set.ts'
 import { packedManifest, tarballFiles } from '../../../scripts/release/tarball.ts'
-import { prologueRequires } from '../../../packages/client/modules/src/client/manifest.ts'
+import { prologueRequires } from '../../../packages/client/modules/src/chunks.ts'
 import { desktopTargetPlatform, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
 
 const DSH_PACKAGE = '@deepseek-ai/dsh'

@@ -112,11 +112,11 @@ describe('ui-sidebar-documentpreview apply', () => {
       ['sidebar.right.tab.document', IMAGE_BODY_ID, 'sidebarImage', ImageBody],
       ['sidebar.right.tab.document', PDF_BODY_ID, 'sidebarPdf', LazyPdfBody],
       ['sidebar.right.tab.document', VIDEO_BODY_ID, 'sidebarVideo', VideoBody],
-      ['sidebar.right.tab.document', DOCX_BODY_ID, 'sidebarDocx', DocxBody],
-      ['sidebar.right.tab.document', PPTX_BODY_ID, 'sidebarPptx', PptxBody],
       ['sidebar.right.tab.document.action', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeFontAction],
       ['sidebar.right.tab.document', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarOffice', OfficeBody],
       ['sidebar.right.tab.document.office.pdf', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarPdf', LazyPdfBody],
+      ['sidebar.right.tab.document', DOCX_BODY_ID, 'sidebarDocx', DocxBody],
+      ['sidebar.right.tab.document', PPTX_BODY_ID, 'sidebarPptx', PptxBody],
       ['sidebar.right.tab.document', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/excel', 'sidebarExcel', LazyExcelBody],
       ['sidebar.right.tab.document.office.spreadsheet', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', 'sidebarExcel', LazyExcelBody],
       ['sidebar.right.tab.document', '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/code', 'sidebarCodePreview', CodeBody],
@@ -184,6 +184,8 @@ describe('ui-sidebar-documentpreview apply', () => {
     // editors: the earlier `.docx`/`.pptx` owner keeps the suffix, and the
     // dropdown offers Office PDF as the alternative.
     const office = '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office'
+    // Office owns .docx/.pptx when its Host renderer is available; the builtin bodies stay as alternatives.
+    const alternatives = [DOCX_BODY_ID, PPTX_BODY_ID]
     const owners = new Map<string, string>()
     for (const definition of previews.getSnapshot()) {
       for (const extension of new Set([...definition.extensions, ...definition.binaryExtensions ?? []])) {
@@ -193,7 +195,7 @@ describe('ui-sidebar-documentpreview apply', () => {
           expect(winner?.id, `${definition.id} declares .${extension}`).toBe(definition.id)
         } else {
           expect(winner?.id, `.${extension} must stay with the earlier ${earlier}`).toBe(earlier)
-          expect([sharedHighlighter, office], `later body ${definition.id} must not collide on .${extension}`).toContain(definition.id)
+          expect([sharedHighlighter, office, ...alternatives], `later body ${definition.id} must not collide on .${extension}`).toContain(definition.id)
         }
         owners.set(extension, earlier ?? definition.id)
       }

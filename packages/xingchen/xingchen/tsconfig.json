@@ -42,7 +42,7 @@
       "path": "../../subagent/subagent"
     },
     {
-      "path": "../../compaction/compaction"
+      "path": "../../compaction/compaction/tsconfig.host.json"
     },
     {
       "path": "../../util/brand"

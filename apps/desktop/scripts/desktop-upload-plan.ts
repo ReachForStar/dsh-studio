@@ -280,7 +280,7 @@ export async function validateDesktopUploadFiles(
   artifacts.push(channelArtifact)
   // fork 扩展：Linux 发行沿用 stable 自动镜像 latest-linux.yml；win/mac 走显式 channel。
   if (target.platform === 'linux' && !buildVersion.includes('-')) {
-    const stableFilename = metadataFilename.replace('nightly', 'latest')
+    const stableFilename = targetMetadataFilename.replace('nightly', 'latest')
     if (stableFilename !== metadataFilename) {
       artifacts.push({ ...channelArtifact, filename: stableFilename, key: `${update.keyPrefix}/${stableFilename}` })
     }

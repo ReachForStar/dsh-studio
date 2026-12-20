@@ -39,3 +39,10 @@ status: active
 - 上一轮：[upstream-merge-2026-12-16.md](../queries/upstream-merge-2026-12-16.md)
 - 决策：[2026-09-upstream-sync.md](../decisions/2026-09-upstream-sync.md)
 - 任务清单：`task_todo/task-upstream-merge-2026-12-18.md`
+- 记录：[upstream-merge-2026-12-18.md](../queries/upstream-merge-2026-12-18.md)
+
+## 完成状态
+
+- 合并提交 `267e1043a4`（`chore(merge): 合并上游至0.3.0-rc.4`）。
+- 验证全绿：typecheck 5/5、build 10/10、test 通过、hygiene 全绿、doc-sync 43/43、test:docs 22/22、test:web:ci 通过。
+- session format 保持 V6：fork 合并前已是 V6，回退 V4 会破坏 `rewind`/`side` 与 `backend`，且现有 V5/V6 日志无法读取。

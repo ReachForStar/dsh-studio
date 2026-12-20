@@ -11,7 +11,7 @@ const completeV0 = {
   },
 } as const
 
-const adjacent = [1, 2, 4, 5].map(version => ({
+const adjacent = [1, 2].map(version => ({
   key: `sdk/v${version}`,
   selectedVersions: [version],
   retained: { version, coverage: ['adjacent-migration'] as const },
@@ -31,12 +31,12 @@ describe('recorded-session corpus policy', () => {
       { key: 'session/packed', selectedVersions: [0], retained: { version: 0, coverage: ['packed-row'] } },
       { key: 'session/retry', selectedVersions: [0], retained: { version: 0, coverage: ['retry-failure'] } },
       ...adjacent,
-    ])).toEqual({ currentRoles: 0, baselineRoles: 10, retainedRoles: 5 + adjacent.length, retainedScenarios: 3 + adjacent.length })
+    ])).toEqual({ currentRoles: 0, baselineRoles: 10, retainedRoles: 7, retainedScenarios: 5 })
   })
 
   it('accepts current-writer owners alongside retained V3 replay input', () => {
     expect(assertSnapshotCorpusPolicy([baseline, current, completeV0, ...adjacent]))
-      .toEqual({ currentRoles: 8, baselineRoles: 10, retainedRoles: 1 + adjacent.length, retainedScenarios: 1 + adjacent.length })
+      .toEqual({ currentRoles: 8, baselineRoles: 10, retainedRoles: 3, retainedScenarios: 3 })
   })
 
   it.each([
@@ -48,7 +48,7 @@ describe('recorded-session corpus policy', () => {
       { key: 'sdk/mixed', selectedVersions: [parent, child] },
       completeV0,
       ...adjacent,
-    ])).toEqual({ currentRoles: 9, baselineRoles: 1, retainedRoles: 1 + adjacent.length, retainedScenarios: 1 + adjacent.length })
+    ])).toEqual({ currentRoles: 9, baselineRoles: 1, retainedRoles: 3, retainedScenarios: 3 })
   })
 
   it('rejects refreshing away every direct V3 migration input', () => {
@@ -101,19 +101,19 @@ describe('recorded-session corpus policy', () => {
     expect(() => assertSnapshotCorpusPolicy([{ key: 'session/empty', selectedVersions: [] }]))
       .toThrow('session/empty: scenario owns no selected Session role')
     expect(() => assertSnapshotCorpusPolicy([{ key: 'session/old', selectedVersions: [1] }]))
-      .toThrow(`session/old: selected Session generation v1 must be a retained historical generation (v3 or v4) or current v${SESSION_FORMAT_VERSION}`)
+      .toThrow(`session/old: selected Session generation v1 must be a retained historical generation (v3) or current v${SESSION_FORMAT_VERSION}`)
     expect(() => assertSnapshotCorpusPolicy([{ ...completeV0, selectedVersions: [0, SESSION_FORMAT_VERSION] }]))
       .toThrow(`session/v0: selected Session generation v${SESSION_FORMAT_VERSION} does not match expected v0`)
   })
 
   it.each([2, SESSION_FORMAT_VERSION + 1])('rejects unsupported child generation %s', (version) => {
     expect(() => assertSnapshotCorpusPolicy([{ key: 'sdk/invalid-child', selectedVersions: [3, version] }]))
-      .toThrow(`sdk/invalid-child: selected Session generation v${version} must be a retained historical generation (v3 or v4) or current v${SESSION_FORMAT_VERSION}`)
+      .toThrow(`sdk/invalid-child: selected Session generation v${version} must be a retained historical generation (v3) or current v${SESSION_FORMAT_VERSION}`)
   })
 
   it('rejects future unpinned generations', () => {
     expect(() => assertSnapshotCorpusPolicy([{ key: 'session/future', selectedVersions: [SESSION_FORMAT_VERSION + 1] }]))
-      .toThrow(`session/future: selected Session generation v${SESSION_FORMAT_VERSION + 1} must be a retained historical generation (v3 or v4) or current v${SESSION_FORMAT_VERSION}`)
+      .toThrow(`session/future: selected Session generation v${SESSION_FORMAT_VERSION + 1} must be a retained historical generation (v3) or current v${SESSION_FORMAT_VERSION}`)
   })
 
   it.each([SESSION_FORMAT_VERSION, SESSION_FORMAT_VERSION + 1, -1, 0.5])(
@@ -134,13 +134,13 @@ describe('recorded-session corpus policy', () => {
     expect(assertSnapshotCorpusPolicy([
       baseline, current,
       { ...completeV0, selectedVersions: Array<number>(8).fill(0) }, ...adjacent, ...retiredOffice,
-    ]).retainedRoles).toBe(10 + adjacent.length)
+    ]).retainedRoles).toBe(12)
     expect(() => assertSnapshotCorpusPolicy([
       baseline, current,
-      { ...completeV0, selectedVersions: Array<number>(36).fill(0) }, ...adjacent, ...retiredOffice,
-    ])).toThrow(`Session corpus retains ${38 + adjacent.length} historical roles; maximum is 40`)
+      { ...completeV0, selectedVersions: Array<number>(38).fill(0) }, ...adjacent, ...retiredOffice,
+    ])).toThrow('Session corpus retains 42 historical roles; maximum is 40')
     expect(() => assertSnapshotCorpusPolicy([
       { ...baseline, selectedVersions: [3] }, completeV0, ...adjacent,
-    ])).toThrow(`Session corpus requires a baseline/current majority; baseline=1, current=0, retained=${1 + adjacent.length}`)
+    ])).toThrow('Session corpus requires a baseline/current majority; baseline=1, current=0, retained=3')
   })
 })

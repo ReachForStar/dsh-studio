@@ -30,7 +30,8 @@ function splitV4Origin(
 function physicalV2(value: unknown): readonly [SessionFormatHeader, { readonly origin?: V4Origin }] {
   if (!isSessionFormatJsonObject(value) || value['version'] !== 4) throw new SessionFormatError('expected format v4 physical header')
   const [header, side] = splitV4Origin(value)
-  return [{ ...header, version: 2 } as SessionFormatHeader, side]
+  const { backend, ...rest } = header
+  return [{ ...rest, version: 2 } as SessionFormatHeader, { ...side, ...backend !== undefined ? { backend } : {} }]
 }
 
 /**
@@ -41,14 +42,15 @@ export const releasedV4SessionFormatCodec = Object.freeze({
   version: 4,
   decodeHeader(value: unknown) {
     const [header, side] = physicalV2(value)
-    return { ...releasedV2SessionFormatCodec.decodeHeader(header), ...side, version: 4 }
+    const decoded = releasedV2SessionFormatCodec.decodeHeader(header)
+    return { ...decoded, ...side, ...'backend' in header ? { backend: header['backend'] } : {}, version: 4 }
   },
   createDecoder(value, recovery) {
     const [header, side] = physicalV2(value)
     const decoder = releasedV2SessionFormatCodec.createDecoder(header, recovery)
     return {
       ...decoder,
-      header: { ...decoder.header, ...side, version: 4 },
+      header: { ...decoder.header, ...side, ...'backend' in header ? { backend: header['backend'] } : {}, version: 4 },
       decodeRow(row, context) {
         assertV4RowAdmission(row)
         decoder.decodeRow(row, {
@@ -61,8 +63,14 @@ export const releasedV4SessionFormatCodec = Object.freeze({
   encodeHeader(header, inheritedEventCount) {
     assertReleasedV4Header(header)
     const [v2, side] = splitV4Origin(header)
-    const physical = releasedV2SessionFormatCodec.encodeHeader({ ...v2, version: 2 } as SessionFormatHeader, inheritedEventCount)
-    return { ...physical, ...side, version: 4 }
+    const { backend, ...v2WithoutBackend } = v2
+    const physical = releasedV2SessionFormatCodec.encodeHeader(
+      { ...v2WithoutBackend, version: 2 } as SessionFormatHeader, inheritedEventCount)
+    return {
+      ...physical, ...side,
+      ...backend !== undefined ? { backend: backend as 'dsh' | 'pi' } : {},
+      version: 4,
+    }
   },
   encodeEvent(event: SessionFormatEvent) {
     if (event.type === 'developer/message' && event['ignorable'] === true) {

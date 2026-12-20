@@ -223,8 +223,8 @@ it('keeps V3 replay input plus bounded declared historical migration coverage', 
     // current writer (removed tools, missing pwsh or external CLIs); each keeps its V5 input.
     // Connector, Office, subagent, apply-patch, ptc-cancel and compaction scenarios were refreshed
     // to current generations, so they no longer count as retained roles.
-    retainedRoles: 34,
-    retainedScenarios: 12,
+    retainedRoles: 19,
+    retainedScenarios: 13,
   })
 })
 

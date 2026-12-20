@@ -35,7 +35,7 @@ function delivered(session: SessionInterface): void {
   const start = session.append('turn/start', { turn: 1 })
   session.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
   session.append('session-log-deepseek/delivery-accepted', {
-    sessionId: session.id, sessionFormatVersion: 5, throughSeq: start.seq,
+    sessionId: session.id, sessionFormatVersion: SESSION_FORMAT_VERSION, throughSeq: start.seq,
   })
 }
 
@@ -105,7 +105,7 @@ describe.each(['none', 'zstd'] as const)('fork delivery persistence (%s)', (comp
     })
     invalidTarget.append('session-log-deepseek/delivery-accepted', {
       sessionId: damage === 'foreign-own' ? source.id : invalidTarget.id,
-      sessionFormatVersion: 5,
+      sessionFormatVersion: SESSION_FORMAT_VERSION,
       throughSeq: damage === 'foreign-own' ? SessionSeq(0) : SessionSeq(invalidTarget.seq),
     })
     // When the source itself took the foreign receipt above, its fork inherits that receipt.

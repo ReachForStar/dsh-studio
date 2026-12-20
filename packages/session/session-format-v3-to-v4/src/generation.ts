@@ -38,10 +38,10 @@ export const releasedV4Generation: ReleasedGeneration = {
   targetVersion: 4,
   sourceBlockTypes: new Set(['text', 'reasoning', 'image', 'file', 'tool-call', 'tool-result']),
   refusesDeferredToolSchema: true,
-  peerMessages: false,
+  peerMessages: true,
   catalogChildNames: false,
   nativeChildNames: true,
-  headerBackend: false,
+  headerBackend: true,
   vocabulary: RELEASED_V3_EVENT_TYPES,
   namespaceOpaque: namespaceV3OpaqueEvent,
 }

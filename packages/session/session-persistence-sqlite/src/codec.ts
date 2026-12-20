@@ -4,17 +4,17 @@ import { z } from 'zod'
 import { SESSION_FORMAT_VERSION, SessionId, KNOWN_SESSION_EVENT_TYPES, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
-import { assertV6RowAdmission } from '@deepseek-ai/dsh-session-format-v5-to-v6'
+import { assertV4RowAdmission } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 
 /**
  * SQLite's stored header generation. The store keeps the generation its rows
  * were written in and upgrades them on open, so a Session-format bump never
  * strands a database.
  */
-export const SQLITE_SESSION_FORMAT_VERSION = 6 satisfies typeof SESSION_FORMAT_VERSION
+export const SQLITE_SESSION_FORMAT_VERSION = 4 satisfies typeof SESSION_FORMAT_VERSION
 
 /** Generation this store still admits and rewrites on open; V5→V6 changed no stored row. */
-export const SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION = 5
+export const SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION = 4
 
 const header = z.object({
   version: z.union([z.literal(SQLITE_SESSION_FORMAT_VERSION), z.literal(SQLITE_UPGRADABLE_SESSION_FORMAT_VERSION)]),
@@ -77,6 +77,6 @@ export function materializeHeader(metadata: SessionHeader, inheritedEventCount?:
  * @returns logical event for vocabulary validation and Session adoption.
  */
 export function decodeEvent(value: unknown): SessionFormatEvent & SessionEvent {
-  assertV6RowAdmission(value, KNOWN_SESSION_EVENT_TYPES)
+  assertV4RowAdmission(value, KNOWN_SESSION_EVENT_TYPES)
   return event.parse(value) as SessionFormatEvent & SessionEvent
 }

@@ -43,8 +43,8 @@ describe('V3 interrupted-turn migration', () => {
     for (const event of artifact.events) native.decodeRow(event)
     expect(native.finish()).toEqual(artifact)
     expect(source).toEqual(original)
-    // The current catalog repairs an interrupted turn restart instead of rejecting it.
-    expect(() => restore(source, { ...header, version: 4 })).not.toThrow()
+    // V4 refuses a raw interrupted restart; only the V3→V4 migration closes it before publication.
+    expect(() => restore(source, { ...header, version: 4 })).toThrow('turn/start does not open the expected turn')
   })
 
   it('retains open tails and balanced turns, and repairs each independently evidenced restart', () => {

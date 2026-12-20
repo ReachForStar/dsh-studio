@@ -19,7 +19,7 @@ The [format references](persistence-changes/historical-formats/README.md) cover 
 
 | Root | Kind | SHA-256 | Resolved type |
 |---|---|---|---|
-| `SessionHeader` | header | `a1537be35aab8867e4ba67232a56e00f6de0e783bc76098c03b482a7787b3d26` | [`SessionHeader`](#persistence-type-sha256-a1537be35aab8867e4ba67232a56e00f6de0e783bc76098c03b482a7787b3d26) |
+| `SessionHeader` | header | `a81c11a7b658194c7074b744a4e0aa8846e4311785be0f956a1f8442f15059bc` | [`SessionHeader`](#persistence-type-sha256-a81c11a7b658194c7074b744a4e0aa8846e4311785be0f956a1f8442f15059bc) |
 | `JsonlHeaderLine` | header | `7dfccc387a2c38239ca04caa8ae6a58a07fc5698b18bf444fdb4c6c06199f539` | [`HeaderLine`](#persistence-type-sha256-7dfccc387a2c38239ca04caa8ae6a58a07fc5698b18bf444fdb4c6c06199f539) |
 | `SessionEventEnvelope` | envelope | `5776e5553ff2dfe3f5bc202dbb1e7c9f93e35a531aebb7764c23b2b6153b2ccc` | [`union (3 variants)`](#persistence-type-sha256-5776e5553ff2dfe3f5bc202dbb1e7c9f93e35a531aebb7764c23b2b6153b2ccc) |
 | `event:action-cards/decision` | event | `492fa1aa4c50b0476e236570fe9865de7959d2a4eeffc044ec47dcedf02909ec` | [`{ type: "action-cards/decision" }`](#persistence-type-sha256-492fa1aa4c50b0476e236570fe9865de7959d2a4eeffc044ec47dcedf02909ec) |
@@ -3775,13 +3775,13 @@ SHA-256: `137ac60e26bcb192210d9a32a704b73b0924ed34019323defa1b787be95bd45e`
 
 `3`
 
-<a id="persistence-type-sha256-73f493229bb8a198db3ed2c3f134b21c760905490b7ccb99853a0d6415c8e01b"></a>
+<a id="persistence-type-sha256-af6e173f7be819bcd0a5c8d77918649c10ce761d8a184ff472f2e01ce64eb2e0"></a>
 
-### `6`
+### `4`
 
-SHA-256: `73f493229bb8a198db3ed2c3f134b21c760905490b7ccb99853a0d6415c8e01b`
+SHA-256: `af6e173f7be819bcd0a5c8d77918649c10ce761d8a184ff472f2e01ce64eb2e0`
 
-`6`
+`4`
 
 <a id="persistence-type-sha256-0d10bbf431159e22162478d30820ab9baee4d975cdf8fdcce435c29545f7fc36"></a>
 
@@ -5484,7 +5484,7 @@ Sources: [`packages/schedule/schedule/src/types.ts`](../packages/schedule/schedu
 | `operation` | required | `"delete"` |
 | `version` | required | `1` |
 
-<a id="persistence-type-sha256-a1537be35aab8867e4ba67232a56e00f6de0e783bc76098c03b482a7787b3d26"></a>
+<a id="persistence-type-sha256-a81c11a7b658194c7074b744a4e0aa8846e4311785be0f956a1f8442f15059bc"></a>
 
 <a id="persistence-type-packagescoresessionsrctypestssessionheader"></a>
 
@@ -5492,7 +5492,7 @@ Sources: [`packages/schedule/schedule/src/types.ts`](../packages/schedule/schedu
 
 ### `SessionHeader`
 
-SHA-256: `a1537be35aab8867e4ba67232a56e00f6de0e783bc76098c03b482a7787b3d26`
+SHA-256: `a81c11a7b658194c7074b744a4e0aa8846e4311785be0f956a1f8442f15059bc`
 
 Sources: [`packages/core/session/src/types.ts`](../packages/core/session/src/types.ts)
 
@@ -5507,7 +5507,7 @@ Sources: [`packages/core/session/src/types.ts`](../packages/core/session/src/typ
 | `isSeeded` | required | `boolean` |
 | `origin` | optional | [`union (3 variants)`](#persistence-type-sha256-be75ae801bb73baf313336a1854275a80211d495ca5af9f39798bb9f8b4d1f00) |
 | `parentSession` | optional | `string` |
-| `version` | required | `6` |
+| `version` | required | `4` |
 
 <a id="persistence-type-sha256-f56c5b59ca0161310c338d31dd16cf14287ccd602ff4181058df178c1c286d7f"></a>
 

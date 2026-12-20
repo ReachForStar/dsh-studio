@@ -25,7 +25,7 @@ import { SessionWriteLease } from './lease.ts'
 import { ensureDurableDirectoryWin32 } from './win32.ts'
 import { SessionFormatUnsupportedMigrationError } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
-import { restoreReleasedV6Artifact } from '@deepseek-ai/dsh-session-format-v5-to-v6'
+import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import { sessionDir } from './paths.ts'
 import { decodeFrame, encodeFrame } from './frame.ts'
 import type { EncodedFrame, FrameCompression } from './frame.ts'
@@ -813,7 +813,7 @@ export class SqliteStore {
     }
     if (stored.complete) {
       try {
-        restoreReleasedV6Artifact({ header: { ...header, delegationDepth: header.delegationDepth ?? 0 },
+        restoreReleasedV4Artifact({ header: { ...header, delegationDepth: header.delegationDepth ?? 0 },
           inheritedEventCount: stored.inheritedCount, events: decoded }, KNOWN_SESSION_EVENT_TYPES)
       } catch (error: unknown) {
         if (error instanceof SessionFormatUnsupportedMigrationError) throw new SessionFormatUnsupportedError(error.message)

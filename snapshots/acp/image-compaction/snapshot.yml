@@ -3,9 +3,6 @@ scenario: image-compaction
 profile: acp
 composition: image-compaction
 recording: authored
-sessionFormat:
-  version: 4
-  coverage: [adjacent-migration]
 header:
   class: image-compaction
   pin: true

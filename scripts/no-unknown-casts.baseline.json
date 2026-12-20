@@ -1555,28 +1555,6 @@
   "packages/session/session-format-v3-to-v4/tests/validation.spec.ts": {
     "e45cff8ca88d996ff7e8eefdf86db1a9976b85de0811c136d662a3b313832fdf": 1
   },
-  "packages/session/session-format-v4-to-v5/tests/attribution.spec.ts": {
-    "d82d99070d6ae15ea516e345e03b429f33f13c51ac0f1d96cd1668139df87f08": 1
-  },
-  "packages/session/session-format-v4-to-v5/tests/developer-relationships.spec.ts": {
-    "9223b88e63dffe4416d3ac4efa93d4a1f86b39b23625120e9bb261829c27a610": 1
-  },
-  "packages/session/session-format-v4-to-v5/tests/fork.spec.ts": {
-    "0311422ffc9c766724a844aede6e2bcb77cb52cee8d1bee59bc18634193d354f": 1
-  },
-  "packages/session/session-format-v4-to-v5/tests/relationships.spec.ts": {
-    "1b7c0b8805ec9f06a522ec03d8f2b8d4d476777311f18ddfc41ece92c5d8f90e": 1,
-    "24e2efd9d3df1ae659dc7d9b558212f60e913e72a8cc58cc36f7d0dc9b0238b5": 1
-  },
-  "packages/session/session-format-v4-to-v5/tests/sources.spec.ts": {
-    "2cdaa938f46b5aab2b075c996126dd970fc27b50b9ae01b466f8c485a5e625e1": 1
-  },
-  "packages/session/session-format-v4-to-v5/tests/tool-role.spec.ts": {
-    "78513aa5d7c79ad177457f8902a0d30bd6929ea63fb912944db22a2a7a538b88": 1
-  },
-  "packages/session/session-format-v4-to-v5/tests/validation.spec.ts": {
-    "e45cff8ca88d996ff7e8eefdf86db1a9976b85de0811c136d662a3b313832fdf": 1
-  },
   "packages/session/session-log-deepseek/tests/feedback-composition.spec.ts": {
     "59c63f734e8bba862325f776e3fcbebd78a84cfb4161f8df41c216950d9bf351": 1
   },

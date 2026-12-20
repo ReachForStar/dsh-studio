@@ -7,7 +7,7 @@ import { type Session, type SessionId, SessionLogOffset, SESSION_FORMAT_VERSION 
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import { buildForkSeed } from '@deepseek-ai/dsh-session'
 import { createSessionFormatCatalog } from '@deepseek-ai/dsh-session-format'
-import { restoreReleasedV6Artifact } from '@deepseek-ai/dsh-session-format-v5-to-v6'
+import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import { sessionFormatCatalogOptions } from '../src/generated.ts'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { sessionFormatCatalog } from '../src/index.ts'
@@ -79,7 +79,7 @@ describe('developer tool history', () => {
     if (!knowsDeveloper) known.delete('developer/message')
     const catalog = createSessionFormatCatalog({
       ...sessionFormatCatalogOptions,
-      restoreCurrent: candidate => restoreReleasedV6Artifact(candidate, known),
+      restoreCurrent: candidate => restoreReleasedV4Artifact(candidate, known),
     })
     const reader = catalog.createRestore(sessionFormatCatalog.encodeCurrentHeader(header, 0), { recovery: 'strict', validation: 'current' })
     for (const event of events) reader.decodeRow(event)

@@ -27,7 +27,7 @@ id: 2026-11-14-approval-timeout-outcome
 baseline: false
 changes:
   - root: "JsonlHeaderLine"
-    previous: "2026-10-03-session-format-v5"
+    previous: "2026-11-20-side-session-origin"
     after: "fa9421a1f7983f794edf29402dd3fc00da2cd21c18fa4138e361e0f36330d06f"
     decision: same-version
   - root: "event:agent/inbox/spliced"

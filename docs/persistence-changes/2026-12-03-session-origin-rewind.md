@@ -9,7 +9,7 @@ English | [中文](2026-12-03-session-origin-rewind.zh.md)
 
 ## Summary
 
-Adds the `rewind` Session origin: a child that takes its source's place after a retracted message.
+Acknowledges the fork's V4 Session-writer additions and the `rewind` origin. The writer keeps the upstream V4 header version and adds the optional `backend` field on both headers, the `assistant/peer-message` and `xingchen/dispatch-progress` event roots, widened message source kinds, and the `rewind` origin: a child that takes its source's place after a retracted message.
 
 ## Table of Contents
 
@@ -27,39 +27,43 @@ id: 2026-12-03-session-origin-rewind
 baseline: false
 changes:
   - root: "JsonlHeaderLine"
-    previous: "2026-12-02-session-format-v6"
+    previous: "2026-11-23-retain-removed-fork-events"
     after: "7dfccc387a2c38239ca04caa8ae6a58a07fc5698b18bf444fdb4c6c06199f539"
     decision: same-version
   - root: "SessionHeader"
-    previous: "2026-12-02-session-format-v6"
-    after: "a1537be35aab8867e4ba67232a56e00f6de0e783bc76098c03b482a7787b3d26"
+    previous: "2026-11-20-side-session-origin"
+    after: "a81c11a7b658194c7074b744a4e0aa8846e4311785be0f956a1f8442f15059bc"
     decision: same-version
   - root: "event:agent/inbox/spliced"
-    previous: "2026-12-02-session-format-v6"
+    previous: "2026-11-25-latest-reminder-source"
     after: "aea4f8a3c6de5066627a4a3e778871c1f3ea607e52e765ea81b2c2026c8f3644"
     decision: same-version
   - root: "event:assistant/peer-message"
-    previous: "2026-12-02-session-format-v6"
+    previous: "2026-11-23-retain-removed-fork-events"
     after: "668c245e1575004f9dd2292b0a3b215a1681e13e7fcc9b3de55615c64c699587"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-12-02-session-format-v6"
+    previous: "2026-11-25-latest-reminder-source"
     after: "c3f09d2493f334e61872bbcd37e15d5d9f4d21d69347c79cb868cbedee393ab6"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-12-02-session-format-v6"
+    previous: "2026-11-25-latest-reminder-source"
     after: "6fb3624d8dbe27675097e9cf6eb6e0a2b1744ff8fb984aa95840f9db408e6f85"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-12-02-session-format-v6"
+    previous: "2026-11-25-latest-reminder-source"
     after: "407c5cb2e00210c871b2821ff7ef325fbfd6c2646ddfa6fca30be49d9f1db231"
+    decision: same-version
+  - root: "event:xingchen/dispatch-progress"
+    previous: null
+    after: "9474bbb067c7b190f6aef17f0afaa7ca30daeaca1dc9539c040fc8e886fa3b01"
     decision: same-version
 ```
 
 <a id="compatibility"></a>
 ## Compatibility
 
-Existing records remain valid: `subagent` and `side` keep their meaning, and only the rewind plugin writes `rewind`, on a child whose `parentSession` names the source. A reader of this build lists such a child as an ordinary Session; the source it names is archived by the rewind. An earlier build refuses a header carrying the value, as its format v4 validation admits only `subagent` and `side`, so it cannot misread the child; the frozen v2 header codec never sees the value because the v4 codec splits it off as it splits `side`.
+Existing records remain valid: `subagent` and `side` keep their meaning, and only the rewind plugin writes `rewind`, on a child whose `parentSession` names the source. A reader of this build lists such a child as an ordinary Session; the source it names is archived by the rewind. An earlier build refuses a header carrying the value, as its format v4 validation admits only `subagent` and `side`, so it cannot misread the child; the frozen v2 header codec never sees the value because the v4 codec splits it off as it splits `side`. The `backend` field is optional, so a header without it loads as the default `dsh` loop. The widened source kinds are attribution-only: a reader without their producers preserves the message and its JSON metadata.
 
 <a id="verification"></a>
 ## Verification

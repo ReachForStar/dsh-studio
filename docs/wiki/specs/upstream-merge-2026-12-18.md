@@ -43,6 +43,6 @@ status: active
 
 ## 完成状态
 
-- 合并提交 `267e1043a4`（`chore(merge): 合并上游至0.3.0-rc.4`）。
+- 合并提交（`chore(merge): 合并上游至0.3.0-rc.4`）。
 - 验证全绿：typecheck 5/5、build 10/10、test 通过、hygiene 全绿、doc-sync 43/43、test:docs 22/22、test:web:ci 通过。
-- session format 保持 V6：fork 合并前已是 V6，回退 V4 会破坏 `rewind`/`side` 与 `backend`，且现有 V5/V6 日志无法读取。
+- session format 回退到 V4：保留 `backend`、`assistant/peer-message`、`side`/`rewind` 等 fork 增补，删除 V5/V6 迁移包与历史记录，快照与持久化目录按 V4 重生成。

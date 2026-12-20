@@ -68,12 +68,42 @@ export const RELEASED_V3_EVENT_TYPES: ReadonlySet<string> = new Set([
 /* jscpd:ignore-end */
 
 /**
+ * The V4 reader's vocabulary: the released V3 set plus every first-party type a released V4 writer can emit.
+ * V4 writers added `developer/message`, `working-directory/change`, `job/registered`, `job/settled`, and `team/mode`
+ * inside the generation; `assistant/peer-message` is this repository's own V4 dialect event.
+ */
+export const RELEASED_V4_EVENT_TYPES: ReadonlySet<string> = new Set([
+  ...RELEASED_V3_EVENT_TYPES,
+  'developer/message',
+  // The released generation keeps the historical name; upstream renamed the record within the
+  // same generation, so a V4 log may carry either.
+  'working-directory/change',
+  'workspace-root/change',
+  'action-cards/decision',
+  'job/registered',
+  'job/settled',
+  'team/mode',
+  'assistant/peer-message',
+])
+
+/**
  * Keep unknown ignorable events opaque after header promotion.
  * @param event - original V3 event; this incoming identity conversion is applied once.
  * @returns the same event or an ignorable namespaced event retaining its payload and coordinates.
  */
 export function namespaceV3OpaqueEvent(event: SessionFormatEvent): SessionFormatEvent {
   return event['ignorable'] === true && !RELEASED_V3_EVENT_TYPES.has(event.type)
+    ? { ...event, type: `plugin:${event.type}`, ignorable: true }
+    : event
+}
+
+/**
+ * Keep unknown ignorable events opaque after header promotion.
+ * @param event - original V4 event; this incoming identity conversion is applied once.
+ * @returns the same event or an ignorable namespaced event retaining its payload and coordinates.
+ */
+export function namespaceV4OpaqueEvent(event: SessionFormatEvent): SessionFormatEvent {
+  return event['ignorable'] === true && !RELEASED_V4_EVENT_TYPES.has(event.type) && !event.type.startsWith('plugin:')
     ? { ...event, type: `plugin:${event.type}`, ignorable: true }
     : event
 }

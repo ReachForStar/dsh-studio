@@ -27,7 +27,7 @@ id: 2026-10-27-fork-peer-source-kind
 baseline: false
 changes:
   - root: "event:assistant/peer-message"
-    previous: "2026-10-03-session-format-v5"
+    previous: null
     after: "fea39317a952ff3e471f21b526dc20e31845e59743d6e73d3e238f3688a879c1"
     decision: same-version
 ```

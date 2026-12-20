@@ -34,8 +34,6 @@ session 组让对话持久保存，恢复已发布的日志格式，并使已提
 | [`session-format-v1-to-v2/`](session-format-v1-to-v2/README.zh.md) | 冻结的 released-v1 解码器，以及迁移到 released v2 时会改变基数的 Assistant 流迁移 | 库，不使用 ctx key |
 | [`session-format-v2-to-v3/`](session-format-v2-to-v3/README.zh.md) | 冻结的 V2 解码器，以及迁入 V3 的系统提示词、信封与 PTC 转换 | 库——无 ctx 键 |
 | [`session-format-v3-to-v4/`](session-format-v3-to-v4/README.zh.md) | V3 恒等迁移与 V4 编解码器，按 generation 校验 delivery | 库——无 ctx 键 |
-| [`session-format-v4-to-v5/`](session-format-v4-to-v5/README.zh.md) | Session V4 到 V5 的流式工具角色迁移与投递校验 | 库——无 ctx 键 |
-| [`session-format-v5-to-v6/`](session-format-v5-to-v6/README.zh.md) | Session V5 到 V6 的不改行升代与放宽声明准入 | 库——无 ctx 键 |
 | [`session-format-catalog/`](session-format-catalog/README.zh.md) | 自动生成的已交付相邻迁移静态目录 | 库，不使用 ctx key |
 | [`session-data-persisted/`](session-data-persisted/README.zh.md) | 创建并打开驻留内存的 Session 数据，其事件交给已挂载的持久化后端存储 | `ctx.sessionData` |
 | [`session-persistence/`](session-persistence/README.zh.md) | 定义持久会话存储服务，以及每个后端组合的共享写入协调机制 | `ctx.sessionPersistence` |

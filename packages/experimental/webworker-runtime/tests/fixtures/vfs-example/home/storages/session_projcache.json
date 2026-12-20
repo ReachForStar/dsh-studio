@@ -8,7 +8,7 @@
     "sessions": {
       "preview-showcase": {
         "identity": {
-          "formatVersion": 6,
+          "formatVersion": 4,
           "createdAt": 1787472000000,
           "cwd": "/dsh/workspace",
           "isSeeded": false,
@@ -24,7 +24,7 @@
       },
       "preview-turn-spacing": {
         "identity": {
-          "formatVersion": 6,
+          "formatVersion": 4,
           "createdAt": 1787472300000,
           "cwd": "/dsh/workspace",
           "isSeeded": false,
@@ -40,7 +40,7 @@
       },
       "preview-wide-tables": {
         "identity": {
-          "formatVersion": 6,
+          "formatVersion": 4,
           "createdAt": 1787472400000,
           "cwd": "/dsh/workspace",
           "isSeeded": false,
@@ -56,7 +56,7 @@
       },
       "preview-quoted-message": {
         "identity": {
-          "formatVersion": 6,
+          "formatVersion": 4,
           "createdAt": 1787472500000,
           "cwd": "/dsh/workspace",
           "isSeeded": false,

@@ -27,19 +27,19 @@ id: 2026-10-22-action-card-status
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-10-03-session-format-v5"
+    previous: "2026-10-13-user-rpc-principal"
     after: "6986b223376590ba04aadcf574f0c8d5f5c367b0351a2d7c504e8bea62613898"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-10-03-session-format-v5"
+    previous: "2026-10-13-user-rpc-principal"
     after: "42f1e731addff2053fa3902389ca005a1c9a3e261cb01dd6090fa10c1ce749a4"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-10-03-session-format-v5"
+    previous: "2026-10-13-user-rpc-principal"
     after: "a187fae48d5d0fdbd6b96f69e16b3c77f1ad2f629e0951ba845176a364dba581"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-10-03-session-format-v5"
+    previous: "2026-10-13-user-rpc-principal"
     after: "d46382bf1720628af3809dcac259883de2fd0ab985bddead0c6d7e5d206f1a4b"
     decision: same-version
 ```

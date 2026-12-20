@@ -1638,10 +1638,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 
 ## [2026-12-18] chore | 合并上游 0.3.0-rc.4 到 develop
 
-- 合并 `upstream/master`（`d87fa15ef2..9e7a095561`，73 个提交），冲突按来源取舍清零。
+- 合并 `upstream/master`（上游 0.3.0-rc.3 之后到 0.3.0-rc.4 合并点，73 个提交），冲突按来源取舍清零。
 - 4 个模块头注释冲突（`workspace-files`、`ui-reference`、`ui-sidebar-files`、`fs-sandbox`）保留 fork 侧详细注释。
 - 上游删除 workflow/ralph 系列后，清理 `package.json`、`apps/cli`、`packages/bundle/sdk-preset`、`packages/bundle/web-app` 与两个 `xingchen-qiming.patch.yml` 的 `workspace:*` 残留。
 - 根 `package.json` 三个重复键（`dsh-schedule`、`dsh-tool-registry-native`、`dsh-tool-registry-ptc`）去重；3 个 fork 包版本对齐 `0.3.0-rc.4`。
-- session format 保持 V6：fork 合并前已是 V6，回退 V4 会破坏 `rewind`/`side` 与 `backend`，且现有 V5/V6 日志无法读取。
+- session format 回退到 V4：保留 `backend`、`assistant/peer-message`、`side`/`rewind` 等 fork 增补，删除 V5/V6 迁移包与历史记录，快照与持久化目录按 V4 重生成。
 - 验证：typecheck 5/5、build 10/10、test 通过、hygiene 全绿、doc-sync 43/43、test:docs 22/22、test:web:ci 通过。
 - 详见[合并上游 0.3.0-rc.4](queries/upstream-merge-2026-12-18.md)。

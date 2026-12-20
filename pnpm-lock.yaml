@@ -21039,12 +21039,6 @@ importers:
       '@deepseek-ai/dsh-session-format-v3-to-v4':
         specifier: workspace:*
         version: link:../session-format-v3-to-v4
-      '@deepseek-ai/dsh-session-format-v4-to-v5':
-        specifier: workspace:*
-        version: link:../session-format-v4-to-v5
-      '@deepseek-ai/dsh-session-format-v5-to-v6':
-        specifier: workspace:*
-        version: link:../session-format-v5-to-v6
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -21140,38 +21134,6 @@ importers:
       '@deepseek-ai/dsh-session-store':
         specifier: workspace:*
         version: link:../../core/session-store
-
-  packages/session/session-format-v4-to-v5:
-    dependencies:
-      '@deepseek-ai/dsh-session-format':
-        specifier: workspace:*
-        version: link:../session-format
-      '@deepseek-ai/dsh-session-format-v2-to-v3':
-        specifier: workspace:*
-        version: link:../session-format-v2-to-v3
-      '@deepseek-ai/dsh-session-format-v3-to-v4':
-        specifier: workspace:*
-        version: link:../session-format-v3-to-v4
-    devDependencies:
-      '@deepseek-ai/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
-
-  packages/session/session-format-v5-to-v6:
-    dependencies:
-      '@deepseek-ai/dsh-session-format':
-        specifier: workspace:*
-        version: link:../session-format
-      '@deepseek-ai/dsh-session-format-v3-to-v4':
-        specifier: workspace:*
-        version: link:../session-format-v3-to-v4
-      '@deepseek-ai/dsh-session-format-v4-to-v5':
-        specifier: workspace:*
-        version: link:../session-format-v4-to-v5
-    devDependencies:
-      '@deepseek-ai/cordis':
-        specifier: workspace:~
-        version: link:../../../vendor/cordis
 
   packages/session/session-log-deepseek:
     dependencies:
@@ -21297,9 +21259,6 @@ importers:
       '@deepseek-ai/dsh-session-format-v3-to-v4':
         specifier: workspace:*
         version: link:../session-format-v3-to-v4
-      '@deepseek-ai/dsh-session-format-v4-to-v5':
-        specifier: workspace:*
-        version: link:../session-format-v4-to-v5
       '@deepseek-ai/node-addon-system':
         specifier: workspace:~
         version: link:../../../native/system/packages/entry
@@ -21346,12 +21305,6 @@ importers:
       '@deepseek-ai/dsh-session-format-v3-to-v4':
         specifier: workspace:*
         version: link:../session-format-v3-to-v4
-      '@deepseek-ai/dsh-session-format-v4-to-v5':
-        specifier: workspace:*
-        version: link:../session-format-v4-to-v5
-      '@deepseek-ai/dsh-session-format-v5-to-v6':
-        specifier: workspace:*
-        version: link:../session-format-v5-to-v6
       '@deepseek-ai/dsh-session-persistence-jsonl':
         specifier: workspace:*
         version: link:../session-persistence-jsonl
@@ -35191,6 +35144,7 @@ packages:
 
   xlsx@https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz:
     resolution: {integrity: sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA==, tarball: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz}
+    version: 0.20.3
     engines: {node: '>=0.8'}
     hasBin: true
 

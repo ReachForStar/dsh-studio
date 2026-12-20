@@ -18,7 +18,7 @@ const modes = (['none', 'zstd'] as const).flatMap(compression =>
   (['read', 'write'] as const).map(access => ({ compression, access })))
 
 describe.each(modes)('retired content in JSONL ($compression, $access)', ({ compression, access }) => {
-  async function stored(version: 3 | 4 | 5 | typeof SESSION_FORMAT_VERSION, opaque: boolean, corruptPrefix: boolean) {
+  async function stored(version: 3 | 4 | typeof SESSION_FORMAT_VERSION, opaque: boolean, corruptPrefix: boolean) {
     const root = await mkdtemp(join(tmpdir(), 'dsh-retired-content-'))
     const ctx = new Context()
     onTestFinished(async () => {
@@ -50,10 +50,10 @@ describe.each(modes)('retired content in JSONL ($compression, $access)', ({ comp
     expect((await readdir(dirname(path))).filter(name => name !== 'session.lock')).toEqual([basename(path)])
   })
 
-  it.each([3, 4, 5] as const)('preserves an unknown ignorable V%s payload without interpreting its content', async (version) => {
+  it.each([3, 4] as const)('preserves an unknown ignorable V%s payload without interpreting its content', async (version) => {
     const { ctx, path, bytes, event } = await stored(version, true, false)
     const handle = await ctx.sessionPersistence.open(id, access)
-    const expected = version === 5 ? event : { ...event, type: 'plugin:future/opaque' }
+    const expected = version === 4 ? event : { ...event, type: 'plugin:future/opaque' }
     try { expect((await handle.read()).events).toEqual([expected]) } finally { await handle.close() }
     expect(await readFile(path)).toEqual(bytes)
   })

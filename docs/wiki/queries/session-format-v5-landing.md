@@ -55,7 +55,7 @@ v4→v5 换代本身早已实施，但一直没有对应的持久化确认记录
 
 ## 遗留（待决策，非本轮引入）
 
-- **fork 自有 v4 会话文件读不出**：`releasedV4SessionFormatCodec`（来自上游 v3→v4）要求生产者拥有的消息源，fork v4 行使用 `{ kind: 'plugin', plugin }` 包装，因此本仓库合并前落盘的 v4 日志无法按 v4 恢复。已在 [docs/persistence-changes/historical-formats/v4.md](../../../docs/persistence-changes/historical-formats/v4.md) 的「Verification and limitations」写明。可选方向：为 fork v4 方言提供宽容的源行接纳，或提供一次性迁移命令把 fork v4 升到 v5。
+- **fork 自有 v4 会话文件读不出**：`releasedV4SessionFormatCodec`（来自上游 v3→v4）要求生产者拥有的消息源，fork v4 行使用 `{ kind: 'plugin', plugin }` 包装，因此本仓库合并前落盘的 v4 日志无法按 v4 恢复。已在 [docs/persistence-catalog.md](../../../docs/persistence-catalog.md) 的「Verification and limitations」写明。可选方向：为 fork v4 方言提供宽容的源行接纳，或提供一次性迁移命令把 fork v4 升到 v5。
 - **快照道 47 个场景需按 v5 写入器全量刷新并评审**，不属于 `pnpm run test`；刷新道一次写出 87 个文件，其中只有 8 个 `writer*.expected.jsonl` 属本轮必然变化。
 - `scripts/no-unknown-casts.baseline.json` 随合并整体来自上游，不含 fork 既有断言，代码定稿后需按当前树一次性重生成。
 

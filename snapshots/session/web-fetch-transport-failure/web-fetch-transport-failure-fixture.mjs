@@ -21,6 +21,8 @@ const LIMITS = {
   maxBodyChars: 100_000,
   timeoutMs: 30_000,
   maxRedirects: 5,
+  allowedHosts: [],
+  blockedHosts: [],
   userAgent: 'deepseek-harness-snapshot/1.0',
 }
 

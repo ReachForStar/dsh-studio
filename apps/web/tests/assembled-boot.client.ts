@@ -7,13 +7,15 @@
 //
 // Keyless and deterministic: the fixture is the fake server, so nothing here
 // reaches a model or the network.
-import { globSync, readFileSync } from 'node:fs'
+import { globSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { bootInjections, orderByModuleGraph, syncChunkClosure } from '@deepseek-ai/dsh-client-modules'
+import { chunkClosure } from '@deepseek-ai/dsh-client-modules/src/chunk-closure.ts'
+import { CLIENT_CHUNK_FILE } from '@deepseek-ai/dsh-client-modules/src/chunks.ts'
+import { bootInjections, orderByModuleGraph } from '@deepseek-ai/dsh-client-modules/src/boot-graph.ts'
 import type { ClientModuleLoaderTarget, WebBootEntry, WebBootGraph } from '@deepseek-ai/dsh-client-modules/client'
 import type { RemoteMock } from '@deepseek-ai/dsh-remote-mock'
 import { AppWebEntry } from '@deepseek-ai/dsh-client-web'
@@ -169,10 +171,28 @@ function bundleTable(graph: WebBootGraph, plugins: readonly AssembledPlugin[]): 
   // Match the served combos: register the entry's synchronously required
   // package-local chunks before the entry, or a CJS bundle's prologue `require`
   // misses the module table and the entry never activates.
+  const syncChunks = (clientPath: string): string[] => {
+    const dir = dirname(clientPath)
+    const chunks = new Map<string, string>()
+    for (const name of readdirSync(dir)) {
+      if (!CLIENT_CHUNK_FILE.test(name) || name === 'client.js') continue
+      try { chunks.set(name, readFileSync(join(dir, name), 'utf8')) } catch (_readError: unknown) {
+        // An unreadable chunk contributes no closure edges instead of aborting the entry.
+      }
+    }
+    return chunkClosure(readFileSync(clientPath, 'utf8'), chunks).flatMap((fileName) => {
+      try {
+        return [readFileSync(join(dir, fileName), 'utf8')]
+      } catch (_readError: unknown) {
+        // The chunk vanished between listing and reading; it contributes no bytes.
+        return []
+      }
+    })
+  }
   const bundles = new Map(plugins.map(plugin => [
     plugin.url,
     [
-      ...syncChunkClosure(plugin.bundlePath).map(chunk => chunk.bundle.toString('utf8')),
+      ...syncChunks(plugin.bundlePath),
       readFileSync(plugin.bundlePath, 'utf8'),
     ].join('\n;\n'),
   ]))

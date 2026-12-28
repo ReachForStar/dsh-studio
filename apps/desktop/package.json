@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-desktop",
   "description": "Electron desktop shell for a bundled dsh runtime and external plugins",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "private": true,
   "license": "MIT",
   "author": {
@@ -14,6 +14,7 @@
     "test:installer": "node scripts/test-windows-installer.mjs",
     "build": "tsc-compat -b && pnpm run bundle",
     "bundle": "tsdown --config-loader native",
+    "build:native": "tsx native/shared-texture/scripts/build.ts",
     "dev": "tsx scripts/dev.ts",
     "start": "tsx scripts/dev.ts --skip-build",
     "test:updates:channels": "pnpm run build && node scripts/test-update-channels.mjs",
@@ -49,11 +50,15 @@
     "upload:latest:mac:x64": "tsx scripts/upload-target.ts mac-x64 --latest",
     "upload:latest:win:x64": "tsx scripts/upload-target.ts win-x64 --latest",
     "purge:latest": "tsx scripts/upload-target.ts --latest --purge-only",
-    "package:linux:x64": "tsx scripts/package-target.ts linux-x64",
     "package:linux:x64:dir": "tsx scripts/package-target.ts linux-x64 --dir",
     "upload:linux:x64": "tsx scripts/upload-target.ts linux-x64",
     "upload:latest:linux:x64": "tsx scripts/upload-target.ts linux-x64 --latest",
-    "build:native": "tsx native/shared-texture/scripts/build.ts"
+    "test:packaged-chat": "node tests/packaged-chat/smoke.mjs",
+    "package:win:arm64": "tsx scripts/package-target.ts win-arm64",
+    "package:win:arm64:unsigned": "tsx scripts/package-target.ts win-arm64 --unsigned",
+    "package:win:arm64:dir": "tsx scripts/package-target.ts win-arm64 --dir",
+    "upload:win:arm64": "tsx scripts/upload-target.ts win-arm64",
+    "upload:latest:win:arm64": "tsx scripts/upload-target.ts win-arm64 --latest"
   },
   "dependencies": {
     "electron-updater": "^6.8.9",
@@ -108,7 +113,9 @@
     "@deepseek-ai/dsh-client-ui-file-actions": "workspace:*",
     "tencentcloud-sdk-nodejs-teo": "4.1.330",
     "@deepseek-ai/dsh-desktop-publisher": "workspace:*",
-    "@deepseek-ai/dsh-util-values": "workspace:*"
-  },
-  "desktopName": "deepseek-harness.desktop"
+    "@deepseek-ai/dsh-util-values": "workspace:*",
+    "@deepseek-ai/dsh-llm-mock-server": "workspace:*",
+    "playwright": "^1.49.0",
+    "@deepseek-ai/dsh-credentials-local": "workspace:*"
+  }
 }

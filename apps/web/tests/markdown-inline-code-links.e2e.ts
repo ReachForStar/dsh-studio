@@ -136,6 +136,14 @@ describe('web e2e: Markdown inline-code links', () => {
     const browserAddress = page.locator('[data-rightbar-col]')
       .getByRole('textbox', { name: 'Enter an HTTP(S) address' })
     await expect.poll(() => browserAddress.inputValue()).toBe(LINK_URL)
+    // Wait for the docked browser panel's width transition to settle before capturing the center column.
+    const centerColumn = page.locator('[class*="centerCol"]')
+    await expect.poll(async () => {
+      const before = await centerColumn.evaluate(element => element.getBoundingClientRect().width)
+      await page.waitForTimeout(100)
+      const after = await centerColumn.evaluate(element => element.getBoundingClientRect().width)
+      return Math.abs(after - before) <= 0.5
+    }, { timeout: 10_000 }).toBe(true)
 
     expect(await page.getByText(`curl ${LINK_URL}`, { exact: true }).locator('a').count()).toBe(0)
     expect(await page.getByText('javascript:alert(1)', { exact: true }).locator('a').count()).toBe(0)

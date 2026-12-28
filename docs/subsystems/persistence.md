@@ -4,7 +4,7 @@ English | [中文](persistence.zh.md)
 
 The **durability seam** for the event log. [session.md](session.md) describes the in-memory `Session` — the append-only `SessionEvent` log that is the source of truth. This page describes how that log is made durable: the abstract `SessionPersistence` service, its provider model and shipped JSONL backend, the flush checkpoint, crash recovery, and the metadata header that travels alongside the log. The event vocabulary the log carries is enumerated, member by member, in the generated [persistence log event catalog](../persistence-catalog.md).
 
-The seam is a [capability seam](../glossary.md#capability-seam): one abstract service ([dsh-session-persistence](../../packages/session/session-persistence), `ctx.sessionPersistence`) exposing `create`/`open`/`stat`/`list`/`delete` over the existing `SessionEvent` — **no parallel persisted event type** — where `create` and `open` return a per-session `SessionHandle` (`read`/`append`/`flush`/`close`) that carries all log access and single-writer ownership. The repository ships [dsh-session-persistence-jsonl](../../packages/session/session-persistence-jsonl) as its provider; out-of-tree providers may implement the same service contract. See the [handle-based persistence Agent Note](../../.agents/notes/implemented/architecture/2026-08-27-handle-based-session-persistence.md) and the [session-persistence reference](../../packages/session/session-persistence/README.md).
+The seam is a [capability seam](../glossary.md#capability-seam): one abstract service ([dsh-session-persistence](../../packages/session/session-persistence), `ctx.sessionPersistence`) exposing `create`/`open`/`stat`/`list` over the existing `SessionEvent` — **no parallel persisted event type** — where `create` and `open` return a per-session `SessionHandle` (`read`/`append`/`flush`/`close`) that carries all log access and single-writer ownership. The repository ships [dsh-session-persistence-jsonl](../../packages/session/session-persistence-jsonl) as its provider; out-of-tree providers may implement the same service contract. See the [session-persistence reference](../../packages/session/session-persistence/README.md).
 
 ## `SessionHandle` — one open channel onto a stored session
 
@@ -194,7 +194,6 @@ interface SessionHeader {
    * would replay history the model can no longer act on.
    */
   readonly agentPreset?: string
-
   /**
    * The loop backend this session is driven by; absent means `dsh` (see
    * {@link AgentBackend}). Durable so a resume routes back to the same loop.
@@ -210,8 +209,6 @@ A backend refuses a log it cannot faithfully interpret with `SessionFormatUnsupp
 ## Session headers and metadata
 
 Session data carries the header, inherited cut, event log, and writable handle. `SessionHeaderMeta` names the caller-supplied storage fields; `SessionDataService.create(id, meta?, options?)` builds the header internally through `buildSessionHeader(id, meta?)`, which also remains public for callers that need an explicit complete header for persistence writes or import. Header creation, storage handles, fork parent sources, and interrupted-turn repair belong to `SessionDataService`; constructing a `Session` consumes the resulting data.
-
-The caller may supply the validated absolute `cwd`, `parentSession` lineage, `isSeeded` lineage bit, optional coarse `origin`, `delegationDepth`, `agentPreset`, the driving loop `backend`, and an existing `createdAt`. A seeded creation requires an explicit seed equal to its inherited prefix and an exact cut; constructing the `Session` appends the child-owned tagged end-seed marker at that cut before setup adds child-owned events. `origin: 'subagent'` lets product navigation hide duplicate child rows; it does not prove that a descriptor is valid or that the child can resume.
 
 ```ts type-equiv
 /**
@@ -236,7 +233,7 @@ interface SessionHeaderMeta {
 }
 ```
 
-Direct replay uses `ctx.agents.create({ sessionId, seed, meta })`. A fork instead supplies `seed`, `parentSource: { sessionId, endSeq }`, `inheritedEventCount`, and `meta.isSeeded: true`: the parent source names a parent and the exclusive length of the prefix the seed shares with it. The `sessionData` provider validates the complete child log and passes `SessionPersistence.create()` a `parentSource` of `{ sessionId, endSeq, continuation }`, where `continuation` holds the child's events from `endSeq`. The backend waits for an open parent writer to store its accepted events, takes the first `endSeq` events from the parent's stored log by reference or copy, and stores that prefix and the continuation before returning its writer. Only agent-loop-published Sessions follow the live persistence path. Resuming a persisted Session into a live Agent uses `ctx.agents.resume({ resumeSessionId })`.
+For direct replay, await `ctx.sessionData.create(sessionId, meta, { seed, signal })`. For a fork, await `parent.session.readonlyView().fork(childId, { at, meta, signal })`. Pass the resulting data to `ctx.agents.createFromData(data, { signal })`. The fork supplies `seed`, `parentSource: { sessionId, endSeq }`, `inheritedEventCount`, and `meta.isSeeded: true`. `parentSource` identifies the parent Session and the exclusive end of the prefix inherited by the child. The `sessionData` provider validates the complete child log and passes `SessionPersistence.create()` a `parentSource` of `{ sessionId, endSeq, continuation }`, where `continuation` holds the child's events from `endSeq`. The backend waits for an open parent writer to store its accepted events, takes the first `endSeq` events from the parent's stored log by reference or copy, and stores that prefix and the continuation before returning its writer. Only agent-loop-published Sessions follow the live persistence path. Resuming a persisted Session into a live Agent uses `ctx.agents.resume({ resumeSessionId })`.
 
 ## Construction modes and preparation ownership
 
@@ -294,12 +291,14 @@ declare class SessionPreparation implements Disposable {
 
 ## Lightweight source revisions
 
-Consumers of derived read models compare a cheap opaque revision before loading a full event log. The revision is a per-backend-instance change token from `stat`/`list`: equal revisions may be treated as an unchanged log; unequal revisions promise nothing, and write-ownership churn never changes one. session-query keys its cold-read cache on it; the token plays no part in open, read, or resume.
+Consumers of derived read models compare a cheap opaque revision before loading a full event log. The revision is a change token from `stat`/`list` that compares across instances and restarts of the store a `persistenceId` names, and only within one backend instance without one: equal revisions may be treated as an unchanged log; unequal revisions promise nothing, and write-ownership churn never changes one. Replacing the store's files, such as restoring a backup, can repeat an earlier revision for a different log. session-query keys its cold-read cache on it; the token plays no part in open, read, or resume.
 
 ```ts type-equiv
 /**
  * Backend-owned token that identifies both one storage source and one revision
- * of a persisted session log.
+ * of a persisted session log. Revisions compare across service instances of the
+ * store one {@link SessionPersistenceId} names, and only within one service
+ * instance for a backend without that identity.
  */
 type SessionPersistenceRevision = Branded<'SessionPersistenceRevision'>
 ```
@@ -330,6 +329,15 @@ interface SessionPersistenceSnapshot {
 ```
 
 The optional `eventCount`/`sizeBytes` fields remain cheap backend observations for consumers that explicitly need them. Session listing does not use either field to open cold logs: it reads headers plus identity-checked projection-cache hints only, so a cache or Session-format upgrade never turns startup into a body scan.
+
+<a id="session-deletion"></a>
+
+## Session deletion
+
+Deletion is an optional backend capability that `capabilities().delete` reports. `reserveDeletion(id)` takes and keeps the session's cross-process write lock without waiting and returns a `SessionDeletionReservation`. It rejects with `SessionAlreadyOwnedError` while a writer in this process or another process holds the session, and with a `HarnessError` coded `SESSION_DELETE_UNSUPPORTED` when the backend cannot delete. A session that does not exist still yields a reservation, which holds only this process's write claim.
+- While the reservation is held, a stored session's `create` and write open are refused in every process; an id with no stored history is refused only within the holding process. `open(id, 'read')`, `stat`, and `list` keep working, so owners can still read the log before it goes. `reservation.delete()` removes the stored history; afterwards `stat` returns `undefined`, `list` omits the session, and `open` throws `SessionPersistenceNotFoundError`. `reservation.release()` and disposal end the reservation without deleting. The reservation lasts only while its process lives.
+
+Deleting a session never changes another stored session: forks created from it with a copied `parentSource` prefix keep their history. The JSONL backend renames the session directory to residue before removing it; the SQLite backend reports `delete: false` because forks share stored Segments.
 
 ## The backend
 
@@ -379,6 +387,13 @@ Visibility: a created session is observable through `stat`/`list`/`open` in this
 Freshness: once an `append` or `flush` resolves, reads started afterwards on this backend instance observe at least that prefix.
 
 ```ts cordis-catalog
+/**
+ * Immediately emit any coalesced `session-persistence/flush` notifications
+ * with per-listener containment and clear the pending window timer. A derived
+ * index calls it before it trusts its view of the store.
+ */
+drainFlushed(): void
+
 /**
  * Create a new stored session and take its write ownership.
  * With `parentSource`, store the complete fork history before resolving:
@@ -431,12 +446,15 @@ abstract flush(): Promise<void>
  * Observe one stored session without reading its event log or taking
  * ownership.
  *
- * The snapshot's `revision` is an opaque change token comparable only
- * against revisions from the same service instance and session id: equal
- * revisions may be treated as an unchanged log; unequal revisions promise
- * nothing. Write-ownership churn does not change a revision. It exists for
- * derived read-model caches keyed off `stat`/`list`; it plays no part in
- * open, read, or resume.
+ * The snapshot's `revision` is an opaque change token for one session id:
+ * equal revisions may be treated as an unchanged log; unequal revisions
+ * promise nothing. Revisions compare across service instances and process
+ * restarts of the store that {@link SessionPersistence.persistenceId} names;
+ * a backend without a `persistenceId` compares them only within one service
+ * instance. Replacing the store's files, such as restoring a backup, can
+ * repeat an earlier revision for a different log. Write-ownership churn does
+ * not change a revision. It exists for derived read-model caches keyed off
+ * `stat`/`list`; it plays no part in open, read, or resume.
  * @param id - the stored session to observe.
  * @param options - optional cancellation.
  * @returns the snapshot, or `undefined` when the session does not exist.
@@ -451,22 +469,52 @@ abstract stat(id: SessionId, options?: SessionPersistenceStatOptions): Promise<S
 abstract list(options?: SessionPersistenceListOptions): Promise<readonly SessionPersistenceSnapshot[]>
 
 /**
- * Permanently remove one stored session: its complete durable artifact set,
- * including historical format generations and session-local files. This is
- * the only destructive persistence operation; callers own every other
- * reference to the session (workspace accounting, archive and pin sets,
- * derived read models) and must drop it themselves.
- *
- * An unknown id resolves `false` without writing, so a retry after a crash
- * that already removed the artifact is not an error. A session with a live
- * write handle — this process's or another process's — rejects with
- * {@link SessionAlreadyOwnedError} and removes nothing.
- * @param id - the stored session to remove.
- * @param options - optional cancellation.
- * @returns true when an artifact was removed, false when none existed.
- * @throws {SessionAlreadyOwnedError} while the session is open for writing.
+ * Report the optional operations this backend supports.
+ * @returns the backend's fixed capability set.
  */
-abstract delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean>
+abstract capabilities(): SessionPersistenceCapabilities
+
+/**
+ * Take and keep the session's cross-process write lock for deletion,
+ * without waiting. A session that does not exist still yields a
+ * reservation, which holds only this process's write claim.
+ * @param id - the session to reserve.
+ * @param options - optional cancellation.
+ * @returns the held reservation; the caller must delete or release it.
+ * @throws {SessionAlreadyOwnedError} when this process has an active writer
+ *   for the session or another process holds its write lock.
+ * @throws {HarnessError} with `SESSION_DELETE_UNSUPPORTED` when
+ *   {@link capabilities} reports `delete: false`.
+ */
+abstract reserveDeletion( id: SessionId, options?: SessionPersistenceReserveDeletionOptions, ): Promise<SessionDeletionReservation>
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/session/session-persistence/src/index.ts`](../../packages/session/session-persistence/src/index.ts)
+
+<a id="session-persistence-events"></a>
+
+### `session-persistence/*` events
+
+<a id="session-persistenceflush--emit"></a>
+
+#### `session-persistence/flush` — emit
+
+Coalesced notification that one or more Sessions' durable representations changed in the mounted persistence backend (materialization, batch append, format or store migration, cold-archive restoration, or deletion). Emissions are batched over a coalescing window (at most 5 Hz) and drained immediately on `drainFlushed()` or service teardown. Derived indexes reconcile the reported Sessions by point `stat` without full-store listings.
+
+```ts cordis-catalog
+/**
+ * Coalesced notification that one or more Sessions' durable representations changed
+ * in the mounted persistence backend (materialization, batch append, format or store
+ * migration, cold-archive restoration, or deletion). Emissions are batched over a
+ * coalescing window (at most 5 Hz) and drained immediately on `drainFlushed()`
+ * or service teardown. Derived indexes reconcile the reported Sessions by
+ * point `stat` without full-store listings.
+ * @param sessionIds - deduplicated stored Session identities flushed in the window.
+ * @mode emit
+ */
+'session-persistence/flush'(sessionIds: readonly SessionId[]): void
 ```
 
 Types: [SessionId](core.md)

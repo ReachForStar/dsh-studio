@@ -14,7 +14,7 @@ export interface DesktopReleaseFeed {
 export type DesktopAutoUpdateEnvironment = 'test' | 'production'
 
 /** Directory name of one supported Desktop release target. */
-export type DesktopAutoUpdateTarget = 'mac-arm64' | 'mac-x64' | 'win-x64' | 'linux-x64'
+export type DesktopAutoUpdateTarget = 'mac-arm64' | 'mac-x64' | 'win-x64' | 'win-arm64' | 'linux-x64'
 
 /**
  * Name the fixed installer object shared by uploading and cache refresh.

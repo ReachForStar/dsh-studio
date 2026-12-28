@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-client-ui-paper-reader",
   "description": "Right-Sidebar paper reader: PDF upload with original layout, text highlights, notes, and in-conversation questions",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },

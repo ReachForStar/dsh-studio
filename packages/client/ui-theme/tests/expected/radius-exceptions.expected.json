@@ -1,4 +1,7 @@
 {
+  "ui-account-notifications/src/client/AccountNotifications.module.css": [
+    ".card: border-radius: 16px"
+  ],
   "ui-deliverables/src/client/ChangedFiles.module.css": [
     ".tile: border-radius: 10px"
   ],
@@ -7,6 +10,9 @@
   ],
   "ui-plan/src/client/PlanPreview.module.css": [
     ".cardIcon: border-radius: 10px"
+  ],
+  "ui-plugin-recommendations/src/client/Card.module.css": [
+    ".icon: border-radius: 10px"
   ],
   "ui-polish/src/client/ExcalidrawToolView.module.css": [
     ".card: border-radius: 8px",
@@ -31,9 +37,6 @@
   ],
   "ui-schedule/src/client/ScheduleCreateCard.module.css": [
     ".leading: border-radius: 10px"
-  ],
-  "ui-account-notifications/src/client/AccountNotifications.module.css": [
-    ".card: border-radius: 16px"
   ],
   "ui-settings-account/src/client/DesktopOnboarding.module.css": [
     ".card: border-radius: 32px",

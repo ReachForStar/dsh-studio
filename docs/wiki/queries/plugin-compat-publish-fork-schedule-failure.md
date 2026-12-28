@@ -46,3 +46,7 @@ gh api -X PUT repos/ReachForStar/dsh-studio/actions/workflows/446801632/disable
 
 - 合并上游后如发现该 workflow 状态被重置（GitHub 在 workflow 路径不变时保留禁用状态，但上游若改名/拆分文件则需重查），用 `gh api repos/.../actions/workflows` 查 state 复核。
 - 同样引用 `deepseek-harness-check` 的 `plugin-compat.yml`（pull_request 触发）与三个 `Policy` 工作流在 fork 内开 PR 时也会因同一 action 失败；目前 fork 无内部 PR 流量，未报红，如后续出现同类失败按本页同法处理。
+
+## 关联页面
+
+- 规格页：[plugin-compat-publish-fork-schedule-failure.md](../specs/plugin-compat-publish-fork-schedule-failure.md)

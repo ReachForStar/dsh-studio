@@ -272,7 +272,7 @@ function windowStats(chat: ChatSnapshot | undefined): WindowStats {
   if (chat === undefined) return { turns: 0, steps: 0, llmMs: 0, toolMs: 0, ttftMs: 0, ttftSteps: 0 }
   /* jscpd:ignore-start */
   const addTools = (root: ChatNode<'tool-call'>['data']['root']): void => {
-    if ('kind' in root && root.kind === 'tool-result' && root.callTime !== null) toolMs += Math.max(0, root.time - root.callTime)
+    if ('callTime' in root && root.callTime !== null) toolMs += Math.max(0, root.time - root.callTime)
     for (const sub of root.subCalls) addTools(sub)
   }
   for (const key of chat.order) {

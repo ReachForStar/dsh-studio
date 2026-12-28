@@ -17,8 +17,8 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { RemoteError, TestSessions } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionFixture } from '@deepseek-ai/dsh-client-test-runtime'
 import type {
-  CandidateRequest, ClientSessionContext, InputTriggerCandidate, InputTriggerSource, TriggerChar,
-} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+  CandidateRequest, ClientSessionContext, InputTriggerCandidate, InputTriggerSource,
+} from '@deepseek-ai/dsh-client-input-trigger/client'
 import type { FileReferenceCandidate } from '@deepseek-ai/dsh-file-reference/types'
 import type { SessionReferenceMentionCandidate } from '@deepseek-ai/dsh-session-reference/types'
 import { apply, inject } from '../src/client/index.ts'
@@ -109,15 +109,14 @@ async function bench(
   }> = {},
   opening: Pick<SessionFixture, 'initialOpen' | 'snapshot'> = {},
   stat: PathStat = vi.fn<PathStat>(() => new Promise(() => {})),
-  provideContextMenus = true,
 ) {
   const ctx = new Context()
   ctx.provide('sidebarRight', { openResource: vi.fn() })
-  const sources = new Map<TriggerChar, InputTriggerSource>()
+  let source: InputTriggerSource | undefined
   ctx.provide('inputTriggers', {
     registerSource(candidate: InputTriggerSource) {
-      sources.set(candidate.trigger, candidate)
-      return () => { sources.delete(candidate.trigger) }
+      source = candidate
+      return () => { source = undefined }
     },
   })
   class RemoteService extends Service {
@@ -128,19 +127,9 @@ async function bench(
     }
   }
   new RemoteService(ctx)
-  ctx.provide('remote.fileReferences', { list: files })
-  ctx.provide('remote.sessionReferenceResolver', { candidates: sessions })
-  ctx.provide('remote.workspaceFiles', { stat })
-  const menus: { id?: string; target?: string }[] = []
-  if (provideContextMenus) {
-    ctx.provide('contextMenus', {
-      register(spec: { id: string }) {
-        menus.push(spec)
-        return () => { menus.splice(menus.indexOf(spec), 1) }
-      },
-    } as never)
-  }
-  if (provideContextMenus) ctx.provide('conversation', { input: { for: () => ({ canInsertReferences: () => true }) } } as never)
+  ctx.provide('remote:fileReferences', { list: files })
+  ctx.provide('remote:sessionReferenceResolver', { candidates: sessions })
+  ctx.provide('remote:workspaceFiles', { stat })
   ctx.provide('locale', new LocaleRuntime(ctx))
   const sessionStore = new TestSessions(async (action) => { await action() }, ctx)
   onTestFinished(async () => {
@@ -157,12 +146,8 @@ async function bench(
   const owner = sessionStore.retainFor(ctx, session.sessionId)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  const source = sources.get('@')
-  const sessionSource = sources.get('#')
-  if (source === undefined || sessionSource === undefined) {
-    throw new Error('reference sources were not registered')
-  }
-  return { ctx, fiber, source, sessionSource, sessions: sessionStore, owner, menus }
+  if (source === undefined) throw new Error('reference source was not registered')
+  return { ctx, fiber, source, sessions: sessionStore, owner }
 }
 
 /** The Session-bound presence face a file or folder text node entry injects. */
@@ -174,18 +159,18 @@ function injectedPresence(ctx: Context, key: 'file' | 'folder'): (id: SessionId)
 describe('apply', () => {
   it('declares its services and releases the @ reference registration on disposal', async () => {
     expect(inject).toEqual([
-      'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',
-      'remote.sessionReferenceResolver', 'remote.workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',
+      'inputTriggers', 'locale', 'sessions', 'remote', 'remote:fileReferences',
+      'remote:sessionReferenceResolver', 'remote:workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',
     ])
     const { fiber } = await bench()
-    const registered = new Map<TriggerChar, InputTriggerSource>()
+    let registered: InputTriggerSource | undefined
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
     ctx.provide('sidebarRight', { openResource: vi.fn() })
     ctx.provide('inputTriggers', {
       registerSource(source: InputTriggerSource) {
-        registered.set(source.trigger, source)
-        return () => { registered.delete(source.trigger) }
+        registered = source
+        return () => { registered = undefined }
       },
     })
     class RemoteService extends Service {
@@ -196,17 +181,9 @@ describe('apply', () => {
       }
     }
     new RemoteService(ctx)
-    ctx.provide('remote.fileReferences', { list: () => Promise.resolve({ ok: true, value: [] }) })
-    ctx.provide('remote.sessionReferenceResolver', { candidates: () => Promise.resolve({ ok: true, value: [] }) })
-    ctx.provide('remote.workspaceFiles', { stat: vi.fn() })
-    const menus: { id?: string; target?: string }[] = []
-    ctx.provide('contextMenus', {
-      register(spec: { id: string }) {
-        menus.push(spec)
-        return () => { menus.splice(menus.indexOf(spec), 1) }
-      },
-    } as never)
-    ctx.provide('conversation', { input: { for: () => ({ canInsertReferences: () => true }) } } as never)
+    ctx.provide('remote:fileReferences', { list: () => Promise.resolve({ ok: true, value: [] }) })
+    ctx.provide('remote:sessionReferenceResolver', { candidates: () => Promise.resolve({ ok: true, value: [] }) })
+    ctx.provide('remote:workspaceFiles', { stat: vi.fn() })
     ctx.provide('locale', new LocaleRuntime(ctx))
     const sessions = new TestSessions(async (action) => { await action() }, ctx)
     onTestFinished(() => sessions.disposeScopes())
@@ -214,12 +191,7 @@ describe('apply', () => {
     await installTextSlots(ctx, sessions)
     const ownFiber = ctx.plugin({ inject: [...inject], apply })
     await ownFiber.await()
-    expect([...registered.values()].map(entry => [entry.trigger, entry.name])).toEqual([
-      ['@', 'reference'],
-      ['#', 'session-reference'],
-    ])
-    expect(registered.get('@')).toMatchObject({ trigger: '@', name: 'reference', showGroupTitle: false })
-    expect(registered.get('#')).toMatchObject({ trigger: '#', name: 'session-reference', showGroupTitle: false })
+    expect(registered).toMatchObject({ trigger: '@', name: 'reference', showGroupTitle: false })
     expect(ctx.uiConversation.userText.entries().map(rule => rule.id)).toEqual(['file', 'folder'])
     expect(ctx.slots.entries('conversation.user.text.node')).toMatchObject([
       { options: { key: 'file' }, component: FileReference },
@@ -227,14 +199,14 @@ describe('apply', () => {
     ])
     expect(ctx.slots.entries('conversation.user.text.node')[0]?.inject).toBeTypeOf('function')
     await ownFiber.dispose()
-    expect(registered.size).toBe(0)
+    expect(registered).toBeUndefined()
     expect(ctx.uiConversation.userText.entries()).toHaveLength(0)
     expect(ctx.slots.entries('conversation.user.text.node')).toHaveLength(0)
     await fiber.dispose()
   })
 
   it('adds the file menu action and the Session drop targets when their optional services arrive', async () => {
-    const { ctx, fiber } = await bench(undefined, undefined, undefined, undefined, undefined, false)
+    const { ctx, fiber } = await bench()
     const overlays = (): unknown[] => (['conversation.input.overlay', 'shell.overlay'] as const)
       .flatMap(slot => ctx.slots.entries(slot).map(entry => [slot, entry.options.id]))
     const register = vi.fn(() => () => {})
@@ -446,28 +418,6 @@ describe('candidates', () => {
     await vi.waitFor(() => { expect(files).toHaveBeenCalledOnce() })
     controller.abort()
     gate.resolve({ ok: true, value: [] })
-    await expect(pending).resolves.toEqual([])
-  })
-
-  it('drops session rows that arrive after the caller cancelled the query', async () => {
-    const controller = new AbortController()
-    const gate = Promise.withResolvers<RemoteEnvelope<SessionReferenceMentionCandidate[]>>()
-    const sessions = vi.fn(() => gate.promise)
-    const { sessionSource } = await bench(undefined, sessions)
-    const pending = sessionSource.candidates(session, request('', { signal: controller.signal }))
-    await vi.waitFor(() => { expect(sessions).toHaveBeenCalledOnce() })
-    controller.abort()
-    gate.resolve({
-      ok: true,
-      value: [{
-        sessionId: sid('source'),
-        label: 'Research',
-        cwd: `${HOME}/project`,
-        sameWorkspace: false,
-        createdAt: CREATED_AT,
-        mention: '@[Research](dsh-session:InNvdXJjZSI)',
-      }],
-    })
     await expect(pending).resolves.toEqual([])
   })
 
@@ -855,58 +805,16 @@ describe('pick and codec', () => {
     const { source } = await bench()
     expect(pick(source, { name: 'foreign candidate' })).toBeUndefined()
   })
-
-  it('rejects a # pick that does not carry a session mention and round-trips its codec', async () => {
-    const { sessionSource } = await bench()
-    expect(sessionSource.onPick({
-      candidate: {
-        name: 'file row',
-        value: JSON.stringify({ kind: 'file', label: 'a b.md', mention: '@"docs/a b.md"', fileKind: 'file' }),
-      },
-      session,
-      position: 'inline',
-      via: 'enter',
-      action: 'pick',
-      span: {
-        start: 0, end: 0, draftRev: 0,
-      },
-    })).toBeUndefined()
-    const mention = '@[Research](dsh-session:InNvdXJjZSI)'
-    expect(sessionSource.codec?.clipboardText(mention)).toBe(mention)
-    await expect(sessionSource.codec?.serialize(mention, new AbortController().signal)).resolves.toBe(mention)
-  })
-
-  it('the # source lists sessions alone and inserts them as session chips', async () => {
-    const { sessionSource } = await bench()
-    expect(sessionSource.trigger).toBe('#')
-    const candidates = await sessionSource.candidates(session, request(''))
-    // The file domain never contributes a row here, and the session row keeps
-    // the same label and value the combined `@` menu produced.
-    expect(candidates.map(item => item.name)).toEqual(['Research'])
-    expect(candidates[0]?.icon).toBe('session')
-    expect(sessionSource.onPick({
-      candidate: candidates[0]!, session, position: 'inline', via: 'enter', action: 'pick', span: {
-        start: 0, end: 0, draftRev: 0,
-      },
-    })).toEqual({
-      insert: {
-        source: 'session-reference',
-        ref: '@[Research](dsh-session:InNvdXJjZSI)',
-        label: 'Research',
-        appearance: 'session',
-        clipboardText: '@[Research](dsh-session:InNvdXJjZSI)',
-      },
-    })
-  })
 })
 
 describe('reference preview', () => {
   it('stats each mention through its rendering Session and aborts outstanding stats on disposal', async () => {
     const stat = vi.fn<PathStat>(() => new Promise(() => {}))
-    const { ctx, fiber } = await bench(undefined, undefined, {}, {}, stat)
+    const { ctx, fiber, sessions } = await bench(undefined, undefined, {}, {}, stat)
+    await sessions.setProjection(session.sessionId, 'workingDirectoryHost', { id: 'build', cwd: '/remote' })
     injectedPresence(ctx, 'file')(session.sessionId).keyedHooks.pathPresence('LICENSE').subscribe(vi.fn())
     injectedPresence(ctx, 'folder')(sid('other')).keyedHooks.pathPresence('docs/').subscribe(vi.fn())
-    expect(stat.mock.calls.map(([id, path]) => [id, path])).toEqual([['target', 'LICENSE'], ['other', 'docs/']])
+    expect(stat.mock.calls.map(([sessionId, location]) => [sessionId, location])).toEqual([['target', { hostId: 'build', path: '/remote/LICENSE' }], ['other', { path: 'docs/' }]])
     expect(stat.mock.calls.some(([, , signal]) => signal.aborted)).toBe(false)
     await fiber.dispose()
     expect(stat.mock.calls.every(([, , signal]) => signal.aborted)).toBe(true)
@@ -923,6 +831,9 @@ describe('reference preview', () => {
     await sessions.updateSummary(session.sessionId, { cwd: '/workspace' })
     await sessions.setProjection(session.sessionId, 'workingDirectory', '/workspace/elsewhere')
     expect(file.resolveFilePath('docs/a b.md')).toBe('/workspace/elsewhere/docs/a b.md')
+    await sessions.add({ id: 'other', summary: { cwd: '/other' } })
+    expect(factory(sid('other')).resolveFilePath('notes.md')).toBe('/other/notes.md')
+    expect(sessions.binding(sid('other'))).toBeUndefined()
     expect(factory(sid('other')).resolveFilePath('/absolute.md')).toBe('/absolute.md')
     expect(openResource.mock.calls).toEqual([
       ['dsh-resource://file/session/target/docs/a%20b.md'],

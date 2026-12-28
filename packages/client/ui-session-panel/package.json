@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-session-panel",
   "description": "Floating Session panel opened from the Session header, composed of sections that plugins register",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -57,7 +57,9 @@
     "@testing-library/react": "^16.3.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@deepseek-ai/dsh-client-ui-responsive": "workspace:*"
+    "@deepseek-ai/dsh-client-ui-responsive": "workspace:*",
+    "@deepseek-ai/dsh-api-remote-access": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-workspace": "workspace:*"
   },
   "files": [
     "locale/*.json",

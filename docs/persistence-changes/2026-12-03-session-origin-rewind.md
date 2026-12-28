@@ -35,24 +35,24 @@ changes:
     after: "a81c11a7b658194c7074b744a4e0aa8846e4311785be0f956a1f8442f15059bc"
     decision: same-version
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "aea4f8a3c6de5066627a4a3e778871c1f3ea607e52e765ea81b2c2026c8f3644"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "7baa7decfe802ef4095655d0ba9206d269db4983fda3937c14c89fcf75539b5b"
     decision: same-version
   - root: "event:assistant/peer-message"
     previous: "2026-11-23-retain-removed-fork-events"
-    after: "668c245e1575004f9dd2292b0a3b215a1681e13e7fcc9b3de55615c64c699587"
+    after: "07e9d7d43e19c8592caaddbfeba5db64ac6a6621e09940f57bae23837136c5fa"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "c3f09d2493f334e61872bbcd37e15d5d9f4d21d69347c79cb868cbedee393ab6"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "852bc707b0e833bf115abce71c32918b781e66be8562b641ba5df675eed57781"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "6fb3624d8dbe27675097e9cf6eb6e0a2b1744ff8fb984aa95840f9db408e6f85"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "e32889fba4ea52aaec37e7a9a28108f7f0e0458652d316e90463880ee97b4739"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "407c5cb2e00210c871b2821ff7ef325fbfd6c2646ddfa6fca30be49d9f1db231"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "fb1d8a8ce3bae5303ea8d3088cf364cb072a9b6bf683c4f5464368ec338a9965"
     decision: same-version
   - root: "event:xingchen/dispatch-progress"
     previous: null

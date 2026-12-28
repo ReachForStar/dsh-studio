@@ -151,7 +151,7 @@ const toolResult = (over: { time: number; callTime: number | null }): ChatNode<'
   data: { root: {
     kind: 'tool-result', seq: 2, time: over.time, callId: 'c', name: '', args: {} as never, call: null,
     callTime: over.callTime, content: [], isError: false, subCalls: [],
-  } as ChatNode<'tool-call'>['data']['root'] },
+  } },
 })
 
 afterEach(() => {

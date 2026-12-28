@@ -143,7 +143,8 @@ describe('bridge server', () => {
     }
 
     // A directory resolves but cannot be read: the failure must not poison the bundle cache.
-    const unreadable = await startAssetServer({ resolveBundle: () => TEST_ROOT })
+    const unreadableDirectory = await mkdtemp(join(TEST_ROOT, 'unreadable-'))
+    const unreadable = await startAssetServer({ resolveBundle: () => unreadableDirectory })
     try {
       for (let attempt = 0; attempt < 2; attempt += 1) {
         const response = await fetch(`${unreadable.url}utils.js`)

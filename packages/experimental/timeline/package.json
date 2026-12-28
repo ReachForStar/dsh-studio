@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-timeline",
   "description": "Replace Todo in long-running sessions with task trees, a live progress bar, and timed reports",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "icon": "./icon.svg",
   "type": "module",
   "license": "MIT",
@@ -72,7 +72,8 @@
     "@deepseek-ai/dsh-error": "workspace:*",
     "@deepseek-ai/dsh-scope": "workspace:*",
     "@deepseek-ai/dsh-session-store": "workspace:*",
-    "@deepseek-ai/dsh-tools": "workspace:*"
+    "@deepseek-ai/dsh-tools": "workspace:*",
+    "@deepseek-ai/dsh-auxiliary-model": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
@@ -84,7 +85,6 @@
     "@deepseek-ai/dsh-client-connection": "workspace:*",
     "@deepseek-ai/dsh-client-locale": "workspace:*",
     "@deepseek-ai/dsh-client-store": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-commands": "workspace:*",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
     "@deepseek-ai/dsh-client-ui-plugin-manager": "workspace:*",
     "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
@@ -114,7 +114,10 @@
     "d3-time": "3.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@deepseek-ai/dsh-session-data-persisted": "workspace:*"
+    "@deepseek-ai/dsh-session-data-persisted": "workspace:*",
+    "@deepseek-ai/dsh-auxiliary-model": "workspace:*",
+    "@deepseek-ai/dsh-client-commands": "workspace:*",
+    "@deepseek-ai/dsh-host-webserver": "workspace:*"
   },
   "scripts": {
     "bundle": "tsdown",

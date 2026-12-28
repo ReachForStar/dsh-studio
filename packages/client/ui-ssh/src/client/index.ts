@@ -30,7 +30,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export const NS = 'settings.ssh'
 
 /** Services required by the Settings registration and generated Remote face. */
-export const inject = ['slots', 'locale', 'remote', 'remote.ssh']
+export const inject = ['slots', 'locale', 'remote', 'remote:ssh']
 
 /** Contribute the SSH connection-management section to Web Settings. */
 export function apply(ctx: Context): void {

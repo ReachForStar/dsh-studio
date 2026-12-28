@@ -33,10 +33,10 @@ interface PendingDelete {
 export function scriptedDelete(): ScriptedDelete {
   const pending: PendingDelete[] = []
   const calls: { path: string; recursive: boolean }[] = []
-  const remove = vi.fn<DeleteWorkspaceEntry>((_sessionId, path, recursive) =>
+  const remove = vi.fn<DeleteWorkspaceEntry>((_sessionId, location, recursive) =>
     new Promise((resolve) => {
-      calls.push({ path, recursive })
-      pending.push({ path, resolve })
+      calls.push({ path: location.path, recursive })
+      pending.push({ path: location.path, resolve })
     }))
   return {
     remove,

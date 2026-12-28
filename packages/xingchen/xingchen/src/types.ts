@@ -7,8 +7,8 @@
  * @module @reachforstar/dsh-xingchen/types
  */
 
-import type { CommandId } from '@deepseek-ai/dsh-commands'
-import type { ToolCallId } from '@deepseek-ai/dsh-llm'
+import type { CommandId } from '@deepseek-ai/dsh-commands/types'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 
 /**
  * A star-domain role. `qiming` is the native router agent (this harness's own
@@ -57,7 +57,7 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   }
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     /**
      * A message a star-domain seat produced for this Session through A2A. It

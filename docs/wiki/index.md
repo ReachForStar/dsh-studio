@@ -1,6 +1,6 @@
 ---
 type: index
-updated: 2026-12-02
+updated: 2026-12-28
 ---
 
 # Wiki 索引
@@ -48,6 +48,10 @@ updated: 2026-12-02
 ## 规格 specs
 
 - [会话快照基线债务清偿（test:snapshot 18 红 → 0 红）](specs/snapshot-baseline-debt-repair.md) — 问题陈述、验收边界、设计决策与验证方式；覆盖出厂禁用 apply_patch、Office 改名、连接器可执行位、侧车共享失效与压缩阈值漂移。
+- [合并上游 upstream/master（2026-12-09）](specs/upstream-merge-2026-12-09.md) — 0.2.3-alpha.4 合并的验收标准、冲突取舍与验证方式。
+- [合并上游 upstream/master（2026-12-13，0.3.0-rc.1）](specs/upstream-merge-2026-12-13.md) — 0.3.0-rc.1 合并的验收标准、冲突取舍与验证方式。
+- [fork 定时工作流 plugin-compat-publish 每日失败](specs/plugin-compat-publish-fork-schedule-failure.md) — 上游内部 action 在 fork 不可解析的验收口径与处理方式。
+- [合并上游 0.4.0-rc.1（2026-12-28）](specs/upstream-merge-2026-12-28.md) — 0.4.0-rc.1 合并的验收标准、设计决策与验证方式；保留 fork 自研能力并重生成生成物。
 
 ## 查询沉淀 queries
 
@@ -124,3 +128,4 @@ updated: 2026-12-02
 - [Web 全量套件剩余失败修复（2026-12-17）](specs/web-e2e-full-suite-repair.md) — telemetry/feedback/session-log 恢复采集断言、fork UI 几何与文案适配、scaffold 客户端依赖软链、forge worktree 移入工作区、voice 用例遮蔽本机密钥；验收标准与剩余阻塞记录。
 - [WebKit 下模型菜单 Tab 聚焦挂起](queries/web-e2e-webkit-focus-scroll-hang.md) — WebKit 在 Tab 键分发期间执行 React 布局效应的 `scrollIntoView` 时渲染进程挂起；逐段替换焦点/滚动调用的定位过程、排除项清单与本机 libavif 准备方式。
 - [合并上游 upstream/master（2026-12-18，0.3.0-rc.4）](queries/upstream-merge-2026-12-18.md) — 73 个上游提交；4 个模块头注释冲突保留 fork 侧；上游删除 workflow/ralph 系列后清理 4 处 `workspace:*` 残留与 preset 插件行；根 `package.json` 三个重复键去重；3 个 fork 包版本对齐 rc.4；362 个 v6 快照重生成；session format 保持 V6（fork 合并前已是 V6，回退 V4 会破坏 rewind/side 与 backend）；typecheck/build/test/hygiene/doc-sync/test:docs/test:web:ci 全绿。
+- [合并上游 upstream/master（2026-12-28，0.4.0-rc.1）](queries/upstream-merge-2026-12-28.md) — 874 个提交、658 个初始冲突；持久化删除统一走 `reserveDeletion`、AgentFactory 取上游单入口并保留 fork 多后端、workspace-files 写入/删除重接、生成物与快照重生成、Web 套件剩余失败修复。

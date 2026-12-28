@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-client-ui-ssh",
   "description": "SSH/SFTP connection management page in Web Settings: list, create, edit, probe, and delete saved connections",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },

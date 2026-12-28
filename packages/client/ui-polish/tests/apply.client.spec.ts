@@ -130,7 +130,7 @@ afterEach(() => {
 
 describe('ui-polish apply', () => {
   it('declares the required services', () => {
-    expect(inject).toEqual(['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme'])
+    expect(inject).toEqual(['slots', 'locale', 'configForms', 'remote', 'remote:ssh', 'theme'])
   })
 
   it('registers the settings rows, dock entries, and view tabs, and unwinds on dispose', async () => {

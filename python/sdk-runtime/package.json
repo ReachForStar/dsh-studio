@@ -19,7 +19,6 @@
     "@deepseek-ai/dsh-agent-loop": "workspace:*",
     "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
     "@deepseek-ai/dsh-agent-team": "workspace:*",
-    "@deepseek-ai/dsh-agent-tool-presentation": "workspace:*",
     "@deepseek-ai/dsh-anonymous-user-id": "workspace:*",
     "@deepseek-ai/dsh-api-gateway": "workspace:*",
     "@deepseek-ai/dsh-api-session-controller": "workspace:*",
@@ -177,6 +176,9 @@
     "@reachforstar/dsh-tool-a2a": "workspace:*",
     "@reachforstar/dsh-tool-excalidraw": "workspace:*",
     "@reachforstar/dsh-tool-ssh": "workspace:*",
-    "@reachforstar/dsh-xingchen": "workspace:*"
+    "@reachforstar/dsh-xingchen": "workspace:*",
+    "@deepseek-ai/dsh-auxiliary-model": "workspace:*",
+    "@deepseek-ai/dsh-session-search-sqlite": "workspace:*",
+    "@deepseek-ai/dsh-session-search": "workspace:*"
   }
 }

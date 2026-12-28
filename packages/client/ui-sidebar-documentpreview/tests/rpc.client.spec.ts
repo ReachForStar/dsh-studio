@@ -20,6 +20,11 @@ describe('hostFileOf', () => {
     expect(hostFileOf(sessionFileAddress(SESSION, path))).toEqual({ sessionId: SESSION, path })
   })
 
+  it('reads hostId out of a remote session file address', () => {
+    expect(hostFileOf(sessionFileAddress(SESSION, '/srv/app/README.md', 'dev-01')))
+      .toEqual({ sessionId: SESSION, hostId: 'dev-01', path: '/srv/app/README.md' })
+  })
+
   it('throws for an address that is not a Session file address', () => {
     for (const address of [
       'dsh-resource://file/absolute/etc/hosts', 'dsh-resource://file/absolute/C:/w/a.md',
@@ -31,12 +36,14 @@ describe('hostFileOf', () => {
 })
 
 describe('createReadPage', () => {
-  it('binds the paged read to the Remote with the offset as the only range', async () => {
+  it('binds the paged read to the Remote with SessionId, location, and offset as the only range', async () => {
     const read = vi.fn<WorkspaceFilesReadRemote['workspaceFiles']['read']>(() => Promise.resolve(page(4, ['d'], true)))
     const signal = new AbortController().signal
     const readPage: ReadWorkspaceFilePage = createReadPage({ workspaceFiles: { read, write: vi.fn(), writeBytes: vi.fn() } })
-    await expect(readPage(SESSION, PATH, 4, signal)).resolves.toEqual(page(4, ['d'], true))
-    expect(read).toHaveBeenCalledWith(SESSION, PATH, { offset: 4 }, signal)
+    await expect(readPage(SESSION, { path: PATH }, 4, signal)).resolves.toEqual(page(4, ['d'], true))
+    expect(read).toHaveBeenCalledWith(SESSION, { path: PATH }, { offset: 4 }, signal)
+    await expect(readPage(SESSION, { hostId: 'dev-01', path: PATH }, 4, signal)).resolves.toEqual(page(4, ['d'], true))
+    expect(read).toHaveBeenLastCalledWith(SESSION, { hostId: 'dev-01', path: PATH }, { offset: 4 }, signal)
   })
 })
 
@@ -50,7 +57,7 @@ describe('createWriteFile', () => {
 
     await save(FILE, 'next', 'v1', signal)
 
-    expect(write).toHaveBeenCalledWith(SESSION, PATH, 'next', { expectedVersion: 'v1' }, signal)
+    expect(write).toHaveBeenCalledWith(SESSION, { path: PATH }, 'next', { expectedVersion: 'v1' }, signal)
   })
 
   it('writes without a guard when the editor read no version', async () => {
@@ -61,7 +68,7 @@ describe('createWriteFile', () => {
 
     await save(FILE, 'fresh', undefined, new AbortController().signal)
 
-    expect(write).toHaveBeenCalledWith(SESSION, PATH, 'fresh', {}, expect.anything())
+    expect(write).toHaveBeenCalledWith(SESSION, { path: PATH }, 'fresh', {}, expect.anything())
   })
 })
 
@@ -75,7 +82,7 @@ describe('createWriteFileBytes', () => {
 
     await save(FILE, Uint8Array.from([0, 255, 16]), 'v1', signal)
 
-    expect(writeBytes).toHaveBeenCalledWith(SESSION, PATH, 'AP8Q', { expectedVersion: 'v1' }, signal)
+    expect(writeBytes).toHaveBeenCalledWith(SESSION, { path: PATH }, 'AP8Q', { expectedVersion: 'v1' }, signal)
   })
 
   it('writes without a guard when the editor read no version', async () => {
@@ -86,6 +93,6 @@ describe('createWriteFileBytes', () => {
 
     await save(FILE, new Uint8Array(), undefined, new AbortController().signal)
 
-    expect(writeBytes).toHaveBeenCalledWith(SESSION, PATH, '', {}, expect.anything())
+    expect(writeBytes).toHaveBeenCalledWith(SESSION, { path: PATH }, '', {}, expect.anything())
   })
 })

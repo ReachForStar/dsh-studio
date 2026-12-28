@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-commands",
   "description": "Plugin-owned human command registry for DeepSeek Harness UIs",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -22,10 +22,6 @@
       "types": "./lib/types/types.d.ts",
       "default": "./lib/types/types.js"
     },
-    "./draining": {
-      "types": "./lib/types/draining.d.ts",
-      "default": "./lib/types/draining.js"
-    },
     "./typert": {
       "types": "./lib/typert.host.d.ts",
       "default": "./lib/typert.host.js"
@@ -40,6 +36,10 @@
     "./builtin": {
       "types": "./lib/types/builtin.d.ts",
       "default": "./lib/types/builtin.js"
+    },
+    "./draining": {
+      "types": "./lib/types/draining.d.ts",
+      "default": "./lib/types/draining.js"
     }
   },
   "files": [

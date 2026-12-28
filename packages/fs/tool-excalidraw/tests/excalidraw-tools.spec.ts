@@ -53,7 +53,10 @@ function bench(workspacePath?: string, config: { chromePath?: string } = {}) {
     },
     get(name: string) {
       if (name !== 'workspaceRegistry' || workspacePath === undefined) return undefined
-      return { list: () => [{ path: workspacePath, sessionIds: ['session-1'] }] }
+      return {
+        list: () => [{ defaultEnvironmentId: 'env-1', sessionIds: ['session-1'] }],
+        environments: { mainDirectory: () => workspacePath },
+      }
     },
   }
   apply(ctx as unknown as Context, config)

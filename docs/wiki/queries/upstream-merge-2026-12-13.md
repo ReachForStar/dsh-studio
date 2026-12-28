@@ -59,3 +59,8 @@ status: active
 - `pnpm run test:docs`：22/22 通过。
 - 全量 `pnpm run test`：3,542 个测试文件通过 / 24 跳过；74,271 项通过 / 1 项既定期望失败 / 258 跳过 / 0 失败。
 - 已知本地门禁红项（非本轮引入、fork 记录在案）：`verify-package-dependencies` 的 `isSurfaceEligibleType` 分类、a2a 包的 `verify-plugin-entry-exports` / `verify-typed-errors` / `verify-no-unknown-casts`、`deploy/a2a` 的裸 `tsc` 脚本。
+
+## 关联页面
+
+- 规格页：[upstream-merge-2026-12-13.md](../specs/upstream-merge-2026-12-13.md)
+- 上一轮：[upstream-merge-2026-12-09.md](upstream-merge-2026-12-09.md)

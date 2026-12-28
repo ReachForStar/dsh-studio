@@ -30,7 +30,7 @@ export const FRAME_DEFAULTS = { compression: 'zstd', frameEvents: 64 } as const 
 export function sqliteLogs(path: string, root: string, overrides: Partial<SqliteStoreOptions> = {}): SqliteStore {
   return new SqliteStore({ path, legacyRoot: root, ...FRAME_DEFAULTS,
     acquireCreationLease: header => SessionWriteLease.acquire(sessionDir(root, header.cwd, header.id), header.id),
-    publish: async () => {}, report: () => {}, ...overrides })
+    publish: async () => {}, report: () => {}, notifyFlushed: () => {}, ...overrides })
 }
 
 const storedFrame = z.object({ start_seq: z.number(), end_seq: z.number(), codec: z.number(), payload: z.instanceof(Uint8Array) })

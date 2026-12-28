@@ -1645,3 +1645,12 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - session format 回退到 V4：保留 `backend`、`assistant/peer-message`、`side`/`rewind` 等 fork 增补，删除 V5/V6 迁移包与历史记录，快照与持久化目录按 V4 重生成。
 - 验证：typecheck 5/5、build 10/10、test 通过、hygiene 全绿、doc-sync 43/43、test:docs 22/22、test:web:ci 通过。
 - 详见[合并上游 0.3.0-rc.4](queries/upstream-merge-2026-12-18.md)。
+
+## [2026-12-28] chore | 合并上游 0.4.0-rc.1 到 develop
+
+- 合并 `upstream/master`（0.3.0-rc.4 之后 874 个提交至 `dsh-v0.4.0-rc.1`），658 个初始冲突按来源取舍清零；保留 pi 后端、SQLite 持久化删除预留、A2A、xingchen、SSH/SFTP、ui-polish、Excalidraw、paper-reader、no-telemetry 与 CUA 扩展。
+- 446 个冲突 `package.json` 用三方 JSON 合并，fork 包版本统一对齐 `0.4.0-rc.1`；lockfile、文档目录、持久化记录、历史格式、翻译配对与快照全部由生成器/install 重生成。
+- 跨包 API 适配：`AgentFactory.start(request)` + fork 后端多工厂、`workspace-files` 写入/删除、`workspace-controller` 删除错误映射并补 `session-persistence` 依赖、`client/modules` 拆分 `chunk-closure.ts`、tool catalog 补 fork 工具条目。
+- 快照与 Web 套件：compaction 场景按 `resolveCompactSpec` 重标阈值、corpus 工具 sidecar 唯一化、Web golden/pin 刷新与浏览器右栏/紧凑布局/菜单对齐等待稳定、恢复 `data-conversation-composer-overlay` 标记、fixture 补 `allowedHosts`/`blockedHosts`。
+- 验证：typecheck 5/5、build 10/10、hygiene 36/36、doc-sync 43/43、test:docs 22/22、lint 通过；test:snapshot 307 项 0 失败；全量 test 75534 项 0 失败（`--maxWorkers=12`）；`test:web:ci` 4 workers 303 文件 / 1291 项 0 失败（宿主 inotify 上限导致 8 workers 报 EMFILE）。
+- 详见[合并上游记录](queries/upstream-merge-2026-12-28.md)，规格见 `specs/upstream-merge-2026-12-28.md`。

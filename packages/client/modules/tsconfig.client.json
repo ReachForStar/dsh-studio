@@ -7,11 +7,16 @@
   },
   "include": [
     "src/client",
+    "src/boot-graph.ts",
+    "src/chunk-closure.ts",
     "src/chunks.ts",
     "src/protocol.ts",
     "src/types.ts"
   ],
   "references": [
+    {
+      "path": "../../host/webserver/tsconfig.client.json"
+    },
     {
       "path": "../../../vendor/cordis"
     },

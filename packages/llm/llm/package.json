@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-llm",
   "description": "Provider-neutral LLM service interface for the DeepSeek Harness",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -26,17 +26,9 @@
       "types": "./lib/types/message.d.ts",
       "default": "./lib/types/message.js"
     },
-    "./discovery-listing": {
-      "types": "./lib/types/discovery-listing.d.ts",
-      "default": "./lib/types/discovery-listing.js"
-    },
     "./assistant-stream": {
       "types": "./lib/types/assistant-stream.d.ts",
       "default": "./lib/types/assistant-stream.js"
-    },
-    "./route": {
-      "types": "./lib/types/route.d.ts",
-      "default": "./lib/types/route.js"
     },
     "./typert": {
       "types": "./lib/typert.host.d.ts",
@@ -48,7 +40,15 @@
     },
     "./src/*": "./src/*",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./discovery-listing": {
+      "types": "./lib/types/discovery-listing.d.ts",
+      "default": "./lib/types/discovery-listing.js"
+    },
+    "./route": {
+      "types": "./lib/types/route.d.ts",
+      "default": "./lib/types/route.js"
+    }
   },
   "files": [
     "locale/*.json",

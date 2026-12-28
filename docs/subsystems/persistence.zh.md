@@ -4,7 +4,7 @@
 
 事件日志的**持久性 seam**。[session.md](session.zh.md) 描述了内存中的 `Session`：仅追加的 `SessionEvent` 日志即为真源。本页描述如何使该日志持久化：抽象的 `SessionPersistence` 服务、它的提供方模型与随产品交付的 JSONL 后端、flush 检查点、崩溃恢复，以及随日志一同存储的元数据头。日志承载的事件词汇在生成的[持久化日志事件目录](../persistence-catalog.zh.md)中逐项列举。
 
-该 seam 是一个[能力 seam](../glossary.zh.md#capability-seam)：一个抽象服务（[dsh-session-persistence](../../packages/session/session-persistence)，`ctx.sessionPersistence`）在现有 `SessionEvent` 上暴露 `create`/`open`/`stat`/`list`/`delete`——**没有平行的持久化事件类型**——其中 `create` 与 `open` 返回逐会话的 `SessionHandle`（`read`/`append`/`flush`/`close`），它承载全部日志访问与单写者所有权。仓库随产品交付 [dsh-session-persistence-jsonl](../../packages/session/session-persistence-jsonl) 作为其 provider；仓库外 provider 可以实现同一服务约定。见[基于句柄的持久化 Agent Note](../../.agents/notes/implemented/architecture/2026-08-27-handle-based-session-persistence.zh.md)与 [session-persistence reference](../../packages/session/session-persistence/README.zh.md)。
+该 seam 是一个[能力 seam](../glossary.zh.md#capability-seam)：一个抽象服务（[dsh-session-persistence](../../packages/session/session-persistence)，`ctx.sessionPersistence`）在现有 `SessionEvent` 上暴露 `create`/`open`/`stat`/`list`——**没有平行的持久化事件类型**——其中 `create` 与 `open` 返回逐会话的 `SessionHandle`（`read`/`append`/`flush`/`close`），它承载全部日志访问与单写者所有权。仓库随产品交付 [dsh-session-persistence-jsonl](../../packages/session/session-persistence-jsonl) 作为其 provider；仓库外 provider 可以实现同一服务约定。见 [session-persistence reference](../../packages/session/session-persistence/README.zh.md)。
 
 ## `SessionHandle`——通向已存储会话的一条打开通道
 
@@ -194,7 +194,6 @@ interface SessionHeader {
    * would replay history the model can no longer act on.
    */
   readonly agentPreset?: string
-
   /**
    * The loop backend this session is driven by; absent means `dsh` (see
    * {@link AgentBackend}). Durable so a resume routes back to the same loop.
@@ -210,8 +209,6 @@ interface SessionHeader {
 ## Session 头部与元数据
 
 Session 数据承载头部、继承切点、事件日志与可写句柄。`SessionHeaderMeta` 列出调用方提供的存储字段；`SessionDataService.create(id, meta?, options?)` 通过 `buildSessionHeader(id, meta?)` 在内部构建头部，后者仍公开给需要为持久化写入或导入提供完整显式头部的调用方。头部创建、存储句柄、fork 父来源与中断轮次修复属于 `SessionDataService`；构造 `Session` 只消费得到的数据。
-
-调用方可以提供已校验的绝对 `cwd`、`parentSession` 谱系、`isSeeded` 谱系标记、可选的粗粒度 `origin`、`delegationDepth`、用于组装该 agent（智能体）的 `agentPreset`、驱动循环的 `backend` 以及已有的 `createdAt`。seeded 创建必须显式提供与 inherited prefix 完全相等的 seed 和精确 cut；构造 `Session` 时会先在该 cut 追加 child-owned tagged end-seed marker，setup 再添加 child-owned event。`origin: 'subagent'` 让产品导航能够隐藏重复的 child 行；它不证明描述符有效，也不证明 child 可以恢复。
 
 ```ts type-equiv
 /**
@@ -236,7 +233,7 @@ interface SessionHeaderMeta {
 }
 ```
 
-直接回放使用 `ctx.agents.create({ sessionId, seed, meta })`。fork 则提供 `seed`、`parentSource: { sessionId, endSeq }`、`inheritedEventCount` 和 `meta.isSeeded: true`：父来源指定父会话，以及 seed 与它共享的前缀的不包含末端位置的长度。`sessionData` provider 校验完整的子日志，并向 `SessionPersistence.create()` 传入 `{ sessionId, endSeq, continuation }` 形式的 `parentSource`，其中 `continuation` 是子会话从 `endSeq` 起的事件。后端等待打开的父写者存储其已接受的事件，以引用或复制的方式从父会话的已存储日志取得前 `endSeq` 个事件，并在存储该前缀和 continuation 后才返回写句柄。只有经 agent-loop 发布的 Session 才遵循实时持久化路径。将持久化 Session 恢复为实时 Agent 使用 `ctx.agents.resume({ resumeSessionId })`。
+直接回放时，等待 `ctx.sessionData.create(sessionId, meta, { seed, signal })` 返回。执行 fork 时，等待 `parent.session.readonlyView().fork(childId, { at, meta, signal })` 返回。将取得的数据交给 `ctx.agents.createFromData(data, { signal })`。fork 提供 `seed`、`parentSource: { sessionId, endSeq }`、`inheritedEventCount` 和 `meta.isSeeded: true`。`parentSource` 指定父会话和继承前缀的结束位置，不包含该位置的事件。`sessionData` provider 校验完整的子日志，并向 `SessionPersistence.create()` 传入 `{ sessionId, endSeq, continuation }` 形式的 `parentSource`，其中 `continuation` 是子会话从 `endSeq` 起的事件。后端等待打开的父写者存储其已接受的事件，以引用或复制的方式从父会话的已存储日志取得前 `endSeq` 个事件，并在存储该前缀和 continuation 后才返回写句柄。只有经 agent-loop 发布的 Session 才遵循实时持久化路径。将持久化 Session 恢复为实时 Agent 使用 `ctx.agents.resume({ resumeSessionId })`。
 
 ## 构造模式与准备所有权
 
@@ -294,12 +291,14 @@ declare class SessionPreparation implements Disposable {
 
 ## 轻量源修订号
 
-派生读取模型的消费方会在加载完整事件日志之前比较一个低开销的不透明修订号。该修订号是来自 `stat`/`list` 的逐后端实例变更令牌：修订号相等可视为日志未变；不相等则不作任何承诺，且写所有权的变动绝不会改变修订号。session-query 以它为键管理冷读缓存；该令牌在 open、read 或 resume 中不起任何作用。
+派生读取模型的消费方会在加载完整事件日志之前比较一个低开销的不透明修订号。该修订号是来自 `stat`/`list` 的变更令牌：在 `persistenceId` 标识的存储的不同实例与进程重启之间可比较；没有 `persistenceId` 时只在同一后端实例内可比较。修订号相等可视为日志未变；不相等则不作任何承诺，且写所有权的变动绝不会改变修订号。替换存储的文件（例如恢复备份）可能让不同的日志重新得到先前的修订号。session-query 以它为键管理冷读缓存；该令牌在 open、read 或 resume 中不起任何作用。
 
 ```ts type-equiv
 /**
  * Backend-owned token that identifies both one storage source and one revision
- * of a persisted session log.
+ * of a persisted session log. Revisions compare across service instances of the
+ * store one {@link SessionPersistenceId} names, and only within one service
+ * instance for a backend without that identity.
  */
 type SessionPersistenceRevision = Branded<'SessionPersistenceRevision'>
 ```
@@ -331,9 +330,18 @@ interface SessionPersistenceSnapshot {
 
 可选的 `eventCount`/`sizeBytes` 字段仍是供明确需要它们的 consumer 使用的低成本 backend observation。Session 列表不借助这两个字段打开冷日志，只读取 header 与经过 identity 校验的 projection cache hint，因此 cache 或 Session format 升级不会把启动变成 body scan。
 
+<a id="session-deletion"></a>
+
+## 会话删除
+
+删除是可选的后端能力，由 `capabilities().delete` 报告。`reserveDeletion(id)` 不等待地获取并持有该会话的跨进程写锁，返回 `SessionDeletionReservation`。本进程或其他进程有写入者持有该会话时，它以 `SessionAlreadyOwnedError` 拒绝；后端不能删除时，以错误码为 `SESSION_DELETE_UNSUPPORTED` 的 `HarnessError` 拒绝。会话不存在时仍返回预留，它只持有发起进程内的写认领。
+- 持有预留期间，已存储会话在任何进程中的 `create` 与写模式打开都会被拒绝；尚无存储历史的会话只在持有预留的进程内被拒绝。`open(id, 'read')`、`stat` 与 `list` 照常工作，所以所有者在删除前仍能读取日志。`reservation.delete()` 删除已存储历史；之后 `stat` 返回 `undefined`，`list` 不再包含该会话，`open` 抛出 `SessionPersistenceNotFoundError`。`reservation.release()` 与释放（dispose）都会结束预留而不删除。预留只在持有它的进程存活期间有效。
+
+删除一个会话绝不改变其他已存储会话：以复制的 `parentSource` 前缀从它创建的 fork 保留各自的历史。JSONL 后端先把会话目录重命名为残留再删除；SQLite 后端因为 fork 共享已存储的 Segment 而报告 `delete: false`。
+
 ## 后端
 
-随产品交付的多个 provider 实现抽象 `SessionPersistence` 约定（`create`/`open`/`stat`/`list`/`delete`，逐会话 `SessionHandle` 承载 `read`/`append`/`flush`/`close`，全程可选支持取消），并通过共享的持久化契约套件：
+随产品交付的多个 provider 实现抽象 `SessionPersistence` 约定（`create`/`open`/`stat`/`list`，逐会话 `SessionHandle` 承载 `read`/`append`/`flush`/`close`，全程可选支持取消），并通过共享的持久化契约套件：
 
 - **[dsh-session-persistence-jsonl](../../packages/session/session-persistence-jsonl)**——逐会话仅追加的逻辑 JSONL 日志，默认存储为带 checksum 的连续 Zstandard frame，也可配置为原始行；具备崩溃安全的原子实体化、逐批 `fsync` 的 append，以及在第一次新 append 之前截断撕裂尾部。`stat`/`list` 携带 `sizeBytes` 与尽力而为的、由 `fs.stat` 派生的修订号。
 - **[dsh-session-persistence-sqlite](../../packages/session/session-persistence-sqlite)**——带索引元数据及前驱关联 Segment 的逻辑 JSON 事件存储，每个事件一行，序号、类型和时间各占一列，较大的载荷默认以 Zstandard 压缩，另有派生表供 SQL 查询模型调用、工具调用和上下文压缩。此可选提供者在首次打开时导入现有 JSONL，并协调并发读者及每个 Session 的唯一写者；`stat`/`list` 不导入历史。
@@ -379,6 +387,13 @@ Visibility: a created session is observable through `stat`/`list`/`open` in this
 Freshness: once an `append` or `flush` resolves, reads started afterwards on this backend instance observe at least that prefix.
 
 ```ts cordis-catalog
+/**
+ * Immediately emit any coalesced `session-persistence/flush` notifications
+ * with per-listener containment and clear the pending window timer. A derived
+ * index calls it before it trusts its view of the store.
+ */
+drainFlushed(): void
+
 /**
  * Create a new stored session and take its write ownership.
  * With `parentSource`, store the complete fork history before resolving:
@@ -431,12 +446,15 @@ abstract flush(): Promise<void>
  * Observe one stored session without reading its event log or taking
  * ownership.
  *
- * The snapshot's `revision` is an opaque change token comparable only
- * against revisions from the same service instance and session id: equal
- * revisions may be treated as an unchanged log; unequal revisions promise
- * nothing. Write-ownership churn does not change a revision. It exists for
- * derived read-model caches keyed off `stat`/`list`; it plays no part in
- * open, read, or resume.
+ * The snapshot's `revision` is an opaque change token for one session id:
+ * equal revisions may be treated as an unchanged log; unequal revisions
+ * promise nothing. Revisions compare across service instances and process
+ * restarts of the store that {@link SessionPersistence.persistenceId} names;
+ * a backend without a `persistenceId` compares them only within one service
+ * instance. Replacing the store's files, such as restoring a backup, can
+ * repeat an earlier revision for a different log. Write-ownership churn does
+ * not change a revision. It exists for derived read-model caches keyed off
+ * `stat`/`list`; it plays no part in open, read, or resume.
  * @param id - the stored session to observe.
  * @param options - optional cancellation.
  * @returns the snapshot, or `undefined` when the session does not exist.
@@ -451,22 +469,52 @@ abstract stat(id: SessionId, options?: SessionPersistenceStatOptions): Promise<S
 abstract list(options?: SessionPersistenceListOptions): Promise<readonly SessionPersistenceSnapshot[]>
 
 /**
- * Permanently remove one stored session: its complete durable artifact set,
- * including historical format generations and session-local files. This is
- * the only destructive persistence operation; callers own every other
- * reference to the session (workspace accounting, archive and pin sets,
- * derived read models) and must drop it themselves.
- *
- * An unknown id resolves `false` without writing, so a retry after a crash
- * that already removed the artifact is not an error. A session with a live
- * write handle — this process's or another process's — rejects with
- * {@link SessionAlreadyOwnedError} and removes nothing.
- * @param id - the stored session to remove.
- * @param options - optional cancellation.
- * @returns true when an artifact was removed, false when none existed.
- * @throws {SessionAlreadyOwnedError} while the session is open for writing.
+ * Report the optional operations this backend supports.
+ * @returns the backend's fixed capability set.
  */
-abstract delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean>
+abstract capabilities(): SessionPersistenceCapabilities
+
+/**
+ * Take and keep the session's cross-process write lock for deletion,
+ * without waiting. A session that does not exist still yields a
+ * reservation, which holds only this process's write claim.
+ * @param id - the session to reserve.
+ * @param options - optional cancellation.
+ * @returns the held reservation; the caller must delete or release it.
+ * @throws {SessionAlreadyOwnedError} when this process has an active writer
+ *   for the session or another process holds its write lock.
+ * @throws {HarnessError} with `SESSION_DELETE_UNSUPPORTED` when
+ *   {@link capabilities} reports `delete: false`.
+ */
+abstract reserveDeletion( id: SessionId, options?: SessionPersistenceReserveDeletionOptions, ): Promise<SessionDeletionReservation>
+```
+
+Types: [SessionId](core.zh.md)
+
+Source: [`packages/session/session-persistence/src/index.ts`](../../packages/session/session-persistence/src/index.ts)
+
+<a id="session-persistence-events"></a>
+
+### `session-persistence/*` events
+
+<a id="session-persistenceflush--emit"></a>
+
+#### `session-persistence/flush` — emit
+
+Coalesced notification that one or more Sessions' durable representations changed in the mounted persistence backend (materialization, batch append, format or store migration, cold-archive restoration, or deletion). Emissions are batched over a coalescing window (at most 5 Hz) and drained immediately on `drainFlushed()` or service teardown. Derived indexes reconcile the reported Sessions by point `stat` without full-store listings.
+
+```ts cordis-catalog
+/**
+ * Coalesced notification that one or more Sessions' durable representations changed
+ * in the mounted persistence backend (materialization, batch append, format or store
+ * migration, cold-archive restoration, or deletion). Emissions are batched over a
+ * coalescing window (at most 5 Hz) and drained immediately on `drainFlushed()`
+ * or service teardown. Derived indexes reconcile the reported Sessions by
+ * point `stat` without full-store listings.
+ * @param sessionIds - deduplicated stored Session identities flushed in the window.
+ * @mode emit
+ */
+'session-persistence/flush'(sessionIds: readonly SessionId[]): void
 ```
 
 Types: [SessionId](core.zh.md)

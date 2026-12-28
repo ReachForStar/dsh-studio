@@ -128,6 +128,8 @@ export interface SqliteStoreOptions {
   readonly acquireCreationLease: (header: SessionHeader) => Promise<{ release(): Promise<void> }>
   /** Report a background live-write failure; the Session's next durability barrier retries and rejects. */
   readonly report: (id: SessionId, error: unknown) => void
+  /** Notify derived observers after a Session's durable SQLite rows commit or materialize. */
+  readonly notifyFlushed: (id: SessionId) => void
 }
 
 /** Trace persistence over private predecessor-linked Segments in one SQLite database. */
@@ -140,6 +142,7 @@ export class SqliteStore {
   private readonly published: (id: SessionId) => Promise<void>
   private readonly acquireCreationLease: SqliteStoreOptions['acquireCreationLease']
   private readonly report: (id: SessionId, error: unknown) => void
+  private readonly notifyFlushed: (id: SessionId) => void
   private readonly pendingCreates = new Map<SessionId, {
     header: SessionHeader
     inheritedCount: number
@@ -165,6 +168,7 @@ export class SqliteStore {
     this.published = options.publish
     this.acquireCreationLease = options.acquireCreationLease
     this.report = options.report
+    this.notifyFlushed = options.notifyFlushed
   }
 
   private corruption(context: string, error: unknown): SessionPersistenceCorruptionError {
@@ -885,6 +889,7 @@ export class SqliteStore {
       for (const entry of group) {
         if (failures.has(entry)) { entry.reject(failures.get(entry)); continue }
         this.pendingCreates.delete(entry.header.id)
+        this.notifyFlushed(entry.header.id)
         this.route(entry.header.id).then(entry.resolve, entry.reject)
       }
     }
@@ -931,6 +936,7 @@ export class SqliteStore {
     const db = await this.database()
     this.transaction(db, () => { this.ensureRow(db, header) })
     this.pendingCreates.delete(header.id)
+    this.notifyFlushed(header.id)
     await this.route(header.id)
   }
 
@@ -1080,10 +1086,18 @@ export class SqliteStore {
   /**
    * Register live-event and durability listeners for the provider lifetime.
    * @param ctx - owning parent scope, disposed after injected consumers.
-   * @param beforeClose - optional admitted-import settlement before handle teardown.
+   * @param beforeClose - admitted-import settlement before handle teardown.
+   * @param afterClose - callback invoked after handles close.
    */
-  install(ctx: Context, beforeClose?: () => Promise<void>): void {
-    ctx.effect(() => async () => { await beforeClose?.(); await this.close() })
+  install(ctx: Context, beforeClose: () => Promise<void>, afterClose: () => void): void {
+    ctx.effect(() => async () => {
+      try {
+        await beforeClose()
+        await this.close()
+      } finally {
+        afterClose()
+      }
+    })
     ctx.on('session/event', (session, event) => {
       const handle = this.writers.get(session.id)
       if (handle !== undefined) void handle.receive(event).catch((error: unknown) => {

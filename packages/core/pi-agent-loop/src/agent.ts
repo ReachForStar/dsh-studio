@@ -147,6 +147,9 @@ export class PiLoopAgent implements Agent {
     return this.active > 0 || this.piSession.isStreaming ? 'running' : 'idle'
   }
 
+  /** Pi consumes its own prompt/steer queue; the inert inbox leaves nothing to wake. */
+  wake(): void {}
+
   followup(message: UserMessage): void {
     const text = userText(message)
     // Carry the dsh request source (its rpcId retires the browser's local

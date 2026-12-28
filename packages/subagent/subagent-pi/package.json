@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-subagent-pi",
   "description": "One-shot Pi coding agent subagent provider over the Pi RPC protocol",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },

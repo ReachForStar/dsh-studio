@@ -1,6 +1,7 @@
 /** Provider-neutral webhook deliveries, rules, and Session requests. */
 
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
+import type { WorkspaceId } from '@deepseek-ai/dsh-workspace'
 import type { WebhookDeliveryId, WebhookRuleId, WebhookSourceId } from './brand.ts'
 export type { WebhookDeliveryId, WebhookRuleId, WebhookSourceId } from './brand.ts'
 
@@ -35,12 +36,20 @@ export interface WebhookModelSelection {
   readonly maxTokens?: number
 }
 
-/** Create and prompt one root Session. */
+/** The sole runtime action: create and prompt one root Session. */
 export interface WebhookSessionRequest {
   /** Action discriminant; omitted means the same thing as `session`. */
   readonly kind?: 'session'
-  /** Existing local directory to resolve or create as a Web Workspace. */
-  readonly workspacePath: string
+  /**
+   * Workspace the Session belongs to; the Session starts in the main directory of that Workspace's environment.
+   * A request names its Workspace by this id or by `workspacePath`, not both.
+   */
+  readonly workspaceId?: WorkspaceId
+  /**
+   * Existing local directory. The Session belongs to the one Workspace that starts there, which is created when
+   * none does. The request fails when several Workspaces start there; `workspaceId` names one of them.
+   */
+  readonly workspacePath?: string
   /** Explicit Session title. */
   readonly title: string
   /** Non-empty initial text prompt. */
@@ -53,28 +62,25 @@ export interface WebhookSessionRequest {
   readonly model?: WebhookModelSelection
 }
 
-/** One action a rule may request for a delivery. */
-export type WebhookAction = WebhookSessionRequest
-
-/** Trusted code that optionally requests one action for a delivery. */
+/** Trusted code that optionally creates one Session for a delivery. */
 export interface WebhookRule<K extends string = string> {
   /** Globally unique diagnostic identity. */
   readonly id: WebhookRuleId
   /** Provider kind this rule receives. */
   readonly kind: K
   /**
-   * Run arbitrary trusted code and optionally request one action.
+   * Run arbitrary trusted code and optionally request one Session.
    * @param delivery - immutable authenticated provider data.
    * @param signal - aborts when this registration or the runtime unloads.
-   * @returns one action request, or `null` for no action.
+   * @returns one Session request, or `null` for no action.
    */
   run(
     delivery: Readonly<VerifiedWebhookDelivery<K>>,
     signal: AbortSignal,
-  ): WebhookAction | null | Promise<WebhookAction | null>
+  ): WebhookSessionRequest | null | Promise<WebhookSessionRequest | null>
 }
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     /** Programmatic input admitted from one verified webhook rule. */
     webhook: {

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-experimental-voice-input-bundle",
   "description": "Experimental voice input with DeepSeek cloud recognition through a DeepSeek account or API key, and optional local SenseVoice",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"
@@ -49,7 +49,8 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.2",
+    "@deepseek-ai/cordis-plugin-loader": "workspace:~"
   },
   "dsh": {
     "bundle": {

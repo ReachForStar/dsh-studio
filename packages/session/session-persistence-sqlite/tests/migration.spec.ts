@@ -18,9 +18,9 @@ const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id, createdAt: 
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'sqlite-import-sequence-'))
   const sqlite = new SqliteStore({ path: join(root, 'sessions.sqlite'), legacyRoot: root, ...FRAME_DEFAULTS,
-    acquireCreationLease: async () => ({ release: async () => {} }), publish: async () => {}, report: () => {} })
+    acquireCreationLease: async () => ({ release: async () => {} }), publish: async () => {}, report: () => {}, notifyFlushed: () => {} })
   const jsonl: JsonlBackend = {
-    hasStoredJsonl: async () => true, list: async () => [], delete: async () => false,
+    hasStoredJsonl: async () => true, list: async () => [], reserveDeletion: async () => { throw new Error('unused') },
     stat: async () => ({ header, revision: SessionPersistenceRevision('legacy'), eventCount: 0 }),
     prepare: async () => ({ header, inheritedEventCount: SessionLogOffset(0), events: [],
       commit: async publish => publish({ header, inheritedEventCount: SessionLogOffset(0), events: [] }) }),

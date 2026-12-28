@@ -16,9 +16,8 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import type {
   AgentFactory,
   AgentHandle,
-  CreateAgentFromDataOptions,
+  AgentStartRequest,
   CreateAgentOptions,
-  ResumeAgentOptions,
 } from '@deepseek-ai/dsh-agent'
 import { modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
 import type { ModelSelectionProjectionState } from '@deepseek-ai/dsh-agent'
@@ -86,33 +85,29 @@ export class PiLoop extends Service implements AgentFactory {
     this.modelProjectionHandle = await this.ctx.sessionProjections.register(modelSelectionProjectionDefinition)
   }
 
-  async createAgent(_ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
-    return this.launch(options.sessionId, {
-      ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
-      ...options.setup === undefined ? {} : { setup: options.setup },
-    }, 'startup', () => this.ctx.sessionData.create(options.sessionId, options.meta, {
-      ...options.seed === undefined ? {} : { seed: options.seed },
-      ...options.inheritedEventCount === undefined ? {} : { inheritedEventCount: options.inheritedEventCount },
-      ...options.signal === undefined ? {} : { signal: options.signal },
+  /**
+   * Start a Pi-driven Agent from a fresh Session, caller-owned Session data, or a persisted Session.
+   * @param _ownerCtx - caller context (the Pi loop keeps its own scope).
+   * @param request - resolved Session source and initialization settings.
+   * @returns the published handle.
+   */
+  async start(_ownerCtx: Context, request: AgentStartRequest): Promise<AgentHandle> {
+    const options = {
+      ...request.agentOptions === undefined ? {} : { agentOptions: request.agentOptions },
+      ...request.setup === undefined ? {} : { setup: request.setup },
+    }
+    if (request.kind === 'data') {
+      return this.launch(request.data.header.id, options, 'startup', () => Promise.resolve(request.data))
+    }
+    if (request.kind === 'resume') {
+      // A pi session's dsh log lives in persistence; resume must rehydrate its
+      // history and header cwd like the dsh loop does, otherwise the reopened
+      // session loses every prior message and falls back to process.cwd.
+      return this.launch(request.sessionId, options, 'resume', () => this.ctx.sessionData.open(request.sessionId, { mode: 'write' }))
+    }
+    return this.launch(request.sessionId, options, 'startup', () => this.ctx.sessionData.create(request.sessionId, request.meta, {
+      ...request.signal === undefined ? {} : { signal: request.signal },
     }))
-  }
-
-  async resume(_ownerCtx: Context, options: ResumeAgentOptions): Promise<AgentHandle> {
-    // A pi session's dsh log lives in persistence; resume must rehydrate its
-    // history and header cwd like the dsh loop does, otherwise the reopened
-    // session loses every prior message and falls back to process.cwd.
-    return this.launch(options.resumeSessionId, {
-      ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
-      ...options.setup === undefined ? {} : { setup: options.setup },
-    }, 'resume', () => this.ctx.sessionData.open(options.resumeSessionId, { mode: 'write' }))
-  }
-
-  async createFromData(_ownerCtx: Context, data: SessionData, options: CreateAgentFromDataOptions): Promise<AgentHandle> {
-    const source = options.mode === 'create' ? 'startup' : 'resume'
-    return this.launch(data.header.id, {
-      ...options.agentOptions === undefined ? {} : { agentOptions: options.agentOptions },
-      ...options.setup === undefined ? {} : { setup: options.setup },
-    }, source, () => Promise.resolve(data))
   }
 
   /**

@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, readFile, stat, symlink, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
 import { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -15,6 +15,9 @@ import { WorkspaceFiles, type WorkspaceFileScope } from '../src/index.ts'
 import { failureOf, openWorkspace, signal, type Harness } from './harness.ts'
 
 let harness: Harness
+
+/** Wire location for one test path; relative spellings resolve inside the workspace. */
+const at = (path: string): { path: string } => ({ path: isAbsolute(path) ? path : join(harness.workspace, path) })
 
 beforeEach(async () => { harness = await openWorkspace('dsh-workspace-files-remove-') })
 afterEach(async () => { await harness.dispose() })
@@ -28,14 +31,14 @@ describe('workspaceFiles.delete', () => {
   it('deletes a file and reports what it was', async () => {
     await writeFile(join(harness.workspace, 'file.txt'), 'gone soon')
 
-    expect(await harness.endpoint().delete(harness.scope, 'file.txt', {}, signal())).toEqual({ kind: 'file' })
+    expect(await harness.endpoint().delete(harness.scope, at('file.txt'), {}, signal())).toEqual({ kind: 'file' })
     expect(await exists(join(harness.workspace, 'file.txt'))).toBe(false)
   })
 
   it('deletes an empty directory without the recursive flag', async () => {
     await mkdir(join(harness.workspace, 'empty'))
 
-    expect(await harness.endpoint().delete(harness.scope, 'empty', {}, signal())).toEqual({ kind: 'directory' })
+    expect(await harness.endpoint().delete(harness.scope, at('empty'), {}, signal())).toEqual({ kind: 'directory' })
     expect(await exists(join(harness.workspace, 'empty'))).toBe(false)
   })
 
@@ -43,11 +46,11 @@ describe('workspaceFiles.delete', () => {
     await mkdir(join(harness.workspace, 'tree', 'deep'), { recursive: true })
     await writeFile(join(harness.workspace, 'tree', 'deep', 'leaf.txt'), 'leaf')
 
-    expect(await failureOf(harness.endpoint().delete(harness.scope, 'tree', {}, signal())))
-      .toEqual({ code: 'workspace-file/not-empty', details: { path: 'tree' } })
+    expect(await failureOf(harness.endpoint().delete(harness.scope, at('tree'), {}, signal())))
+      .toEqual({ code: 'workspace-file/not-empty', details: { path: join(harness.workspace, 'tree') } })
     expect(await exists(join(harness.workspace, 'tree', 'deep', 'leaf.txt'))).toBe(true)
 
-    expect(await harness.endpoint().delete(harness.scope, 'tree', { recursive: true }, signal()))
+    expect(await harness.endpoint().delete(harness.scope, at('tree'), { recursive: true }, signal()))
       .toEqual({ kind: 'directory' })
     expect(await exists(join(harness.workspace, 'tree'))).toBe(false)
   })
@@ -57,7 +60,7 @@ describe('workspaceFiles.delete', () => {
     await writeFile(target, 'still here')
     await symlink(target, join(harness.workspace, 'link.txt'))
 
-    expect(await harness.endpoint().delete(harness.scope, 'link.txt', {}, signal())).toEqual({ kind: 'symlink' })
+    expect(await harness.endpoint().delete(harness.scope, at('link.txt'), {}, signal())).toEqual({ kind: 'symlink' })
     expect(await exists(join(harness.workspace, 'link.txt'))).toBe(false)
     expect(await readFile(target, 'utf8')).toBe('still here')
   })
@@ -67,9 +70,9 @@ describe('workspaceFiles.delete', () => {
     await writeFile(outside, 'outside')
     await symlink(harness.outside, join(harness.workspace, 'out'))
 
-    expect(await failureOf(harness.endpoint().delete(harness.scope, outside, {}, signal())))
+    expect(await failureOf(harness.endpoint().delete(harness.scope, at(outside), {}, signal())))
       .toEqual({ code: 'workspace-file/outside-workspace', details: { path: outside } })
-    expect(await failureOf(harness.endpoint().delete(harness.scope, join(harness.workspace, 'out', 'reachable.txt'), {}, signal())))
+    expect(await failureOf(harness.endpoint().delete(harness.scope, at(join(harness.workspace, 'out', 'reachable.txt')), {}, signal())))
       .toEqual({
         code: 'workspace-file/outside-workspace',
         details: { path: join(harness.workspace, 'out', 'reachable.txt') },
@@ -78,7 +81,7 @@ describe('workspaceFiles.delete', () => {
   })
 
   it('refuses the workspace root itself', async () => {
-    expect(await failureOf(harness.endpoint().delete(harness.scope, harness.workspace, { recursive: true }, signal())))
+    expect(await failureOf(harness.endpoint().delete(harness.scope, at(harness.workspace), { recursive: true }, signal())))
       .toEqual({ code: 'workspace-file/outside-workspace', details: { path: harness.workspace } })
     expect(await exists(harness.workspace)).toBe(true)
   })
@@ -95,7 +98,7 @@ describe('workspaceFiles.delete', () => {
       contains: () => true,
       remove: async () => { throw new FsError('the disk caught fire', 'FS_IO_ERROR') },
     } as never)
-    const scope: WorkspaceFileScope = { sessionId: SessionId('s-test'), workspaceRoot: '/work' }
+    const scope: WorkspaceFileScope = { sessionId: SessionId('s-test'), roots: [{ host: { kind: 'local' }, rootDir: '/work' }] }
     const service = new WorkspaceFiles(ctx, {
       maxBytes: 1024,
       maxFileBytes: 1024,
@@ -104,11 +107,11 @@ describe('workspaceFiles.delete', () => {
       search: { maxResults: 100, maxEntries: 1000, graceMs: 3000, timeoutMs: 30000, stderrMaxBytes: 65536 },
     })
 
-    await expect(service.delete(scope, '/work/file.txt', {}, signal())).rejects.toThrow('the disk caught fire')
+    await expect(service.delete(scope, { path: '/work/file.txt' }, {}, signal())).rejects.toThrow('the disk caught fire')
   })
 
   it('reports a missing entry as not-found', async () => {
-    expect(await failureOf(harness.endpoint().delete(harness.scope, 'never-was.txt', {}, signal())))
-      .toEqual({ code: 'workspace-file/not-found', details: { path: 'never-was.txt' } })
+    expect(await failureOf(harness.endpoint().delete(harness.scope, at('never-was.txt'), {}, signal())))
+      .toEqual({ code: 'workspace-file/not-found', details: { path: join(harness.workspace, 'never-was.txt') } })
   })
 })

@@ -8,8 +8,9 @@ import pLimit, { type LimitFunction } from 'p-limit'
 import { z } from 'zod'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { SessionAlreadyOwnedError, SessionPersistence, SessionAlreadyExistsError, SessionPersistenceNotFoundError, materializeCreateHeader } from '@deepseek-ai/dsh-session-persistence'
-import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistenceDeleteOptions, SessionPersistenceOpenOptions,
-  SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
+import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistenceOpenOptions,
+  SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot,
+  SessionDeletionReservation, SessionPersistenceReserveDeletionOptions, SessionPersistenceCapabilities } from '@deepseek-ai/dsh-session-persistence'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionHeader } from '@deepseek-ai/dsh-session'
 import { publishNewFileWin32, ensureDurableDirectoryWin32 } from './win32.ts'
@@ -30,10 +31,12 @@ export class SqliteSessionPersistence extends SessionPersistence {
   private readonly jsonl: JsonlBackend
   private readonly listLimit: LimitFunction
   private readonly publishedRoutes = new Set<SessionId>()
+  private readonly deletionReservations = new Set<SessionId>()
   constructor(ctx: Context, owner: Context, config: Config,
     jsonl: JsonlBackend) {
-    super(ctx)
-    this.rootPath = resolve(config.root)
+    const rootPath = resolve(config.root)
+    super(ctx, { kind: 'sqlite', root: rootPath })
+    this.rootPath = rootPath
     this.listLimit = pLimit(config.listConcurrency ?? 3)
     this.directory = join(this.rootPath, '.segments')
     this.sqlite = new SqliteStore({
@@ -44,11 +47,12 @@ export class SqliteSessionPersistence extends SessionPersistence {
       publish: id => this.publish(id),
       acquireCreationLease: header => this.acquireCreationLease(header),
       report: (id, error) => { owner.logger.error(`Segment persistence failed for ${id}; durability checkpoint will reject: ${String(error)}`) },
+      notifyFlushed: (id) => { this.notifyFlushed(id) },
     })
     this.jsonl = jsonl
     this.migration = new LegacySessionMigration(jsonl, this.sqlite,
       async id => await this.selected(id) !== undefined, id => this.publish(id))
-    this.sqlite.install(owner, () => this.migration.close())
+    this.sqlite.install(owner, () => this.migration.close(), () => { this.drainFlushed() })
   }
 
   /**
@@ -156,6 +160,7 @@ export class SqliteSessionPersistence extends SessionPersistence {
   async create(header: SessionHeader, options?: SessionPersistenceCreateOptions) {
     options?.signal?.throwIfAborted()
     const snapshot = materializeCreateHeader(header)
+    if (this.deletionReservations.has(snapshot.id)) throw new SessionAlreadyOwnedError(snapshot.id)
     await this.start()
     await this.sqlite.assertRoutingDatabase()
     // SQLite rejects an existing row itself; only the retained JSONL identity needs this check.
@@ -165,6 +170,7 @@ export class SqliteSessionPersistence extends SessionPersistence {
 
   async open(id: SessionId, access: SessionAccess, options?: SessionPersistenceOpenOptions) {
     options?.signal?.throwIfAborted()
+    if (access === 'write' && this.deletionReservations.has(id)) throw new SessionAlreadyOwnedError(id)
     await this.start()
     return await this.selected(id) ? this.sqlite.open(id, access, options?.signal) : this.migration.open(id, access, options)
   }
@@ -202,27 +208,128 @@ export class SqliteSessionPersistence extends SessionPersistence {
     return [...entries.filter(entry => !known.has(entry.header.id)), ...segmented]
   }
 
-  async delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean> {
+  /**
+   * Report the optional operations this backend supports.
+   * @returns `delete: true`; the frame store removes one Trace's private rows.
+   */
+  capabilities(): SessionPersistenceCapabilities {
+    return { delete: true }
+  }
+
+  /**
+   * Claim the session in this process and take its artifact write lock without waiting.
+   * @param id - the session to reserve.
+   * @param options - optional cancellation.
+   * @returns the held reservation.
+   * @throws {SessionAlreadyOwnedError} when a writer or another reservation holds the session.
+   */
+  async reserveDeletion(id: SessionId, options?: SessionPersistenceReserveDeletionOptions): Promise<SessionDeletionReservation> {
     options?.signal?.throwIfAborted()
     await this.start()
-    // A created-but-unmaterialized Session belongs to its live write handle.
-    if (this.sqlite.ownsWrite(id)) throw new SessionAlreadyOwnedError(id)
+    if (this.deletionReservations.has(id) || this.sqlite.ownsWrite(id)) throw new SessionAlreadyOwnedError(id)
     const snapshot = await this.selected(id, options?.signal)
-    if (snapshot === undefined) return this.jsonl.delete(id, options)
-    const lease = await SessionWriteLease.acquire(sessionDir(this.rootPath, snapshot.header.cwd, id), id)
-    try {
-      options?.signal?.throwIfAborted()
-      const removed = await this.sqlite.delete(id, options?.signal)
-      /* v8 ignore next -- another process removing the routed Trace between the read and the delete is the only way here. */
-      if (!removed) return false
-      this.publishedRoutes.delete(id)
-      await rm(this.markerPath(id), { force: true })
-      await this.syncDirectory()
-      return true
-    } finally {
-      await lease.release()
+    options?.signal?.throwIfAborted()
+    this.deletionReservations.add(id)
+    if (snapshot === undefined) {
+      try {
+        const inner = await this.jsonl.reserveDeletion(id, options)
+        options?.signal?.throwIfAborted()
+        return new SqliteSessionDeletionReservation(this, id, { inner })
+      } catch (error: unknown) {
+        this.deletionReservations.delete(id)
+        throw error
+      }
     }
+    let lease: SessionWriteLease
+    try {
+      lease = await SessionWriteLease.acquire(sessionDir(this.rootPath, snapshot.header.cwd, id), id)
+    } catch (error: unknown) {
+      this.deletionReservations.delete(id)
+      throw error
+    }
+    return new SqliteSessionDeletionReservation(this, id, { lease })
+  }
+
+  /**
+   * Remove the reserved Trace's SQLite rows and routing record.
+   * @param id - reserved session identity.
+   */
+  async deleteReservedTrace(id: SessionId): Promise<void> {
+    const removed = await this.sqlite.delete(id)
+    /* v8 ignore next -- another process removing the routed Trace between reservation and deletion is the only way here. */
+    if (!removed) return
+    this.publishedRoutes.delete(id)
+    await rm(this.markerPath(id), { force: true })
+    await this.syncDirectory()
+  }
+
+  /**
+   * Drop one reservation's in-process claim and release its artifact lock.
+   * @param id - reserved session identity.
+   * @param lease - held artifact lock, absent for a delegated reservation.
+   */
+  async endDeletionReservation(id: SessionId, lease: SessionWriteLease | undefined): Promise<void> {
+    this.deletionReservations.delete(id)
+    await lease?.release()
   }
 
   async flush(): Promise<void> { await this.sqlite.flush() }
+}
+
+/** One held deletion reservation over a SQLite Trace or a delegated JSONL session. */
+class SqliteSessionDeletionReservation implements SessionDeletionReservation {
+  private state: 'held' | 'released' | 'deleted' = 'held'
+  private deleting: Promise<void> | undefined
+
+  constructor(
+    private readonly owner: SqliteSessionPersistence,
+    private readonly id: SessionId,
+    private readonly target: { readonly lease?: SessionWriteLease; readonly inner?: SessionDeletionReservation },
+  ) {}
+
+  /**
+   * Delete the reserved session's stored history, then release the reservation.
+   * @returns resolution after the deletion and release.
+   */
+  delete(): Promise<void> {
+    if (this.state !== 'held') {
+      return Promise.reject(/* plain-error: Reusing an ended reservation is a caller defect. */ new Error(
+        `session "${this.id}": the deletion reservation is already ${this.state}`,
+      ))
+    }
+    this.deleting ??= this.removeHistory()
+    return this.deleting
+  }
+
+  private async removeHistory(): Promise<void> {
+    if (this.target.inner !== undefined) await this.target.inner.delete()
+    else await this.owner.deleteReservedTrace(this.id)
+    this.state = 'deleted'
+    await this.owner.endDeletionReservation(this.id, this.target.lease)
+  }
+
+  /**
+   * Release the reservation without deleting the session. A deletion already in flight finishes first.
+   * @returns resolution once the claim and lock are released.
+   */
+  async release(): Promise<void> {
+    if (this.deleting !== undefined) {
+      try {
+        await this.deleting
+      } catch (error: unknown) {
+        void error
+      }
+    }
+    if (this.state !== 'held') return
+    this.state = 'released'
+    try {
+      await this.target.inner?.release()
+    } finally {
+      await this.owner.endDeletionReservation(this.id, this.target.lease)
+    }
+  }
+
+  [Symbol.asyncDispose](): Promise<void> {
+    return this.release()
+  }
 }

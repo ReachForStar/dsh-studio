@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-api-remotes",
   "description": "Remote BFF assembly for application-selected Host capabilities",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -112,6 +112,7 @@
     "@deepseek-ai/dsh-action-cards": "workspace:*",
     "@deepseek-ai/dsh-plugin-recommendations": "workspace:*",
     "@reachforstar/dsh-a2a-status": "workspace:~",
-    "@reachforstar/dsh-host-ssh-remotes": "workspace:~"
+    "@reachforstar/dsh-host-ssh-remotes": "workspace:~",
+    "@deepseek-ai/dsh-auxiliary-model": "workspace:*"
   }
 }

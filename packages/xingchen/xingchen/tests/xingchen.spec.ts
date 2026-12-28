@@ -98,6 +98,7 @@ async function stubAgent(ctx: Context, id: string): Promise<{ agent: Agent; sess
     inject(input) { this.inbox.append('next-step', input) },
     cancel() { status = 'idle' },
     runMaintenance: task => task(new AbortController().signal),
+    wake() {},
     whenIdle() { return Promise.resolve() },
   }
   return { agent, session }

@@ -7,10 +7,10 @@
   zh: ce2c69aa86875171
 /tool-schema-catalog:
   en: 066f9812e4654a0e
-  zh: 1c0e6cb4ba2ed637
+  zh: 856d14e1884d4efe
 /tool-schema-catalog/tool-package-map:
-  en: c021eba429cbe90d
-  zh: 5e7c632a1d0922cb
+  en: fbd5d0c56214cf71
+  zh: 5827edb503ca96ab
 /tool-schema-catalog/deepseek-ai-dsh-im:
   en: 707c35f0d3451baa
   zh: 707c35f0d3451baa
@@ -94,13 +94,13 @@
   zh: e713a4a11a15d13c
 /tool-schema-catalog/deepseek-ai-dsh-tool-ask-user/ask-user-question:
   en: 8e1a1f016795fc7f
-  zh: 2efa5d3f2cb31bf9
+  zh: c3a5a0602086d52e
 /tool-schema-catalog/deepseek-ai-dsh-tool-registry-ptc:
   en: 5c0d4b605acf0afa
   zh: 5c0d4b605acf0afa
 /tool-schema-catalog/deepseek-ai-dsh-tool-registry-ptc/run-code:
-  en: b11be89a049e0042
-  zh: f50012b643376f92
+  en: ac19f281ea1d0b6d
+  zh: d46e926ab221b8b0
 /tool-schema-catalog/deepseek-ai-dsh-plan-mode:
   en: b500b530845e26a9
   zh: b500b530845e26a9
@@ -112,19 +112,19 @@
   zh: 408ff0a5189bd7ec
 /tool-schema-catalog/deepseek-ai-dsh-tool-bash/bash:
   en: e06cdcaf38406fcb
-  zh: 7ec2604f73b23a31
+  zh: 491d708f0d55fce4
 /tool-schema-catalog/deepseek-ai-dsh-tool-document:
   en: aa478f8af83beda6
   zh: aa478f8af83beda6
 /tool-schema-catalog/deepseek-ai-dsh-tool-document/document-convert:
   en: 5151990d020481ad
-  zh: 03cfd39e6418ff06
+  zh: 9080944bb0b34dc1
 /tool-schema-catalog/deepseek-ai-dsh-tool-document/document-recalculate:
   en: ef9a10084bff2772
-  zh: 64aac78b09bdb767
+  zh: 44fca9e64208a120
 /tool-schema-catalog/deepseek-ai-dsh-tool-document/document-render:
   en: 277fa2f93bc161c9
-  zh: d32e773257daabaa
+  zh: c295989ef693bf80
 /tool-schema-catalog/deepseek-ai-dsh-tool-present:
   en: f656575e6df094f6
   zh: f656575e6df094f6
@@ -141,8 +141,26 @@
   en: 76c7c62f9029b6f5
   zh: 76c7c62f9029b6f5
 /tool-schema-catalog/deepseek-ai-dsh-tool-cordis/cordis-inspect:
-  en: 37f291960c3d7fec
-  zh: 7538d8201ef16ed9
+  en: b00bf7275e14730e
+  zh: 61eb02e91ec980cf
+/tool-schema-catalog/deepseek-ai-dsh-tool-bash-persistent:
+  en: bdd9e88c49029e05
+  zh: bdd9e88c49029e05
+/tool-schema-catalog/deepseek-ai-dsh-tool-bash-persistent/bash:
+  en: 86421501a9d65ccc
+  zh: d1dc400507952331
+/tool-schema-catalog/deepseek-ai-dsh-tool-pwsh-persistent:
+  en: 40a053607298a4c5
+  zh: 40a053607298a4c5
+/tool-schema-catalog/deepseek-ai-dsh-tool-pwsh-persistent/pwsh:
+  en: 214866b3419c8e12
+  zh: c23368fc61772d52
+/tool-schema-catalog/deepseek-ai-dsh-tool-str-replace-editor:
+  en: 591f6e54dbbc38fe
+  zh: 591f6e54dbbc38fe
+/tool-schema-catalog/deepseek-ai-dsh-tool-str-replace-editor/str-replace-editor:
+  en: aab88ee9b1be34e3
+  zh: cfe7b7cee7102a08
 /tool-schema-catalog/reachforstar-dsh-tool-ssh:
   en: 337b0058c2a92239
   zh: 337b0058c2a92239
@@ -180,26 +198,8 @@
   en: b447fa1ce9e143c3
   zh: aaf97866e15bdbba
 /tool-schema-catalog/reachforstar-dsh-tool-ssh/ssh-test:
-  en: 22be175096446d1b
-  zh: ac23dd40954b6610
-/tool-schema-catalog/deepseek-ai-dsh-tool-bash-persistent:
-  en: bdd9e88c49029e05
-  zh: bdd9e88c49029e05
-/tool-schema-catalog/deepseek-ai-dsh-tool-bash-persistent/bash:
-  en: 86421501a9d65ccc
-  zh: d1dc400507952331
-/tool-schema-catalog/deepseek-ai-dsh-tool-pwsh-persistent:
-  en: 40a053607298a4c5
-  zh: 40a053607298a4c5
-/tool-schema-catalog/deepseek-ai-dsh-tool-pwsh-persistent/pwsh:
-  en: 214866b3419c8e12
-  zh: c23368fc61772d52
-/tool-schema-catalog/deepseek-ai-dsh-tool-str-replace-editor:
-  en: 591f6e54dbbc38fe
-  zh: 591f6e54dbbc38fe
-/tool-schema-catalog/deepseek-ai-dsh-tool-str-replace-editor/str-replace-editor:
-  en: 0183f53034771892
-  zh: e610fc4730a8aefa
+  en: 5eaaf04fbec2ef00
+  zh: 809b32230e452ac6
 /tool-schema-catalog/reachforstar-dsh-tool-excalidraw:
   en: 37cc604a46a408a1
   zh: 37cc604a46a408a1
@@ -280,7 +280,7 @@
   zh: d528e01a0939795a
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs/write:
   en: 7f2a1de1e6796543
-  zh: 176da52cdd4765a9
+  zh: c17622849cf3f47b
 /tool-schema-catalog/deepseek-ai-dsh-tool-fs-search:
   en: 703fea005ce84c50
   zh: 703fea005ce84c50
@@ -298,7 +298,7 @@
   zh: 207065a13639f4e4
 /tool-schema-catalog/deepseek-ai-dsh-exec-host-policy/list-host:
   en: 8288bf0550e58815
-  zh: ff341a075a2c753d
+  zh: fe0ca46aa3dc076a
 /tool-schema-catalog/deepseek-ai-dsh-tool-terminal:
   en: 77501c1b592b6a88
   zh: 77501c1b592b6a88
@@ -384,17 +384,17 @@
   en: 285bab0bd6b50949
   zh: 9c839e05237a7226
 /tool-schema-catalog/deepseek-ai-dsh-tool-session-query/session-event-search:
-  en: 5cd9f05b83f5797e
-  zh: dc6880566b0c5138
+  en: 3521ee289cdd4d88
+  zh: 124ac25eeb61ab02
 /tool-schema-catalog/deepseek-ai-dsh-tool-session-query/session-event-trace:
   en: de64e837459d7313
   zh: 60bfcb3691ab862c
 /tool-schema-catalog/deepseek-ai-dsh-tool-session-query/session-search:
-  en: c7bc2ee2892bf0e9
-  zh: 1cd6a5d6f7494ca1
+  en: 3d0e83b7665d253e
+  zh: b6635e24099c100b
 /tool-schema-catalog/deepseek-ai-dsh-tool-session-query/session-trace:
-  en: 73d2146c02eaa16a
-  zh: 34caad3065de7148
+  en: daac3a79590ac0ab
+  zh: b9c7d7bf95a6366b
 /tool-schema-catalog/deepseek-ai-dsh-experimental-tool-subagent-oar:
   en: 8daafae6faf7898e
   zh: 8daafae6faf7898e

@@ -6,7 +6,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
-import type { Workspace } from '@deepseek-ai/dsh-workspace'
+import type { WorkspaceRegistry } from '@deepseek-ai/dsh-workspace'
 import { workspaceError } from '../errors.ts'
 import { sceneTarget, type SceneTarget } from '../scene.ts'
 
@@ -16,13 +16,14 @@ export const drawingParameter = {
   description: 'Drawing id; omit for the default drawing (`scene.json`).',
 } as const
 
-/** Find the workspace owning the calling session, if any. */
-function workspaceOf(ctx: Context, sessionId: unknown): Workspace | undefined {
-  const registry = ctx.get('workspaceRegistry')
+/** Resolve the directory of the workspace owning the calling session, if any. */
+function workspacePathOf(ctx: Context, sessionId: unknown): string | undefined {
+  const registry: WorkspaceRegistry | undefined = ctx.get('workspaceRegistry')
   if (registry === undefined || typeof sessionId !== 'string') return undefined
   // Compare as plain strings: a host could store the ids in any string shape,
   // and `as never` would silently never match.
-  return registry.list().find(workspace => workspace.sessionIds.some(id => String(id) === sessionId))
+  const workspace = registry.list().find(entry => entry.sessionIds.some(id => String(id) === sessionId))
+  return workspace === undefined ? undefined : registry.environments.mainDirectory(workspace.defaultEnvironmentId)
 }
 
 /**
@@ -33,9 +34,9 @@ function workspaceOf(ctx: Context, sessionId: unknown): Workspace | undefined {
  * @returns the resolved target, or undefined when the session owns no workspace.
  */
 export function targetOf(ctx: Context, exec: ToolRunContext, drawing?: unknown): SceneTarget | undefined {
-  const workspace = workspaceOf(ctx, exec.agent?.session.id)
+  const workspacePath = workspacePathOf(ctx, exec.agent?.session.id)
   const id = typeof drawing === 'string' && drawing.trim().length > 0 ? drawing : undefined
-  if (workspace !== undefined) return sceneTarget(workspace.path, id)
+  if (workspacePath !== undefined) return sceneTarget(workspacePath, id)
   const cwd = exec.agent?.session.header.cwd
   return cwd === undefined || cwd.length === 0 ? undefined : sceneTarget(cwd, id)
 }

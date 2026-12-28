@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-root",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -15,6 +15,7 @@
     "native/system",
     "native/system/packages/*",
     "apps/*",
+    "scripts/review-workbench",
     "website"
   ],
   "scripts": {
@@ -127,6 +128,7 @@
     "verify-empty-catch": "tsx scripts/verify-empty-catch.ts",
     "verify-typed-errors": "tsx scripts/verify-typed-errors.ts",
     "verify-css-selectors": "tsx scripts/verify-css-selectors.ts",
+    "verify-theme-attributes": "tsx scripts/verify-theme-attributes.ts",
     "verify-cordis-root": "tsx scripts/verify-cordis-root.ts",
     "verify-doc-refs": "tsx scripts/verify-doc-refs.ts",
     "verify-subsystem-pages": "tsx scripts/verify-subsystem-pages.ts",
@@ -157,6 +159,7 @@
     "website:dev": "pnpm run docs:dev",
     "website:build": "pnpm run docs:build",
     "verify-package-readme-limitations": "tsx scripts/verify-package-readme-limitations.ts",
+    "verify-client-package-consumer-types": "tsx scripts/verify-client-package-consumer-types.ts",
     "verify-node-next-types": "tsx scripts/verify-node-next-types.ts",
     "verify-optional-dependency-imports": "tsx scripts/verify-optional-dependency-imports.ts",
     "verify-runtime-closure": "tsx scripts/verify-runtime-closure.ts",
@@ -249,8 +252,15 @@
     "stack:up": "node deploy/a2a/stack.mjs up",
     "stack:down": "node deploy/a2a/stack.mjs down",
     "stack:status": "node deploy/a2a/stack.mjs status",
-    "verify-theme-attributes": "tsx scripts/verify-theme-attributes.ts",
-    "verify-client-package-consumer-types": "tsx scripts/verify-client-package-consumer-types.ts"
+    "review": "node scripts/review-workbench/src/cli.ts",
+    "package:desktop:win:arm64": "pnpm --filter @deepseek-ai/dsh-desktop run package:win:arm64",
+    "package:desktop:win:arm64:unsigned": "pnpm --filter @deepseek-ai/dsh-desktop run package:win:arm64:unsigned",
+    "package:desktop:win:arm64:dir": "pnpm --filter @deepseek-ai/dsh-desktop run package:win:arm64:dir",
+    "upload:win:arm64": "pnpm --filter @deepseek-ai/dsh-desktop run upload:win:arm64",
+    "upload:latest:win:arm64": "pnpm --filter @deepseek-ai/dsh-desktop run upload:latest:win:arm64",
+    "build:native-cua": "tsx scripts/build-native-cua.ts",
+    "verify-cordis-service-keys": "tsx scripts/verify-cordis-service-keys.ts",
+    "verify-cordis-context-isolation": "tsx scripts/verify-cordis-context-isolation.ts"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-hooks-claude-code": "workspace:*",
@@ -329,10 +339,10 @@
     "tar": "^7.5.22",
     "tsc-compat": "link:./scripts/tsc-compat",
     "tsdown": "^0.22.2",
-    "tsrs": "7.1.0-beta.tsrs5",
+    "tsrs": "7.1.0",
     "tsx": "^4.23.13",
     "typescript": "^6.0.3",
-    "typescript7": "npm:typescript@7.1.0-beta",
+    "typescript7": "npm:typescript@7.1.2",
     "vite": "8.2.2",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.11",
@@ -361,6 +371,7 @@
     "protobufjs": "^8.0.0",
     "@deepseek-ai/dsh-session-store": "workspace:*",
     "@deepseek-ai/dsh-session-data-persisted": "workspace:*",
-    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*"
+    "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
+    "@deepseek-ai/dsh-typert-api-extractor": "workspace:*"
   }
 }

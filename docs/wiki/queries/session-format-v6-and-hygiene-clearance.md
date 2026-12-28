@@ -1,9 +1,9 @@
-vbc gcc---
+---
 title: 第 6 代会话格式发布与 hygiene 全清偿（2026-12-02）
 type: query
 tags: [session, 格式代际, 迁移, sqlite, hygiene, 门禁, 发布]
 created: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-28
 sources: []
 status: active
 ---

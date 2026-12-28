@@ -35,7 +35,7 @@ declare module '@deepseek-ai/cordis' {
 export const NS = 'settings.a2aStatus'
 
 /** 所需服务：slots/locale/remote 及 a2a namespace。 */
-export const inject = ['slots', 'locale', 'remote', 'remote.a2a']
+export const inject = ['slots', 'locale', 'remote', 'remote:a2a']
 
 /** 注册 a2a 服务状态指示器并暴露状态 store。 */
 export function apply(ctx: Context): void {

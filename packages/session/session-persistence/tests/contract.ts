@@ -11,8 +11,9 @@
  * @module @deepseek-ai/dsh-session-persistence/tests/contract
  */
 
+import type { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
-import { SessionSeq, SESSION_FORMAT_VERSION, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionSeq, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import { type MessageId, freezeMessage } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -34,6 +35,8 @@ interface ContractBackendInstance {
 
 /** A backend under test: the primary instance plus optional storage-level capabilities. */
 export interface ContractBackend extends ContractBackendInstance {
+  /** Context that owns the mounted persistence provider. */
+  readonly context: Context
   /**
    * Open a FRESH backend instance over the SAME storage, as another process
    * would after this one exits. Enables the cross-instance visibility and
@@ -612,72 +615,113 @@ export function runPersistenceContract(name: string, make: () => Promise<Contrac
       }
     })
 
-    it('delete removes the stored session and resolves false for an absent one', async () => {
+    it('reports stored writes through session-persistence/flush', async () => {
+      const { context, persistence, dispose } = await make()
+      const batches: (readonly SessionId[])[] = []
+      const off = context.on('session-persistence/flush', (ids) => { batches.push(ids) })
+      try {
+        try {
+          // Direct handle writes coalesce into `session-persistence/flush` on the provider's Context.
+          const direct = await persistence.create(meta('direct-stored', '/work'))
+          await direct.flush()
+          await direct.append(oneTurnLog())
+          await direct.close()
+          persistence.drainFlushed()
+          expect(batches.flat()).toContain(brandString<SessionId>('direct-stored'))
+          // A stored write still inside the coalescing window is reported when the provider is disposed.
+          const pending = await persistence.create(meta('dispose-drained', '/work'))
+          await pending.append(oneTurnLog())
+        } finally {
+          await dispose()
+        }
+      } finally {
+        off()
+      }
+      expect(batches.flat()).toContain(brandString<SessionId>('dispose-drained'))
+    })
+    it('a deletion reservation removes the stored session and is reusable for an absent id', async () => {
       const { persistence, dispose } = await make()
       try {
+        if (!persistence.capabilities().delete) return
         const m = meta('delete-me', '/work')
         const writer = await persistence.create(m)
         await writer.append(oneTurnLog())
         await writer.close()
         expect(await persistence.stat(m.id)).toBeDefined()
 
-        expect(await persistence.delete(m.id)).toBe(true)
+        const reservation = await persistence.reserveDeletion(m.id)
+        await reservation.delete()
+        await reservation.release()
         expect(await persistence.stat(m.id)).toBeUndefined()
         expect((await persistence.list()).some(snapshot => snapshot.header.id === m.id)).toBe(false)
         // A retry after the artifact is gone is an idempotent no-op.
-        expect(await persistence.delete(m.id)).toBe(false)
-        expect(await persistence.delete(SessionId('absent-delete'))).toBe(false)
+        const retry = await persistence.reserveDeletion(m.id)
+        await retry.delete()
+        await retry.release()
+        const absent = await persistence.reserveDeletion(SessionId('absent-delete'))
+        await absent.delete()
+        await absent.release()
       } finally {
         await dispose()
       }
     })
 
-    it('delete refuses a session with a live write handle and removes nothing', async () => {
+    it('a deletion reservation refuses a session with a live write handle and removes nothing', async () => {
       const { persistence, dispose } = await make()
       try {
+        if (!persistence.capabilities().delete) return
         // A created-but-unmaterialized session also belongs to its live creator.
         const pending = await persistence.create(meta('delete-pending'))
-        await expect(persistence.delete(SessionId('delete-pending'))).rejects.toBeInstanceOf(SessionAlreadyOwnedError)
+        await expect(persistence.reserveDeletion(SessionId('delete-pending'))).rejects.toBeInstanceOf(SessionAlreadyOwnedError)
         await pending.close()
 
         const m = meta('delete-open', '/work')
         const writer = await persistence.create(m)
         await writer.append(oneTurnLog())
-        await expect(persistence.delete(m.id)).rejects.toBeInstanceOf(SessionAlreadyOwnedError)
+        await expect(persistence.reserveDeletion(m.id)).rejects.toBeInstanceOf(SessionAlreadyOwnedError)
         expect(await persistence.stat(m.id)).toBeDefined()
         await writer.close()
-        expect(await persistence.delete(m.id)).toBe(true)
+        const reservation = await persistence.reserveDeletion(m.id)
+        await reservation.delete()
+        await reservation.release()
+        expect(await persistence.stat(m.id)).toBeUndefined()
       } finally {
         await dispose()
       }
     })
 
-    it('delete observes cancellation before touching storage', async () => {
+    it('a deletion reservation observes cancellation before touching storage', async () => {
       const { persistence, dispose } = await make()
       try {
+        if (!persistence.capabilities().delete) return
         const controller = new AbortController()
         controller.abort(new Error('cancelled'))
-        await expect(persistence.delete(SessionId('cancelled'), { signal: controller.signal }))
+        await expect(persistence.reserveDeletion(SessionId('cancelled'), { signal: controller.signal }))
           .rejects.toThrow('cancelled')
       } finally {
         await dispose()
       }
     })
 
-    it('delete is visible to a fresh instance over the same storage', async () => {
+    it('a deletion reservation is visible to a fresh instance over the same storage', async () => {
       const backend = await make()
       try {
+        if (!backend.persistence.capabilities().delete) return
         if (backend.reopen === undefined) return
         const m = meta('delete-shared', '/work')
         const writer = await backend.persistence.create(m)
         await writer.append(oneTurnLog())
         await writer.close()
-        expect(await backend.persistence.delete(m.id)).toBe(true)
+        const reservation = await backend.persistence.reserveDeletion(m.id)
+        await reservation.delete()
+        await reservation.release()
 
         const reopened = await backend.reopen()
         try {
           expect(await reopened.persistence.stat(m.id)).toBeUndefined()
-          expect(await reopened.persistence.delete(m.id)).toBe(false)
+          const absent = await reopened.persistence.reserveDeletion(m.id)
+          await absent.delete()
+          await absent.release()
         } finally {
           await reopened.dispose()
         }
@@ -685,5 +729,6 @@ export function runPersistenceContract(name: string, make: () => Promise<Contrac
         await backend.dispose()
       }
     })
+
   })
 }

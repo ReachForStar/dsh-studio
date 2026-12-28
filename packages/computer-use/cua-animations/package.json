@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-cua-animations",
   "description": "Border and pointer animations on the windows that Computer Use operates",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -71,7 +71,8 @@
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@testing-library/react": "^16.3.3"
+    "@testing-library/react": "^16.3.3",
+    "@deepseek-ai/dsh-settings": "workspace:*"
   },
   "dsh": {
     "client": {

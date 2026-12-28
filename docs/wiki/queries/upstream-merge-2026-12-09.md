@@ -80,4 +80,4 @@ status: active
 
 - [合并上游策略](../decisions/2026-09-upstream-sync.md)
 - [上一轮记录](upstream-merge-2026-11-29.md)
-- 规格页：`docs/wiki/specs/upstream-merge-2026-12-09.md`
+- 规格页：[upstream-merge-2026-12-09.md](../specs/upstream-merge-2026-12-09.md)

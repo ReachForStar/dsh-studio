@@ -1,7 +1,7 @@
 {
   "name": "@reachforstar/dsh-a2a-host",
   "description": "A2A host: publish this deployment’s sessions to remote A2A agents over JSON-RPC and Server-Sent Events",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },

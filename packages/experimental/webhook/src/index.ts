@@ -5,7 +5,7 @@ import { errorChain } from '@deepseek-ai/dsh-llm'
 import { deepFreeze, snapshotJsonValue } from '@deepseek-ai/dsh-util-values'
 import type { WebhookRuleId } from './brand.ts'
 import { createWebhookSession } from './session.ts'
-import type { VerifiedWebhookDelivery, WebhookAction, WebhookRule } from './types.ts'
+import type { VerifiedWebhookDelivery, WebhookRule, WebhookSessionRequest } from './types.ts'
 
 export * from './brand.ts'
 export type * from './types.ts'
@@ -23,7 +23,7 @@ interface AnyWebhookRule {
   run(
     delivery: Readonly<VerifiedWebhookDelivery>,
     signal: AbortSignal,
-  ): WebhookAction | null | Promise<WebhookAction | null>
+  ): WebhookSessionRequest | null | Promise<WebhookSessionRequest | null>
 }
 
 /** One effect-owned rule registration and the invocations that currently use it. */

@@ -17,17 +17,20 @@ import { isDeepStrictEqual } from 'node:util'
 import { Service } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Entry } from '@deepseek-ai/cordis-plugin-loader'
-import type { IndexInjection } from '@deepseek-ai/dsh-host-webserver'
+import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { Principal } from '@deepseek-ai/dsh-typert-protocol'
 import { PACKAGE_ASSET_SEGMENT, packageAssetMediaType } from './assets.ts'
-import { CLIENT_CHUNK_FILE, prologueRequires } from './chunks.ts'
-import { exactPackageSpecifier, parseClientIsolation, parseDshClient, stripClientSuffix } from './protocol.ts'
+import { bootInjections, orderByModuleGraph } from './boot-graph.ts'
+import { CLIENT_CHUNK_FILE } from './chunks.ts'
+import { chunkClosure } from './chunk-closure.ts'
+import { exactPackageSpecifier, parseClientIsolation, parseDshClient } from './protocol.ts'
 import { SyncedConfigPublisher } from './config-sync.ts'
 import type {
   ClientIsolation, ClientIsolationFlags, WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph, WebBootRelease,
 } from './protocol.ts'
 
 export { stripClientSuffix } from './protocol.ts'
+export { bootInjections, orderByModuleGraph } from './boot-graph.ts'
 export type {
   BootManifest, BootModuleRow, BootPluginRow, ClientIsolation, WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph, WebBootRelease,
 } from './protocol.ts'
@@ -137,6 +140,14 @@ class ClientPackageCompositionError extends AggregateError {
 }
 
 /** One composed table row: the wire entry plus the resolved package metadata behind it. */
+/** One package-local chunk file with the exact bytes served beside the entry. */
+interface SyncChunk {
+  /** Published chunk file name (`client.*.js`). */
+  fileName: string
+  /** Exact build artifact bytes served with the entry's revision. */
+  bundle: Buffer
+}
+
 interface WebPluginRecord {
   entry: WebBootEntry
   isolation: ClientIsolationFlags
@@ -151,14 +162,6 @@ interface WebPluginRecord {
   syncChunks: SyncChunk[]
   /** Pre-read filesystem baseline handed to the HMR watcher. */
   baseline: ClientArtifactBaseline
-}
-
-/** One package-local chunk file the entry's materialization requires from its prologue. */
-export interface SyncChunk {
-  /** Published chunk file name (`client.*.js`). */
-  fileName: string
-  /** Exact build artifact bytes served with the entry's revision. */
-  bundle: Buffer
 }
 
 /** Immutable inputs captured for one resource in a generated combo. */
@@ -208,71 +211,30 @@ const SOURCE_MAP_TRAILER = /(?:\r?\n)?\/\/# sourceMappingURL=[^\r\n]*(?:\r?\n)?$
 const SOURCE_URL_TRAILER = /(?:\r?\n)?\/\/# sourceURL=([^\r\n]+)(?:\r?\n)?$/
 
 /**
- * The transitive package-local chunk files a client entry's materialization can
- * require synchronously. CJS client bundles hoist their interop helpers into a
- * shared chunk that every sibling chunk's prologue requires; the browser's
- * synchronous `require` only resolves already-registered factories, so every
- * combo carrying the entry must register those chunk factories first. The
- * assembled snapshot harness builds its fixture combos through this function so
- * they register the same chunks the served combos do.
+ * Read the sibling chunks one client entry's prologue requires, in sorted order.
  * @param clientPath - absolute path of the entry's client bundle (its directory holds the sibling chunks).
- * @returns the chunk files in deterministic (sorted) order.
+ * @returns the chunk files with their exact bytes.
  */
-export function syncChunkClosure(clientPath: string): SyncChunk[] {
+function syncChunkClosure(clientPath: string): SyncChunk[] {
   const dir = dirname(clientPath)
-
-  const present = new Set(readdirSync(dir).filter(name => CLIENT_CHUNK_FILE.test(name) && name !== 'client.js'))
-  const requiresOf = new Map<string, string[]>()
-  for (const name of present) {
+  const chunks = new Map<string, string>()
+  for (const name of readdirSync(dir)) {
+    if (!CLIENT_CHUNK_FILE.test(name) || name === 'client.js') continue
     // Chunk bytes are filesystem-only: a host that materializes lazily
     // requested files on first read refuses blocking reads of some files, so
     // an unreadable prologue contributes no closure edges instead of aborting.
-    let requires: string[] = []
-    try {
-      requires = chunkRequires(readFileSync(join(dir, name), 'utf8'), present)
-    } catch {
-      requires = []
-    }
-    requiresOf.set(name, requires)
-  }
-  const closure = new Set<string>(chunkRequires(readFileSync(clientPath, 'utf8'), present))
-  const stack = [...present]
-  while (stack.length > 0) {
-    const name = stack.pop() as string
-    for (const required of requiresOf.get(name) ?? []) {
-      if (!closure.has(required)) {
-        closure.add(required)
-        stack.push(required)
-      }
+    try { chunks.set(name, readFileSync(join(dir, name), 'utf8')) } catch (_readError: unknown) {
+      // An unreadable chunk contributes no closure edges instead of aborting the entry.
     }
   }
-  const _res = [...closure].sort().flatMap((fileName) => {
+  return chunkClosure(readFileSync(clientPath, 'utf8'), chunks).flatMap((fileName) => {
     try {
       return [{ fileName, bundle: readFileSync(join(dir, fileName)) }]
-    } catch {
+    } catch (_readError: unknown) {
+      // The chunk vanished between listing and reading; it contributes no bytes.
       return []
     }
   })
-  return _res
-}
-
-/**
- * Package-local chunk files one emitted bundle requires.
- *
- * A minified emission puts the whole factory on one line, where the prologue
- * pattern cannot match; the relative chunk require still names a factory the
- * combo must register before materialization, so every relative require naming
- * a published chunk file counts.
- * @param code - one emitted client bundle or chunk.
- * @param present - chunk file names the entry's directory publishes.
- * @returns the required chunk file names, deduplicated.
- */
-function chunkRequires(code: string, present: ReadonlySet<string>): string[] {
-  const specs = new Set(prologueRequires(code))
-  for (const match of code.matchAll(/require\("(\.[^"]+)"\)/gu)) specs.add(match[1] as string)
-  return [...specs]
-    .map(spec => spec.startsWith('./') ? spec.slice(2) : undefined)
-    .filter((target): target is string => target !== undefined && present.has(target))
 }
 
 /** Resolve `exports["./client"]` to a relative path, accepting the string and one-level conditional forms. */
@@ -625,103 +587,11 @@ function graphRow(id: string, rev: string, fields: WebBootRowFields, isolation: 
   }
 }
 
-/**
- * Order composed rows so every requested dynamic package precedes its
- * consumers. An `external` specifier is either the package row it names
- * (`<pkg>/client` aliases the bare package) or a static-table name that adds no
- * graph edge.
- * @param entries - composed rows in scan order.
- * @returns the same rows reordered; scan order breaks every tie.
- * @throws {Error} when a row requests itself or when the module graph has a
- * cycle; the message lists the packages on it.
- */
-export function orderByModuleGraph(entries: readonly WebBootEntry[]): WebBootEntry[] {
-  const rowsById = new Map<string, WebBootEntry>()
-  for (const entry of entries) rowsById.set(entry.id, entry)
-  const ordered: WebBootEntry[] = []
-  const placed = new Set<string>()
-  const open: string[] = []
-  const visit = (entry: WebBootEntry): void => {
-    if (placed.has(entry.id)) return
-    const cycleStart = open.indexOf(entry.id)
-    if (cycleStart !== -1) {
-      throw new Error(
-        `client-modules: module graph cycle ${[...open.slice(cycleStart), entry.id].join(' -> ')} `
-        + '— a requested package row must precede its consumers, and factory-form CJS cannot deliver partial exports',
-      )
-    }
-    open.push(entry.id)
-    for (const name of entry.external ?? []) {
-      const dependency = rowsById.get(name) ?? rowsById.get(stripClientSuffix(name))
-      if (dependency === entry) {
-        throw new Error(
-          `client-modules: "${entry.id}" requests module "${name}" that it answers itself `
-          + '— a row must not declare its own package in dsh.client.external',
-        )
-      }
-      if (dependency !== undefined) visit(dependency)
-    }
-    open.pop()
-    placed.add(entry.id)
-    ordered.push(entry)
-  }
-  for (const entry of entries) visit(entry)
-  return ordered
-}
-
 /** Bootstrap package whose ordinary client bundle supplies the module-system implementation. */
 const CLIENT_MODULES_ID = '@deepseek-ai/dsh-client-modules'
 
 /** Dynamic bundles grouped into the parser bootstrap batch before the Vite shell. */
 const PARSER_PRELOAD_IDS = [CLIENT_MODULES_ID] as const
-
-/**
- * The boot protocol as index injection rows. The inline registration queue
- * precedes the application-batch preload and the blocking bootstrap batch. Its
- * `create()` method materializes the modules
- * bundle, delegates construction to that bundle, and leaves the same facade
- * in live-registration mode. The graph global follows before the shell reads
- * it.
- * @param graph - the composed entry graph.
- * @returns head rows in execution order: queue script, application preloads,
- * blocking bootstrap scripts, graph global.
- */
-export function bootInjections(graph: WebBootGraph): IndexInjection[] {
-  const bootstrapId = JSON.stringify(CLIENT_MODULES_ID)
-  const queue = `(()=>{
-const pendingQueue=[]
-window.__ModuleLoader__={
-  mode:"queue",
-  pendingQueue,
-  load(registration){pendingQueue.push(registration)},
-  create(options){
-    if(this.mode!=="queue")throw new Error("client-modules: window.__ModuleLoader__.create called after module-system boot")
-    const index=pendingQueue.findIndex(registration=>registration.id===${bootstrapId})
-    const registration=pendingQueue[index]
-    if(registration===undefined)throw new Error("client-modules: HTML did not preload ${CLIENT_MODULES_ID}/client.js")
-    pendingQueue.splice(index,1)
-    const exports=registration.factory(specifier=>{
-      throw new Error('client-modules: ${CLIENT_MODULES_ID}/client.js requested external "'+specifier+'" before the module system existed')
-    })
-    if(typeof exports!=="object"||exports===null||typeof exports.createClientModuleSystem!=="function"||typeof exports.apply!=="function"){
-      throw new Error("client-modules: ${CLIENT_MODULES_ID}/client.js did not export the bootstrap module face")
-    }
-    return exports.createClientModuleSystem(this,{id:registration.id,exports},options)
-  }
-}
-})()`
-  const bootstrap = graph.batches.filter(batch => batch.phase === 'bootstrap')
-  const application = graph.batches.filter(batch => batch.phase === 'application')
-  const rows: IndexInjection[] = [{ kind: 'script', placement: 'head', text: queue }]
-  for (const batch of application) {
-    rows.push({ kind: 'script-preload', src: batch.url })
-  }
-  for (const batch of bootstrap) {
-    rows.push({ kind: 'script-src', placement: 'head', src: batch.url })
-  }
-  rows.push({ kind: 'global', name: '__DSH_BOOT__', value: graph })
-  return rows
-}
 
 /**
  * The web plugin table service: incremental `dsh.client` scan + wire composition

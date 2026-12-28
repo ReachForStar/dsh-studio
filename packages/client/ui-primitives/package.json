@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-primitives",
   "description": "Pure React atoms for the dsh web UI: controls, icons, markdown, and JSON inspectors (zero cordis)",
-  "version": "0.3.0",
+  "version": "0.4.0-rc.1",
   "publishConfig": {
     "access": "public"
   },
@@ -61,7 +61,8 @@
     "micromark-extension-gfm": "^3.0.0",
     "micromark-util-sanitize-uri": "^2.0.1",
     "simple-icons": "16.31.0",
-    "@deepseek-ai/dsh-util-file-drag": "workspace:*"
+    "@deepseek-ai/dsh-util-file-drag": "workspace:*",
+    "mdast-util-to-markdown": "^2.1.2"
   },
   "files": [
     "locale/*.json",

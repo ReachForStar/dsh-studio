@@ -1,22 +1,8 @@
 /**
- * Unified Web reference sources: `@` offers files and sessions, `#` offers
- * sessions alone. File and session discovery run through the cancellable
- * generated Remote namespaces in parallel with deterministic ordering and
- * labels.
- * Candidate requests retain an existing Client Session through completion
- * and wait for its initial history open to succeed before contacting the Host.
- *
- * Rows carry only what distinguishes them: a file names its parent directory
- * (nothing at the workspace root), a directory listing names none because its
- * breadcrumb already does, and a session names its workspace only when that
- * workspace is not the current one. A session is dated from the Host session
- * list, so the `@` menu and the session list never disagree about its age.
- *
- * A file or folder mention in sent text renders as a chip only after the
- * Session's filesystem confirms the path exists; picking a listed candidate
- * confirms it, and any other mention stays original text until a Host stat
- * answers.
- *
+ * Searches files and Sessions in parallel. Retain the Client Session until completion and await its
+ * initial history before querying the Host. Render file chips only after a pick or a successful path
+ * check.
+ * @see [Candidate flow](../../README.md#candidate-flow)
  * @module @deepseek-ai/dsh-client-ui-reference/client
  */
 // Type-only: pulls the generated Remote API and ctx.remote merge through the Client assembly boundary.
@@ -27,10 +13,6 @@ import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
-import {
-  effectiveSessionDirectory,
-  sessionDirectory,
-} from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { UserTextNodeProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import {
@@ -40,12 +22,15 @@ import { createPathPresence, type MentionSessionId } from './path-presence.ts'
 import { fileReferenceRule, folderReferenceRule, mentionPath } from './user-text-rules.ts'
 export type {} from './user-text-rules.ts'
 import type {
-  ClientSessionContext, InputTriggerCandidate, InputTriggerCrumb, InputTriggerServiceContract, InputTriggerSource,
-} from '@deepseek-ai/dsh-client-ui-input-trigger/client'
+  ClientSessionContext, InputTriggerCrumb, InputTriggerServiceContract, InputTriggerSource,
+} from '@deepseek-ai/dsh-client-input-trigger/client'
 import { formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'
 import type { FileReferenceCandidate } from '@deepseek-ai/dsh-file-reference/types'
 import type { SessionReferenceMentionCandidate } from '@deepseek-ai/dsh-session-reference/types'
-import { abbreviateHomePath, fileAddressFor, resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
+import {
+  abbreviateHomePath, fileAddressFor, listedWorkingDirectory, resolveWorkspacePath,
+} from '@deepseek-ai/dsh-util-workspace-path'
+import type { WorkingDirectoryHost } from '@deepseek-ai/dsh-working-directory/types'
 import { en, ja, es, fr, de, ru, pt, NS, zh, type ReferenceKey } from './locales.ts'
 import { registerReferenceMenu } from './context-menu.ts'
 import { registerSessionDrop } from './session-drop.ts'
@@ -59,8 +44,8 @@ declare module '@deepseek-ai/dsh-api-session-controller/client' {
 
 /** Required services: the trigger registry, the Remote namespaces, and the copy. */
 export const inject = [
-  'inputTriggers', 'locale', 'sessions', 'remote', 'remote.fileReferences',
-  'remote.sessionReferenceResolver', 'remote.workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',
+  'inputTriggers', 'locale', 'sessions', 'remote', 'remote:fileReferences',
+  'remote:sessionReferenceResolver', 'remote:workspaceFiles', 'sidebarRight', 'slots', 'uiConversation',
 ]
 
 /**
@@ -73,70 +58,15 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['contextMenus', 'conversation'], (menuCtx) => { registerReferenceMenu(menuCtx, t) })
   ctx.inject(['conversation'], (dropCtx) => { registerSessionDrop(dropCtx, t) })
   const sessions = ctx.get('sessions') as ISessions
-
-  /**
-   * Session rows for one query, shared by the `@` and `#` menus.
-   * @param session - the session the menu belongs to.
-   * @param req - live query and the caller's cancellation.
-   * @returns the rows in the order the menu ranks them.
-   */
-  const sessionRows = async (
-    session: ClientSessionContext,
-    { query, signal }: { readonly query: string; readonly signal: AbortSignal },
-  ): Promise<readonly InputTriggerCandidate[]> => {
-    const items = await ctx.remote.sessionReferenceResolver.candidates(session.sessionId, query, signal)
-      .then(result => result.ok ? result.value : [])
-    if (signal.aborted) return []
-    const now = Date.now()
-    const home = ctx.remote.$host.home
-    const listed = sessions.list.getSnapshot().byId
-    const rows = items.map((candidate) => {
-      const summary = listed[candidate.sessionId]
-      const child = summary?.origin === 'subagent' && summary.parentId === session.sessionId
-      return {
-        child,
-        row: sessionCandidate(
-          candidate,
-          candidate.displayTitle ?? candidate.label,
-          summary?.updatedAt ?? candidate.createdAt,
-          now,
-          home,
-          t(child ? 'section.subagents' : 'section.sessions'),
-          t,
-        ),
-      }
-    })
-    // A subagent of this session reads as a child row, so it ranks above the
-    // unrelated sessions the same query matched.
-    return [
-      ...rows.filter(item => item.child).map(item => item.row),
-      ...rows.filter(item => !item.child).map(item => item.row),
-    ]
-  }
-
-  /**
-   * Keep the candidate request's Client Session retained and open while it
-   * contacts the Host, then run the lookups through the shared row builder.
-   */
-  const retained = <T>(
-    session: ClientSessionContext,
-    signal: AbortSignal,
-    run: () => Promise<T>,
-  ): Promise<T> => {
-    if (sessions.binding(session.sessionId) === undefined) {
-      throw new Error(`reference candidates require a retained session "${session.sessionId}"`)
-    }
-    return sessions.using(session.sessionId, { source: 'referenceCandidates', signal }, async (reference) => {
-      signal.throwIfAborted()
-      const state = reference.binding.session.getSnapshot()
-      if (state.openState !== 'open') {
-        throw state.openError ?? new Error(`session "${session.sessionId}" is not open`)
-      }
-      return run()
-    })
-  }
-
-  const presence = createPathPresence((sessionId, path, signal) => ctx.remote.workspaceFiles.stat(sessionId, path, signal))
+  const localDirectory = (id: MentionSessionId) => listedWorkingDirectory(sessions.list.getSnapshot(), id)
+  const presence = createPathPresence((sessionId, path, signal) => {
+    const binding = sessions.binding(sessionId)
+    const execHost = (binding?.session.projections.faceOf('workingDirectoryHost').getSnapshot() as WorkingDirectoryHost | null | undefined) ?? undefined
+    const cwd = binding?.session.executionWorkingDirectory() ?? localDirectory(sessionId)
+    const resolvedPath = resolveWorkspacePath(cwd, path)
+    const location = execHost === undefined ? { path: resolvedPath } : { hostId: execHost.id, path: resolvedPath }
+    return ctx.remote.workspaceFiles.stat(sessionId, location, signal)
+  })
   ctx.effect(() => () => { presence.dispose() }, 'ui-reference: mention path stats')
   const presenceFor = (sessionId: MentionSessionId): PathPresenceInjected => ({
     keyedHooks: { pathPresence: path => presence.source(sessionId, path) },
@@ -148,9 +78,9 @@ export function apply(ctx: ClientContext): void {
       name: 'conversation.user.text.node', key: 'file', priority: 100, locale: NS,
       inject: (sessionId: UserTextNodeProps<'file'>['sessionId']): FileReferenceInjected => ({
         ...presenceFor(sessionId),
-        resolveFilePath: path => resolveWorkspacePath(sessionDirectory(sessions, sessionId), path),
+        resolveFilePath: path => resolveWorkspacePath(localDirectory(sessionId), path),
         openFile: (path) => {
-          ctx.sidebarRight.openResource(fileAddressFor(sessionId, sessionDirectory(sessions, sessionId), path))
+          ctx.sidebarRight.openResource(fileAddressFor(sessionId, localDirectory(sessionId), path))
         },
       }),
     }, FileReference)
@@ -163,21 +93,54 @@ export function apply(ctx: ClientContext): void {
     name: 'reference',
     showGroupTitle: false,
     async candidates(session: ClientSessionContext, { query, quoted, drilled, signal }) {
-      const [fileItems, sessionItems] = await retained(session, signal, async () => {
-        const fileLookup = ctx.remote.fileReferences.list(session.sessionId, query, signal)
-          .then(result => result.ok ? result.value : [])
-        const sessionLookup = quoted === true
-          ? Promise.resolve([] as readonly InputTriggerCandidate[])
-          : sessionRows(session, { query, signal })
-        return Promise.all([fileLookup, sessionLookup])
-      })
+      if (sessions.binding(session.sessionId) === undefined) {
+        throw new Error(`reference candidates require a retained session "${session.sessionId}"`)
+      }
+      const [fileItems, sessionItems] = await sessions.using(
+        session.sessionId,
+        { source: 'referenceCandidates', signal },
+        async (reference) => {
+          signal.throwIfAborted()
+          const state = reference.binding.session.getSnapshot()
+          if (state.openState !== 'open') {
+            throw state.openError ?? new Error(`session "${session.sessionId}" is not open`)
+          }
+          const fileLookup = ctx.remote.fileReferences.list(session.sessionId, query, signal)
+            .then(result => result.ok ? result.value : [])
+          const sessionLookup = quoted === true
+            ? Promise.resolve([] as SessionReferenceMentionCandidate[])
+            : ctx.remote.sessionReferenceResolver.candidates(session.sessionId, query, signal)
+              .then(result => result.ok ? result.value : [])
+          return Promise.all([fileLookup, sessionLookup])
+        },
+      )
       if (signal.aborted) return []
       // The header already names the directory being listed; rows repeat it only
       // when there is no header to carry it.
       const withLocation = crumbsFor(query, quoted === true, drilled, t) === undefined
+      const now = Date.now()
+      const home = ctx.remote.$host.home
+      const listed = sessions.list.getSnapshot().byId
+      const sessionRows = sessionItems.map((candidate) => {
+        const summary = listed[candidate.sessionId]
+        const child = summary?.origin === 'subagent' && summary.parentId === session.sessionId
+        return {
+          child,
+          row: sessionCandidate(
+            candidate,
+            candidate.displayTitle ?? candidate.label,
+            summary?.updatedAt ?? candidate.createdAt,
+            now,
+            home,
+            t(child ? 'section.subagents' : 'section.sessions'),
+            t,
+          ),
+        }
+      })
       return [
         ...fileItems.flatMap(candidate => fileCandidate(candidate, quoted === true, withLocation, t)),
-        ...sessionItems,
+        ...sessionRows.filter(item => item.child).map(item => item.row),
+        ...sessionRows.filter(item => !item.child).map(item => item.row),
       ]
     },
     header(_session: ClientSessionContext, req) {
@@ -193,7 +156,9 @@ export function apply(ctx: ClientContext): void {
         if (value.fileKind === 'directory' && action === 'drill') {
           return { text: value.mention, continue: true }
         }
-        const mention = absoluteMention(value.mention, effectiveSessionDirectory(sessions, session.sessionId))
+        const directory = sessions.binding(session.sessionId)?.session.executionWorkingDirectory()
+          ?? localDirectory(session.sessionId)
+        const mention = absoluteMention(value.mention, directory)
         // The Host has just listed this path, so its sent echo renders as a chip without a stat.
         presence.confirm(session.sessionId, mentionPath(mention))
         return {
@@ -222,31 +187,8 @@ export function apply(ctx: ClientContext): void {
     openReference(session, { ref, appearance }) {
       if (appearance !== 'file') return false
       const path = mentionPath(ref)
-      ctx.sidebarRight.openResource(fileAddressFor(session.sessionId, sessionDirectory(sessions, session.sessionId), path))
+      ctx.sidebarRight.openResource(fileAddressFor(session.sessionId, localDirectory(session.sessionId), path))
       return true
-    },
-    codec: {
-      clipboardText: ref => ref,
-      serialize: ref => Promise.resolve(ref),
-    },
-  }
-  const sessionSource: InputTriggerSource = {
-    trigger: '#',
-    name: 'session-reference',
-    showGroupTitle: false,
-    candidates: (session, { query, signal }) => retained(session, signal, () => sessionRows(session, { query, signal })),
-    onPick({ candidate }) {
-      const value = parseCandidate(candidate.value)
-      if (value?.kind !== 'session') return undefined
-      return {
-        insert: {
-          source: 'session-reference',
-          ref: value.mention,
-          label: value.label,
-          appearance: 'session',
-          clipboardText: value.mention,
-        },
-      }
     },
     codec: {
       clipboardText: ref => ref,
@@ -255,7 +197,6 @@ export function apply(ctx: ClientContext): void {
   }
   const inputTriggers = ctx.get('inputTriggers') as InputTriggerServiceContract
   ctx.effect(() => inputTriggers.registerSource(source), 'ui-reference: @ source')
-  ctx.effect(() => inputTriggers.registerSource(sessionSource), 'ui-reference: # source')
 }
 
 type Translate = (key: ReferenceKey, params?: Record<string, unknown>) => string

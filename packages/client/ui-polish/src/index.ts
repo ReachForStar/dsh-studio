@@ -72,7 +72,7 @@ export function apply(ctx: Context, config: Config): void {
       const workspaceRegistry = serverCtx.get('workspaceRegistry')
       const known = workspaceRegistry === undefined
         ? []
-        : workspaceRegistry.list().map(workspace => workspace.path)
+        : workspaceRegistry.list().map(workspace => workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId))
       return workspaceCwdResolver(known, FALLBACK_CWD)
     }
     const commitMessageBridge = createCommitMessageBridge(serverCtx)

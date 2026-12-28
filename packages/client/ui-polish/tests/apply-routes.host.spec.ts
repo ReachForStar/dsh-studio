@@ -96,11 +96,12 @@ describe('ui-polish host routes', () => {
 
   it('resolves the request cwd through the live workspace registry', async () => {
     ctx = new Context()
-    const list = vi.fn(() => [{ path: '/workspace/one' }])
+    const list = vi.fn(() => [{ defaultEnvironmentId: 'env-one' }])
+    const mainDirectory = vi.fn(() => '/workspace/one')
     const routes: MountedRoute[] = []
     ctx.provide('settings', { configure: vi.fn(() => vi.fn()) } as never)
     ctx.provide('llm', {} as never)
-    ctx.provide('workspaceRegistry', { list } as never)
+    ctx.provide('workspaceRegistry', { list, environments: { mainDirectory } } as never)
     ctx.provide('webServer', {
       register: (route: WebRoute | WebResourceRoute) => {
         const dispose = vi.fn()

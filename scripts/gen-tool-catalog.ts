@@ -61,10 +61,12 @@ import * as ToolPresent from '@deepseek-ai/dsh-tool-present'
 import * as ToolDocument from '@deepseek-ai/dsh-tool-document'
 import * as ToolFs from '@deepseek-ai/dsh-tool-fs'
 import * as ToolFsSearch from '@deepseek-ai/dsh-tool-fs-search'
+import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
 import * as ToolA2A from '@reachforstar/dsh-tool-a2a'
 import * as A2AService from '@reachforstar/dsh-a2a'
 import * as ToolExcalidraw from '@reachforstar/dsh-tool-excalidraw'
-import * as ToolStrReplaceEditor from '@deepseek-ai/dsh-tool-str-replace-editor'
+import LocalSshService from '@reachforstar/dsh-ssh-local'
+import * as ToolSsh from '@reachforstar/dsh-tool-ssh'
 import TerminalSessionService from '@deepseek-ai/dsh-terminal'
 import * as ToolPty from '@deepseek-ai/dsh-tool-terminal'
 import * as ExecHostPolicy from '@deepseek-ai/dsh-exec-host-policy'
@@ -97,8 +99,6 @@ import McpResources from '@deepseek-ai/dsh-mcp-resources'
 import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
 import * as ToolSubagentOar from '@deepseek-ai/dsh-experimental-tool-subagent-oar'
 import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
-import LocalSshService from '@reachforstar/dsh-ssh-local'
-import * as ToolSsh from '@reachforstar/dsh-tool-ssh'
 import * as ToolWorkspaceDependencies from '@deepseek-ai/dsh-tool-workspace-dependencies'
 import { githubSlug } from './verify-md-links.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -138,7 +138,8 @@ class CatalogSessionPersistence extends SessionPersistence {
   flush = unavailableCatalogPersistence
   stat = unavailableCatalogPersistence
   list = unavailableCatalogPersistence
-  delete = unavailableCatalogPersistence
+  capabilities = unavailableCatalogPersistence
+  reserveDeletion = unavailableCatalogPersistence
 }
 
 /** Schema collection does not read Workspace records or open their durable domain. */
@@ -162,7 +163,7 @@ function unavailableCatalogPersistence(): never {
 function registerCatalogSubagentProvider(ctx: Context, name: string): void {
   const provider: SubagentProvider = {
     name,
-    capabilities: { agentOptions: true, agentPreset: true, outputSchema: true, depthLimit: true },
+    capabilities: { agentOptions: true, agentPreset: true, depthLimit: true },
     inheritsParentContext: false,
     start: () => Promise.reject(new Error('tool-catalog provider cannot start a child')),
     // Declared so consumers configured for continuable background mode mount.
@@ -419,22 +420,6 @@ const TOOL_PACKAGES: ToolPackage[] = [
       'The Desktop Standard and Creator modes and the SDK profile provide one read-only runtime inspection tool. Omit query for the provider directory; pass query to inspect a declared method. The Cordis host runner supplies the inspection registry; Client queries require a connected page. Author persistent changes as bundles and install them with plugin_manager.',
   },
   {
-    pkg: '@reachforstar/dsh-tool-ssh',
-    dir: 'tool-ssh',
-    source: 'packages/remote/tool-ssh/src/index.ts',
-    requires: ['ctx.tools', 'ctx.ssh', 'ctx.systemPrompt'],
-    writes: ['tool/call', 'tool/result', 'settings/document-updated (ssh definition saves)'],
-    async mount(ctx) {
-      // The ssh tools consume the ctx.ssh seam; the local provider mounts
-      // dormant without a settings backend — schema harvest never saves, and
-      // only a save would reach for the settings service.
-      await ctx.plugin(LocalSshService)
-      await ctx.plugin(ToolSsh)
-    },
-    note:
-      'The ssh tools are the model-facing consumers of the SSH/SFTP capability seam: connection management (ssh_connect/ssh_connections/ssh_disconnect/ssh_test), remote command execution (ssh_exec), and SFTP transfer/browse (sftp_list/stat/read/write/mkdir/rm/rename). Definitions and remembered host keys persist in the `ssh` settings namespace; host keys verify by default (accept-new) and secrets never appear in results.',
-  },
-  {
     pkg: '@deepseek-ai/dsh-tool-bash-persistent',
     dir: 'tool-bash-persistent',
     source: 'packages/shell/tool-bash-persistent/src/index.ts',
@@ -471,6 +456,22 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'Standalone view/create/unique literal replace/line insert tool over the filesystem seam; it composes with any shell or terminal API.',
+  },
+  {
+    pkg: '@reachforstar/dsh-tool-ssh',
+    dir: 'tool-ssh',
+    source: 'packages/remote/tool-ssh/src/index.ts',
+    requires: ['ctx.tools', 'ctx.sshSftp', 'ctx.systemPrompt'],
+    writes: ['tool/call', 'tool/result', 'settings/document-updated (ssh definition saves)'],
+    async mount(ctx) {
+      // The ssh tools consume the ctx.sshSftp seam; the local provider mounts
+      // dormant without a settings backend — schema harvest never saves, and
+      // only a save would reach for the settings service.
+      await ctx.plugin(LocalSshService)
+      await ctx.plugin(ToolSsh)
+    },
+    note:
+      'The ssh tools are the model-facing consumers of the SSH/SFTP capability seam: connection management (ssh_connect/ssh_connections/ssh_disconnect/ssh_test), remote command execution (ssh_exec), and SFTP transfer/browse (sftp_list/stat/read/write/mkdir/rm/rename). Definitions and remembered host keys persist in the `ssh` settings namespace; host keys verify by default (accept-new) and secrets never appear in results.',
   },
   {
     pkg: '@reachforstar/dsh-tool-excalidraw',
@@ -658,7 +659,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
     pkg: '@deepseek-ai/dsh-tool-session-query',
     dir: 'tool-session-query',
     source: 'packages/experimental/tool-session-query/src/index.ts',
-    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.sessionQuery', 'ctx.agents', 'a calling Agent for workspace authority'],
+    requires: ['ctx.tools', 'ctx.systemPrompt', 'ctx.sessionQuery', 'ctx.sessionSearch', 'ctx.agents', 'a calling Agent for workspace authority'],
     writes: ['tool/call', 'tool/result'],
     async mount(ctx) {
       await ctx.plugin(SessionStore)
@@ -667,7 +668,7 @@ const TOOL_PACKAGES: ToolPackage[] = [
       await ctx.plugin(ToolSessionQuery)
     },
     note:
-      'The five read-only tools hide provider cursors and authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies.',
+      'The two search tools call ctx.sessionSearch and the three trace and read tools call ctx.sessionQuery; all five authorize every result from the immutable calling agent session. The package is opt-in; compositions that need enforced deadlines or bounded inline output also mount the generic timeout or spill policies.',
   },
   {
     pkg: '@deepseek-ai/dsh-experimental-tool-subagent-oar',
@@ -974,7 +975,7 @@ function toolSource(entry: ToolPackage, toolName: string): string {
 function renderTool(schema: ToolSchema, source: string): string[] {
   const out = [`### \`${schema.name}\``, '']
   if (schema.description) out.push(schema.description, '')
-  out.push('```json', JSON.stringify(schema.parameters, null, 2).replaceAll('\r\n', '\n'), '```', '')
+  out.push('```json', JSON.stringify(schema.parameters, null, 2), '```', '')
   out.push(`Source: [\`${source}\`](../${source})`, '')
   return out
 }

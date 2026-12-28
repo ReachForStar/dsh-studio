@@ -114,7 +114,7 @@ body[data-ds-bg-image] [data-ui-polish-excalidraw] {
 `
 
 /** Required services: settings transport plus slots/locale for the registrations. */
-export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote.ssh', 'theme']
+export const inject = ['slots', 'locale', 'configForms', 'remote', 'remote:ssh', 'theme']
 
 /**
  * Client plugin body: bind the background preference, paint the body, and

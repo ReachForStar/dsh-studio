@@ -44,6 +44,7 @@ status: active
 - 上游删除 DOM 标记或样式前先查 fork 客户端测试与 e2e golden 是否依赖该标记（本轮 `data-conversation-composer-overlay` 即属此类）；合并后先 grep fork 自研 CSS 选择器对应的标记。
 - 快照 sidecar 遵循 corpus 唯一性：借用其他场景的 `tool-schemas.expected.json` 时用 `toolSchemasSource`，不要保留重复副本；fork 新增工具会抬高 token 估算，compaction 场景按 `resolveCompactSpec` 重算阈值，禁止直接 refresh 固化失败会话。
 - 手写 JS fixture 构造 TypeScript 必需字段的 limits 时要补齐新字段（如 `allowedHosts`/`blockedHosts`），不能依赖 schemastery 默认值；快照 refresh 前先确认失败是预期行为变化，避免把运行期异常录进 fixture。
+- 超大合并提交触发 safe-guard/预提交 staged 检查的 `git cat-file --batch` 64 MiB `ENOBUFS` 时，按目录拆分提交而非放行拦截：保持 `docs/` 与代码在合并提交内（翻译配对校验依赖 index 中的 docs 文件），把 `snapshots/`、`apps/web`、`apps/desktop` 放到紧随其后的同步提交。
 
 ## 验证
 
@@ -51,7 +52,7 @@ status: active
 - 会话快照：`pnpm run test:snapshot` 4 个文件通过 / 3 项跳过；307 项通过 / 3 跳过 / 0 失败（含 `web-fetch-transport-failure` fixture 补字段后按 fork 工具集重录）。
 - 全量单元测试：`pnpm run test -- --maxWorkers=12` 覆盖 3649 个通过文件 / 24 跳过，75534 项通过 / 1 项既定期望失败 / 245 跳过 / 0 失败。默认 24 并发受宿主后台负载影响曾出现两轮各 1–2 项超时抖动：已把 `client-ui-worktree` 两处 `expect.poll` 上限调到 10s，`client-ui-forge` 的 `panel-revisit` 单独与降并发复跑均通过。
 - Web 全量：宿主其他桌面应用占用了约 103–118 个 inotify 实例（`fs.inotify.max_user_instances=128`），8 workers 并发时 hmr 监听报 `EMFILE` 并令依赖实时插件切换的用例失败（单独复跑通过）；改用 `DSH_WEB_SNAPSHOT_WORKERS=4 pnpm run test:web:ci`，303 个文件通过 / 3 跳过，1291 项通过 / 25 跳过 / 0 失败。期间修复的确定性竞态：`plugin-manager` 等紧凑布局属性/宽度过渡稳定后再测量、`markdown-inline-code-links` 等右侧栏宽度过渡结束后再抓快照、`agent-team-panel` 菜单对齐轮询放宽到 10s。
-- 合并提交与推送：两父合并提交保留 fork 侧与 `upstream/master`（`dsh-v0.4.0-rc.1`），快进 `master` 并推送 `me/develop` 与 `me/master`（以提交后 `git ls-remote me` 核对为准）。
+- 合并提交与推送：两父合并提交 `chore(merge): 合并上游 0.4.0-rc.1` 保留 fork 侧与 `upstream/master`（`dsh-v0.4.0-rc.1`）；因 staged 检查 64 MiB 缓冲限制（全量暂存 74.8 MiB 报 `ENOBUFS`），`snapshots/`、`apps/web`、`apps/desktop`（14.3 MiB）放入紧随其后的 `chore(merge): 同步合并后的 Web、桌面与快照`。`master` 快进到同一提交，`me/develop` 与 `me/master` 已推送且 `git ls-remote me` 与本地一致。
 
 ## 关联
 

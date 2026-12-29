@@ -1654,3 +1654,10 @@ Linux 使用独立蓝色鲸鱼资源，保留其他平台图标。四平台打�
 - 快照与 Web 套件：compaction 场景按 `resolveCompactSpec` 重标阈值、corpus 工具 sidecar 唯一化、Web golden/pin 刷新与浏览器右栏/紧凑布局/菜单对齐等待稳定、恢复 `data-conversation-composer-overlay` 标记、fixture 补 `allowedHosts`/`blockedHosts`。
 - 验证：typecheck 5/5、build 10/10、hygiene 36/36、doc-sync 43/43、test:docs 22/22、lint 通过；test:snapshot 307 项 0 失败；全量 test 75534 项 0 失败（`--maxWorkers=12`）；`test:web:ci` 4 workers 303 文件 / 1291 项 0 失败（宿主 inotify 上限导致 8 workers 报 EMFILE）。
 - 详见[合并上游记录](queries/upstream-merge-2026-12-28.md)，规格见 `specs/upstream-merge-2026-12-28.md`。
+
+## [2026-12-29] chore | 发布 dsh 0.4.0-rc.1（定制版）
+
+- `release:verify --family dsh`：468 个成员版本统一为 `0.4.0-rc.1`；`build:official` 10/10 通过；`release:pack` 产出 468 个 tarball 与 `publish-order.txt`，压成 `dsh-0.4.0-rc.1-npm.tar.gz.zip`（约 80 MiB）。
+- 本地 `dsh-v0.4.0-rc.1` 标签从上游提交移回 fork 发布提交，`gh release create -R ReachForStar/dsh-studio --latest` 发布非 prerelease Latest Release，标题 `dsh 0.4.0-rc.1（定制版）`，附 npm zip；release note 覆盖上游 0.4.0-rc.1 变更、定制版能力、升级兼容、同号 npm 提示、验证与已知问题。
+- `Release Desktop` 由 release 与 tag push 各触发一次；用户指示暂不处理 CI（Actions 额度耗尽），未等待工作流完成，Release 当前只附 npm zip。
+- 详见[发布记录](queries/release-dsh-0.4.0-rc.1.md)，规格见 `specs/release-dsh-0.4.0-rc.1.md`。

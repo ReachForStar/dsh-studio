@@ -17,8 +17,8 @@ status: active
 - 成功例：`master` 与 `develop` 指向同一发布提交并已推送；本地与 `me` 远端的 `dsh-v0.4.0-rc.1` 标签指向该发布提交（不再指向上游合并提交）；`gh release view dsh-v0.4.0-rc.1` 显示已发布、`isDraft=false`、`isLatest=true`，标题为 `dsh 0.4.0-rc.1（定制版）`。
 - 成功例：release note 覆盖上游 0.4.0-rc.1 的用户可见变更、破坏性变更/迁移提示、fork 定制能力与相对上一版发布的差异、已知问题与验证结论，并说明与上游同版本号的 npm 混装风险。
 - 成功例：release 资产包含 `dsh-0.4.0-rc.1-npm.tar.gz.zip`，内含 468 个 tarball 与 `publish-order.txt`，文件名均为 `0.4.0-rc.1`；`release:verify --family dsh`、`build:official`、`release:pack` 通过。
-- 成功例：`Release Desktop` 工作流由发布事件触发并为四个目标（linux-x64、win-x64、mac-arm64、mac-x64）附上安装包与 `SHA256SUMS-*`；出现失败时按 `workflow_dispatch` 带 `release_tag` 重跑。
-- 失败例：标签指向 `a27af8b272` 上游提交、发布为草稿或 prerelease、npm zip 含旧版本 tarball、`master` 与 `develop` 不一致、release note 缺少版本号/资产/验证说明、桌面工作流未触发，均算未完成。
+- 成功例：`Release Desktop` 工作流由发布事件与 tag push 各触发一次；按用户后续指示本轮暂不处理 CI（GitHub Actions 额度耗尽），不等待工作流完成，桌面安装包与校验和不在本轮验收范围内。
+- 失败例：标签指向 `dsh-v0.4.0-rc.1` 的上游合并提交、发布为草稿或 prerelease、npm zip 含旧版本 tarball、`master` 与 `develop` 不一致、release note 缺少版本号/资产/验证说明、桌面工作流未触发，均算未完成。
 
 ## 设计决策
 
@@ -31,7 +31,7 @@ status: active
 
 - 流程验证：`pnpm run release:verify --family dsh`、`pnpm run build:official`、`pnpm exec tsx scripts/release/pack.ts --family dsh --out dist/npm`、zip 内容与文件名校验。
 - 发布验证：`gh release view dsh-v0.4.0-rc.1 --json ...` 核对标签、状态、Latest、标题、正文与资产；`git ls-remote me refs/heads/master refs/heads/develop refs/tags/dsh-v0.4.0-rc.1` 与本地一致。
-- 桌面验证：`gh run list --workflow release-desktop.yml` 核对触发与结论，`gh release view --json assets` 核对四平台安装包和校验和。
+- 桌面验证：`gh run list --workflow release-desktop.yml` 核对已触发；不等待完成，`gh release view --json assets` 记录当前已附资产。
 - wiki 验证：新增/更新 `queries/release-dsh-0.4.0-rc.1.md`、`index.md`、`log.md`，相对链接有效，`qmd update` 后可检索。
 
 ## 关联

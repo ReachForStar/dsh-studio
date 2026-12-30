@@ -23,16 +23,15 @@ export function useBlobBytes(data: BlobOrBytes, deps: DependencyList = []): Uint
     }
     // A Host-decoded payload arrives as a Blob; bytes an in-process source
     // holds may come from another realm, so a duck check precedes instanceof.
-    const payload = data as Uint8Array
-    if (typeof payload.byteLength === 'number' && typeof (data as Blob).arrayBuffer !== 'function') {
-      setBytes(payload)
+    if (data instanceof Blob) {
+      data.arrayBuffer().then((buffer) => {
+        if (alive) setBytes(new Uint8Array(buffer))
+      }).catch(() => {
+        if (alive) setBytes(undefined)
+      })
       return
     }
-    data.arrayBuffer().then((buffer) => {
-      if (alive) setBytes(new Uint8Array(buffer))
-    }).catch(() => {
-      if (alive) setBytes(undefined)
-    })
+    setBytes(data as Uint8Array<ArrayBuffer>)
     return () => { alive = false }
   }, [data, ...deps])
   return bytes

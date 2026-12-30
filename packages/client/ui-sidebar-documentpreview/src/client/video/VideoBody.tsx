@@ -22,8 +22,8 @@ type VideoMediaType = typeof VIDEO_MEDIA_TYPES[keyof typeof VIDEO_MEDIA_TYPES]
 export type VideoBodyProps = DocumentPreviewProps & PropsLocale<'sidebarVideo'>
 
 type VideoSource =
-  | { readonly kind: 'ready'; readonly data: Uint8Array<ArrayBuffer>; readonly mediaType: VideoMediaType; readonly url: string }
-  | { readonly kind: 'failed'; readonly data: Uint8Array<ArrayBuffer>; readonly mediaType: VideoMediaType }
+  | { readonly kind: 'ready'; readonly data: Blob; readonly mediaType: VideoMediaType; readonly url: string }
+  | { readonly kind: 'failed'; readonly data: Blob; readonly mediaType: VideoMediaType }
 
 /**
  * Resolve a supported filename to the media type assigned to its Blob.

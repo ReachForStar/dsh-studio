@@ -105,7 +105,7 @@ describe('workspace-write containment', () => {
 
   it('a binary write under the workspace lands', async () => {
     const path = join(workspace, 'binary.bin')
-    const outcome = await fs.writeBytes(await target(path), Uint8Array.from([7, 8]))
+    const outcome = await fs.writeBytes(await target(path), Uint8Array.from([7, 8]), { createMode: 0o644 })
     expect(outcome.operation).toBe('create')
     expect(existsSync(path)).toBe(true)
   })

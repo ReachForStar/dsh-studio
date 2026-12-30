@@ -350,7 +350,7 @@ describe('the new-session chip', () => {
     expect(screen.getByRole('button', { name: 'Personal' })).toHaveProperty('disabled', true)
     cleanup()
     renderSeat({ current: 'cordis', options: [], error: 'offline' })
-    expect(screen.getByRole('button', { name: 'cordis' })).toHaveProperty('disabled', true)
+    expect(screen.getByRole('button', { name: 'Creator mode' })).toHaveProperty('disabled', true)
   })
 
   it('closes on an outside dismissal', () => {
@@ -806,11 +806,11 @@ describe('the session-header label', () => {
 
   it('retains the recorded id if neither the roster nor the label provides metadata', async () => {
     const readLabel = vi.fn(async () => null)
-    renderLabel({ blank: false, projectionValues: { agentPreset: 'cordis' } }, {
+    renderLabel({ blank: false, projectionValues: { agentPreset: 'legacy-warehouse' } }, {
       status: 'error', options: [], error: 'offline',
     }, readLabel)
     await waitFor(() => { expect(readLabel).toHaveBeenCalledOnce() })
-    expect(screen.getByText('cordis')).toBeTruthy()
+    expect(screen.getByText('legacy-warehouse')).toBeTruthy()
   })
 
   it('reads the session-scoped preset label when the roster cannot be read', async () => {

@@ -164,12 +164,12 @@ posixSuite('sftp filesystem provider', () => {
   })
 
   it('writes text with create/update outcomes and a diff basis', async () => {
-    const create = await remote.fs.writeText(await remote.fs.resolve('ws/w.txt'), 'first')
+    const create = await remote.fs.writeText(await remote.fs.resolve('ws/w.txt'), 'first', { createMode: 0o644 })
     expect(create.operation).toBe('create')
     expect(create.before).toBeNull()
     expect(create.after).toBe('first')
     expect(await remote.remoteRead('ws/w.txt')).toBe('first')
-    const update = await remote.fs.writeText(await remote.fs.resolve('ws/w.txt'), 'second')
+    const update = await remote.fs.writeText(await remote.fs.resolve('ws/w.txt'), 'second', { createMode: 0o644 })
     expect(update.operation).toBe('update')
     expect(update.before).toBe('first')
     expect(update.after).toBe('second')
@@ -179,24 +179,24 @@ posixSuite('sftp filesystem provider', () => {
     await remote.remoteWrite('ws/v.txt', 'v1')
     const target = await remote.fs.resolve('ws/v.txt')
     const version = (await remote.fs.stat(target))!.version
-    await expect(remote.fs.writeText(target, 'v2', { kind: 'replaceIfVersion', version: '0:0:0' as FsVersion }))
+    await expect(remote.fs.writeText(target, 'v2', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: '0:0:0' as FsVersion } }))
       .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
     // Re-read the version AFTER an out-of-band change; the guard must reject.
     await remote.remoteWrite('ws/v.txt', 'v1.5')
-    await expect(remote.fs.writeText(target, 'v2', { kind: 'replaceIfVersion', version }))
+    await expect(remote.fs.writeText(target, 'v2', { createMode: 0o644, expected: { kind: 'replaceIfVersion', version } }))
       .rejects.toMatchObject({ code: 'FS_STALE_VERSION' })
   })
 
   it('enforces createIfAbsent against an existing file', async () => {
     await remote.remoteWrite('ws/c.txt', 'existing')
-    await expect(remote.fs.writeText(await remote.fs.resolve('ws/c.txt'), 'new', { kind: 'createIfAbsent' }))
+    await expect(remote.fs.writeText(await remote.fs.resolve('ws/c.txt'), 'new', { createMode: 0o644, expected: { kind: 'createIfAbsent' } }))
       .rejects.toMatchObject({ code: 'FS_NOT_OBSERVED' })
-    const created = await remote.fs.writeText(await remote.fs.resolve('ws/c2.txt'), 'new', { kind: 'createIfAbsent' })
+    const created = await remote.fs.writeText(await remote.fs.resolve('ws/c2.txt'), 'new', { createMode: 0o644, expected: { kind: 'createIfAbsent' } })
     expect(created.operation).toBe('create')
   })
 
   it('writes bytes through the SFTP temp-file + rename publish', async () => {
-    const outcome = await remote.fs.writeBytes(await remote.fs.resolve('ws/bin.bin'), Uint8Array.from([1, 2, 3, 0, 254]))
+    const outcome = await remote.fs.writeBytes(await remote.fs.resolve('ws/bin.bin'), Uint8Array.from([1, 2, 3, 0, 254]), { createMode: 0o644 })
     expect(outcome.operation).toBe('create')
     const back = Buffer.from(await remote.fs.readBytes(await remote.fs.resolve('ws/bin.bin'), undefined, 1024))
     expect([...back]).toEqual([1, 2, 3, 0, 254])
@@ -336,10 +336,10 @@ posixSuite('sftp filesystem provider', () => {
   })
 
   it('denies writes outside the writable roots under workspace-write', async () => {
-    await expect(remote.fs.writeText(await remote.fs.resolve('/else.txt'), 'x')).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
-    await expect(remote.fs.writeText(await remote.fs.resolve('/ws/..'), 'x')).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    await expect(remote.fs.writeText(await remote.fs.resolve('/else.txt'), 'x', { createMode: 0o644 })).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    await expect(remote.fs.writeText(await remote.fs.resolve('/ws/..'), 'x', { createMode: 0o644 })).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
     expect(await remote.remoteExists('else.txt')).toBe(false)
-    await expect(remote.fs.writeText(await remote.fs.resolve('/tmp/temp.txt'), 't')).resolves.toMatchObject({ operation: 'create' })
+    await expect(remote.fs.writeText(await remote.fs.resolve('/tmp/temp.txt'), 't', { createMode: 0o644 })).resolves.toMatchObject({ operation: 'create' })
     expect(await remote.remoteExists('tmp/temp.txt')).toBe(true)
   })
 
@@ -348,8 +348,8 @@ posixSuite('sftp filesystem provider', () => {
     try {
       await ro.remoteWrite('ws/r.txt', 'keep')
       expect(await ro.fs.readText(await ro.fs.resolve('ws/r.txt'))).toBe('keep')
-      await expect(ro.fs.writeText(await ro.fs.resolve('ws/d.txt'), 'x')).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
-      await expect(ro.fs.writeBytes(await ro.fs.resolve('ws/d.bin'), Uint8Array.from([1]))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+      await expect(ro.fs.writeText(await ro.fs.resolve('ws/d.txt'), 'x', { createMode: 0o644 })).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+      await expect(ro.fs.writeBytes(await ro.fs.resolve('ws/d.bin'), Uint8Array.from([1]), { createMode: 0o644 })).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
       await expect(ro.fs.editText(await ro.fs.resolve('ws/r.txt'), { oldString: 'keep', newString: 'x', replaceAll: false }))
         .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
     } finally {
@@ -360,7 +360,7 @@ posixSuite('sftp filesystem provider', () => {
   it('passes every mutation through under danger-full-access', async () => {
     const full = await boot('danger-full-access')
     try {
-      await expect(full.fs.writeText(await full.fs.resolve('/else2.txt'), 'y')).resolves.toMatchObject({ operation: 'create' })
+      await expect(full.fs.writeText(await full.fs.resolve('/else2.txt'), 'y', { createMode: 0o644 })).resolves.toMatchObject({ operation: 'create' })
     } finally {
       await full.dispose()
     }
@@ -391,7 +391,7 @@ posixSuite('sftp filesystem provider', () => {
   })
 
   it('resolves through the sandboxed write fence without a temp-file residue', async () => {
-    await remote.fs.writeText(await remote.fs.resolve('ws/res.txt'), 'res')
+    await remote.fs.writeText(await remote.fs.resolve('ws/res.txt'), 'res', { createMode: 0o644 })
     const stray = (await remote.fs.listDir(await remote.fs.resolve('ws')))
       .filter(entry => entry.name.includes('.tmp'))
     expect(stray).toEqual([])

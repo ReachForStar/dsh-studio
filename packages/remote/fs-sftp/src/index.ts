@@ -35,6 +35,7 @@ import type {
   FsVersion as FsVersionType,
   FsWriteBytesOutcome,
   FsWriteIntent,
+  FsWriteOptions,
   FsWriteOutcome,
 } from '@deepseek-ai/dsh-fs'
 
@@ -488,16 +489,16 @@ export class SftpFileSystem extends FileSystem {
   override async writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome> {
     return this.withLock(String(target.targetKey), async () => {
-      const { checked, path, existing } = await this.preflightWrite(target, expected, signal, sandboxPolicy)
+      const { checked, path, existing } = await this.preflightWrite(target, options.expected, signal, sandboxPolicy)
       const before = existing !== undefined && Buffer.byteLength(content, 'utf8') < this.config.diffBasisMaxBytes
         ? await this.readDiffBasis(path, this.config.diffBasisMaxBytes)
         : null
-      await this.atomicWrite(path, Buffer.from(content, 'utf8'), existing?.type === 'file' ? existing.mode : undefined, expected?.kind === 'createIfAbsent', signal, checked)
+      await this.atomicWrite(path, Buffer.from(content, 'utf8'), existing?.type === 'file' ? existing.mode : undefined, options.expected?.kind === 'createIfAbsent', signal, checked)
       const after = await this.sftpStat(path, signal)
       return {
         operation: existing ? 'update' : 'create',
@@ -512,8 +513,9 @@ export class SftpFileSystem extends FileSystem {
    * Fence the binary write by the per-call policy, then delegate to the
    * inherited atomic write. See {@link checkedTarget}.
    * @param target - the resolved target to write.
-   * @param content - the complete new file bytes.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param content - the exact bytes to store.
+   * @param options - `createMode` is an integer from 0o000 through 0o777; it applies only to new files.
+   *   Omit `options.expected` to allow unconditional creation or replacement.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root; omit to use the deployment fallback.
    * @returns the binary write outcome from the inherited backend.
@@ -521,13 +523,13 @@ export class SftpFileSystem extends FileSystem {
   override async writeBytes(
     target: FsTarget,
     content: Uint8Array,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteBytesOutcome> {
     return this.withLock(String(target.targetKey), async () => {
-      const { checked, path, existing } = await this.preflightWrite(target, expected, signal, sandboxPolicy)
-      await this.atomicWrite(path, content, existing?.type === 'file' ? existing.mode : undefined, expected?.kind === 'createIfAbsent', signal, checked)
+      const { checked, path, existing } = await this.preflightWrite(target, options.expected, signal, sandboxPolicy)
+      await this.atomicWrite(path, content, existing?.type === 'file' ? existing.mode : undefined, options.expected?.kind === 'createIfAbsent', signal, checked)
       const after = await this.sftpStat(path, signal)
       return { operation: existing ? 'update' : 'create', version: after?.version ?? FsVersion(`missing:${path}`) }
     })

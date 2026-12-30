@@ -30,7 +30,7 @@ afterEach(() => {
   }
 })
 
-function props(path = 'clip.mp4', content: VideoBodyProps['content'] = { kind: 'bytes', data: new Uint8Array([1, 2, 3]) }): VideoBodyProps {
+function props(path = 'clip.mp4', content: VideoBodyProps['content'] = { kind: 'bytes', data: new Blob([new Uint8Array([1, 2, 3])]) }): VideoBodyProps {
   return {
     resourceAddress: `dsh-resource://file/session/video/${path}`,
     content,
@@ -75,7 +75,7 @@ describe('VideoBody', () => {
     const first = screen.getByLabelText('Video preview: clip.mp4')
     expect(first.getAttribute('src')).toBe('blob:https://preview.invalid/1')
 
-    view.rerender(<VideoBody {...props('clip.mp4', { kind: 'bytes', data: new Uint8Array([9]) })} />)
+    view.rerender(<VideoBody {...props('clip.mp4', { kind: 'bytes', data: new Blob([new Uint8Array([9])]) })} />)
 
     expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:https://preview.invalid/1')
     expect(screen.getByLabelText('Video preview: clip.mp4').getAttribute('src')).toBe('blob:https://preview.invalid/2')

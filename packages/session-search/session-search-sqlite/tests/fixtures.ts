@@ -138,7 +138,7 @@ async function sessionStore(backend: 'jsonl' | 'sqlite') {
   const persist = (context: Context) => {
     const options = { root: join(root, 'sessions'), compression: 'none' } as const
     // Fixture events date from 1970; SQLite would archive them at once.
-    return backend === 'jsonl' ? context.use(JsonlPersistence, options) : context.use(SqlitePersistence, { ...options, coldAfterDays: 0 })
+    return backend === 'jsonl' ? context.use(JsonlPersistence, options) : context.use(SqlitePersistence, options)
   }
   const contexts: Context[] = []
   onTestFinished(async () => {

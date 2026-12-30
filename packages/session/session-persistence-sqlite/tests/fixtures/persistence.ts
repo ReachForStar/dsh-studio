@@ -32,7 +32,7 @@ export async function persistenceFixture() {
     await context.use(SessionStore)
     const frameOptions = frameEvents === undefined ? {} : { frameEvents }
     const provider = storage === 'sqlite'
-      ? await context.use(SqlitePersistence, { root, compression, ...frameOptions, ...recovery === undefined ? {} : { recovery } })
+      ? await context.use(SqlitePersistence, { root, compression, ...frameOptions })
       : await context.use(JsonlPersistence, { root, compression })
     return { context, persistence: context.sessionPersistence, provider }
   }

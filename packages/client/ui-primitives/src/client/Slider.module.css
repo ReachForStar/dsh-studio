@@ -21,7 +21,8 @@
 
 .slider::-webkit-slider-runnable-track {
   height: 3px;
-  border-radius: 3px;
+  corner-shape: round;
+  border-radius: 999px;
   background: var(--dsw-alias-border-l3);
 }
 
@@ -39,7 +40,8 @@
 
 .slider::-moz-range-track {
   height: 3px;
-  border-radius: 3px;
+  corner-shape: round;
+  border-radius: 999px;
   background: var(--dsw-alias-border-l3);
 }
 

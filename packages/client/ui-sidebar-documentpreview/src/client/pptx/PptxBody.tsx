@@ -11,6 +11,7 @@ import { useCallback, useMemo, type ReactNode } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { parsePptx } from '../office/pptx.ts'
+import { useBlobBytes } from '../blob-bytes.ts'
 import { OfficeDraftBody, type OfficeView } from '../office/OfficeDraftBody.tsx'
 import type {} from './locales.ts'
 
@@ -26,7 +27,8 @@ const NO_SLIDES: readonly (readonly string[])[] = []
  * @returns the slides, editable in place.
  */
 export function PptxBody({ content, t, saveBytes, saving, saveFailure }: PptxBodyProps): ReactNode {
-  const data = content.kind === 'bytes' ? content.data : undefined
+  const raw = content.kind === 'bytes' ? content.data : undefined
+  const data = useBlobBytes(raw)
   const view = useMemo((): OfficeView<readonly (readonly string[])[]> => {
     if (data === undefined) return { kind: 'unsupported' }
     try {

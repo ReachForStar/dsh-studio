@@ -90,6 +90,10 @@ export const en: Record<AgentPresetSettingsKey, string> = {
   presetPiDescription:
     'A session backend driven by the Pi coding-agent runtime, with switchable models and tools.',
 
+  presetCordisName: 'Creator mode',
+  presetCordisDescription:
+    'Customize DSH through conversation. Let the agent write plugins that add features or UI, or combine tools and prompts to create your own mode.',
+
   inUse: 'New task default',
 
   noDescription: 'No description.',
@@ -150,6 +154,9 @@ export const zh: Record<AgentPresetSettingsKey, string> = {
 
   presetPiName: 'Pi 后端',
   presetPiDescription: '由 Pi coding-agent 运行时驱动的会话后端，可切换模型/工具。',
+
+  presetCordisName: '创造模式',
+  presetCordisDescription: '用对话定制 DSH：让 Agent 编写插件，添加新功能或界面；也能组合工具和提示词，创建自己的模式。',
 
   inUse: '新任务默认',
 
@@ -273,6 +280,10 @@ export const es = {
   presetPiName: 'Backend Pi',
   presetPiDescription:
     'Un backend de sesión impulsado por el entorno de ejecución Pi coding-agent, con modelos y herramientas intercambiables.',
+
+  presetCordisName: 'Modo creador',
+  presetCordisDescription:
+    'Personaliza DSH a través de la conversación. Deje que el agente escriba complementos que agreguen funciones o interfaz de usuario, o combine herramientas e indicaciones para crear su propio modo.',
   inUse: 'Nueva tarea predeterminada',
 
   noDescription: 'Sin descripción.',
@@ -335,6 +346,10 @@ export const fr = {
   presetPiName: 'Backend Pi',
   presetPiDescription:
     'Un backend de session piloté par l\'environnement Pi coding-agent, avec des modèles et des outils interchangeables.',
+
+  presetCordisName: 'Mode créateur',
+  presetCordisDescription:
+    'Personnalisez DSH par la conversation. Laissez l\'agent écrire des plugins qui ajoutent des fonctionnalités ou de l\'interface, ou combinez outils et invites pour créer votre propre mode.',
   inUse: 'Nouvelle tâche par défaut',
 
   noDescription: 'Aucune description.',
@@ -397,6 +412,10 @@ export const de = {
   presetPiName: 'Pi-Backend',
   presetPiDescription:
     'Ein Sitzungs-Backend, das von der Pi-coding-agent-Laufzeit angetrieben wird, mit umschaltbaren Modellen und Werkzeugen.',
+
+  presetCordisName: 'Erstellmodus',
+  presetCordisDescription:
+    'Passen Sie DSH durch Konversation an. Lassen Sie den Agenten Plugins schreiben, die Funktionen oder Oberflächen hinzufügen, oder kombinieren Sie Werkzeuge und Prompts, um Ihren eigenen Modus zu erstellen.',
   inUse: 'Neuer Aufgabenstandard',
 
   noDescription: 'Keine Beschreibung.',
@@ -461,6 +480,10 @@ export const ru = {
   presetPiDescription:
     'Бэкенд сеансов на основе среды выполнения Pi coding-agent с переключаемыми моделями и инструментами.',
 
+  presetCordisName: 'Режим создателя',
+  presetCordisDescription:
+    'Настройте DSH через диалог. Позвольте агенту писать плагины, добавляющие функции или интерфейс, либо комбинируйте инструменты и подсказки, чтобы создать собственный режим.',
+
   noDescription: 'Нет описания.',
   brokenBadge: 'Не удалось загрузить',
 
@@ -521,6 +544,10 @@ export const pt = {
   presetPiName: 'Backend Pi',
   presetPiDescription:
     'Um backend de sessão movido pelo ambiente Pi coding-agent, com modelos e ferramentas alternáveis.',
+
+  presetCordisName: 'Modo criador',
+  presetCordisDescription:
+    'Personalize o DSH por meio da conversa. Deixe o agente escrever plugins que adicionam funcionalidades ou interface, ou combine ferramentas e prompts para criar o seu próprio modo.',
   inUse: 'Novo padrão de tarefa',
 
   noDescription: 'Nenhuma descrição.',

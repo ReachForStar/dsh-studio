@@ -120,7 +120,8 @@
   gap: 2px;
   height: 6px;
   margin: 10px 0 6px;
-  border-radius: 3px;
+  corner-shape: round;
+  border-radius: 999px;
   overflow: hidden;
   background: var(--dsw-alias-border-l1);
 }
@@ -128,7 +129,8 @@
 .barSeg {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  corner-shape: round;
+  border-radius: 999px;
 }
 
 .bar_input { background: var(--dsw-alias-state-business-primary); }
@@ -234,14 +236,16 @@
 .modelShare {
   display: block;
   height: 4px;
-  border-radius: 2px;
+  corner-shape: round;
+  border-radius: 999px;
   background: var(--dsw-alias-border-l1);
 }
 
 .modelShareFill {
   display: block;
   height: 100%;
-  border-radius: 2px;
+  corner-shape: round;
+  border-radius: 999px;
   background: var(--dsw-alias-state-business-primary);
 }
 
@@ -314,7 +318,8 @@
 
 .budgetBar {
   height: 4px;
-  border-radius: 2px;
+  corner-shape: round;
+  border-radius: 999px;
   overflow: hidden;
   background: var(--dsw-alias-border-l1);
 }

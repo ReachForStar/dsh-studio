@@ -13,7 +13,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import type { ExecHostHandle, ExecHostRegistry } from '@deepseek-ai/dsh-exec-host'
 import type {} from '@deepseek-ai/dsh-fs'
-import type { FileSystem, FsDirEntry, FsInfo, FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FileSystem, FsDirEntry, FsInfo, FsTarget, FsWriteOptions } from '@deepseek-ai/dsh-fs'
 import { ExecHostFiles, type ExecHostFileOperations } from '@deepseek-ai/dsh-fs-exec-host'
 import { FsVersion } from '@deepseek-ai/dsh-fs'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
@@ -423,7 +423,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     const { access, target, options } = await this.prepareWrite(workspaceFileScope, location, bytes, guard, signal)
     let outcome
     try {
-      outcome = await writeOpsOf(access).writeText(target, text, options, signal)
+      outcome = await this.writeOpsOf(access).writeText(target, text, options, signal)
     } catch (error) {
       if (hasErrorCode(error, 'FS_STALE_VERSION')) {
         throw new RemoteError('workspace-file/stale-version', `"${location.path}" changed since it was read`, { path: location.path }, { cause: error })
@@ -456,7 +456,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     const { access, target, options } = await this.prepareWrite(workspaceFileScope, location, bytes.byteLength, guard, signal)
     let outcome
     try {
-      outcome = await writeOpsOf(access).writeBytes(target, bytes, options, signal)
+      outcome = await this.writeOpsOf(access).writeBytes(target, bytes, options, signal)
     } catch (error) {
       if (hasErrorCode(error, 'FS_STALE_VERSION')) {
         throw new RemoteError('workspace-file/stale-version', `"${location.path}" changed since it was read`, { path: location.path }, { cause: error })
@@ -480,7 +480,7 @@ export class WorkspaceFiles extends TypertRemoteService {
     bytes: number,
     guard: WorkspaceFileWriteGuard,
     signal: AbortSignal,
-  ): Promise<{ readonly access: HostAccess; readonly target: FsTarget; readonly options: { readonly createMode: number; readonly expected?: { readonly kind: 'replaceIfVersion'; readonly version: FsVersion } } }> {
+  ): Promise<{ readonly access: HostAccess; readonly target: FsTarget; readonly options: FsWriteOptions }> {
     const limit = this.config.maxFileBytes
     if (bytes > limit) {
       throw new RemoteError('workspace-file/too-large', `${bytes} bytes of "${location.path}" exceed the ${limit} byte cap`, { path: location.path, limit })
@@ -501,9 +501,9 @@ export class WorkspaceFiles extends TypertRemoteService {
       if (info.type !== 'file') {
         throw new RemoteError('workspace-file/not-regular-file', `"${location.path}" is a ${info.type}`, { path: location.path, kind: info.type })
       }
-      const options = guard.expectedVersion === undefined
+      const options: FsWriteOptions = guard.expectedVersion === undefined
         ? { createMode: 0o644 }
-        : { createMode: 0o644, expected: { kind: 'replaceIfVersion' as const, version: FsVersion(guard.expectedVersion) } }
+        : { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: FsVersion(guard.expectedVersion) } }
       return { access, target, options }
     })
   }

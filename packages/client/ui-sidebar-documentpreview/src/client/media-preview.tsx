@@ -9,7 +9,7 @@ export type MediaPreviewKey = 'unsupported' | 'loading' | 'failed'
 /** Bytes whose Blob URL was made. */
 export interface MediaPreviewReady<TMediaType extends string> {
   readonly kind: 'ready'
-  readonly data: Uint8Array<ArrayBuffer>
+  readonly data: Blob
   readonly mediaType: TMediaType
   readonly url: string
 }
@@ -17,7 +17,7 @@ export interface MediaPreviewReady<TMediaType extends string> {
 /** A refused Blob allocation for those bytes. */
 export interface MediaPreviewRefused<TMediaType extends string> {
   readonly kind: 'failed'
-  readonly data: Uint8Array<ArrayBuffer>
+  readonly data: Blob
   readonly mediaType: TMediaType
 }
 
@@ -32,7 +32,7 @@ type ReadyOf<TSource extends MediaPreviewSource> = Extract<TSource, { readonly k
 /** Props of the shared media guard. */
 export interface MediaPreviewProps<TSource extends MediaPreviewSource> {
   /** Bytes the body holds; absent when the tab shows text. */
-  readonly data: Uint8Array<ArrayBuffer> | undefined
+  readonly data: Blob | undefined
   /** The media type the resource suffix names. */
   readonly mediaType: string | undefined
   /** The URL attempt for these bytes, once one ran. */

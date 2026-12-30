@@ -2,6 +2,13 @@
 
 > 只追加、不修改历史。可用 `grep "^## \[" docs/wiki/log.md | tail -5` 看最近记录。前缀格式：`## [YYYY-MM-DD] <init|feat|fix|query|lint|chore> | <简述>`
 
+## [2026-12-30] feat | 合并上游 upstream/master（0.4.1-alpha.1）
+
+- 356 个上游提交合入 `develop`，112 处冲突按来源取舍清零；`typecheck`（5 门禁）、`build`（10 门禁）全绿，全量 test 仅剩 `cua-platform.spec` 2 个基线既有失败。
+- 跨包语义适配：写 API 的 `FsWriteOptions`（`createMode`+`expected`）、RPC Blob 载体（fork 预览体经 `useBlobBytes` 解码）、圆角 scale 规范与 superellipse capsule opt-out、preset `availability` 与 fork `backend`/三预设融合。
+- 生成物与哈希：`verify-translation-pairing --write --all` 重录 12 份、`gen-sdk-preset-patches` 重生成 7 份、125+ 处 unused oxlint-disable 移除。
+- 新增页面：[本轮合并记录](queries/upstream-merge-2026-12-30.md) 与规格页 `docs/wiki/specs/upstream-merge-2026-12-30.md`。
+
 ## [2026-12-09] fix | 修复合并后全量测试的九项失败
 
 - 环境依赖四类：`os.tmpdir()` 与 `/tmp` 重合导致可写根去重、`new URL(...).pathname` 不解码中文路径、Git 诊断文案被调用者 locale 本地化、`NoDefaultCurrentDirectoryInExePath` 改变 Windows 候选枚举。

@@ -2,7 +2,7 @@
 import { memo, useCallback, useMemo, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from 'react'
 import clsx from 'clsx'
 import type { ToolCallBlock } from '@deepseek-ai/dsh-client-ui-chat/client'
-import { DisclosureRow, IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { DisclosureAccessoryProvider, DisclosureRow, IconEllipsisOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ToolCallOwnerProps, ToolCallPhaseProps, ToolTreeProps } from '../contract/slots.ts'
 import { ProgramCallRow } from './components/ProgramCallRow.tsx'
 import { toolFileTarget } from './file-menu.ts'
@@ -18,6 +18,11 @@ function toolCallPhase(block: ToolCallBlock): ToolCallPhaseProps {
 /** Resolve a Tool call's wire name from its current stage. */
 function callName(call: ToolCallPhaseProps): string {
   return call.phase === 'result' ? call.block.call?.name ?? '' : call.block.name
+}
+
+/** One call's `tool.call.annotation` entries; the node keeps its identity while the call's identity is unchanged. */
+function useAnnotations(renderSlot: ToolTreeProps['renderSlot'], callId: string, toolName: string): ReactNode {
+  return useMemo(() => renderSlot('tool.call.annotation', { callId, toolName }), [renderSlot, callId, toolName])
 }
 
 /** One atomic call dispatched through the Tool-owned keyed slot. */
@@ -139,18 +144,21 @@ type ProgramCallBranchProps = Pick<ToolTreeProps, 'renderSlot' | 'cwd' | 'openFi
   home?: string | undefined
   /** Whether the work-details mode shows the row open without a toggle. */
   programCallsOpen: boolean
+  /** The program call's annotation entries, shown on its row. */
+  annotations: ReactNode
   /** The program's own toolview and its sub-call rows, mounted only while this row is open. */
   children: ReactNode
 }
 
 /**
- * Render a program call's row with its expanded body `children`.
+ * Render a program call's row with its expanded body `children`; the row shows the
+ * program call's annotations and its body receives none of them.
  * @param props - The program call, its expanded body, and the disclosure and locale seats it reads.
  * @returns The program call's row.
  */
 const ProgramCallBranch = memo(function ProgramCallBranch({
   toolName, block, renderSlot, cwd, home, openFile, renderFallback, inspectCall, openView, loadImage, useDisclosure,
-  t, programCallsOpen, children,
+  t, programCallsOpen, annotations, children,
 }: ProgramCallBranchProps) {
   // The reader's own choice persists underneath, so leaving Verbose restores rows the reader opened.
   const { expanded: opened, toggle } = useDisclosure()
@@ -162,7 +170,7 @@ const ProgramCallBranch = memo(function ProgramCallBranch({
     ? block.subCalls.findLast(child => !('kind' in child)) ?? block.subCalls.at(-1)
     : undefined
   return (
-    <>
+    <DisclosureAccessoryProvider accessory={annotations}>
       <ProgramCallRow toolName={toolName} block={block} expanded={expanded} collapsible={!programCallsOpen} onToggle={toggle} t={t}>
         {children}
       </ProgramCallRow>
@@ -180,7 +188,7 @@ const ProgramCallBranch = memo(function ProgramCallBranch({
           loadImage={loadImage}
         />
       )}
-    </>
+    </DisclosureAccessoryProvider>
   )
 })
 
@@ -196,6 +204,7 @@ const ToolCallBranch = memo(function ToolCallBranch({
   const call = useMemo(() => toolCallPhase(block), [block])
   const callId = block.callId
   const toolName = callName(call)
+  const annotations = useAnnotations(renderSlot, callId, toolName)
   const view = (
     <ToolCall
       renderSlot={renderSlot}
@@ -249,6 +258,7 @@ const ToolCallBranch = memo(function ToolCallBranch({
           openView={openView}
           loadImage={loadImage}
           programCallsOpen={programCallsOpen}
+          annotations={annotations}
         >
           <div className={clsx(css.nested, css.rows)}>
             {view}
@@ -257,7 +267,7 @@ const ToolCallBranch = memo(function ToolCallBranch({
         </ProgramCallBranch>
       ) : (
         <>
-          {view}
+          <DisclosureAccessoryProvider accessory={annotations}>{view}</DisclosureAccessoryProvider>
           {subCallRows !== null && <div className={css.nested}>{subCallRows}</div>}
         </>
       )}
@@ -267,7 +277,11 @@ const ToolCallBranch = memo(function ToolCallBranch({
 
 /**
  * Render one root Tool call and its recursive children through the same
- * atomic keyed dispatch.
+ * atomic keyed dispatch. Each call's `tool.call.annotation` entries are
+ * supplied to the accessory seat of the view's row, so a view built on
+ * `DisclosureRow` does not place them. A program call's entries go to its
+ * header row instead; the source row and sub-call rows it discloses
+ * receive none of them.
  * @param props - whole-Tool owner data and the Tool-owned child-slot share.
  * @returns the Tool call tree.
  */

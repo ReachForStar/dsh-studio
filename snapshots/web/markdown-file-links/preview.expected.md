@@ -3,4 +3,6 @@
 - button "Read the file again"
 - button "Edit"
 - button "Show file tree"
-- text: other file
+- button "Find in file"
+- button "Copy"
+- textbox "Code"

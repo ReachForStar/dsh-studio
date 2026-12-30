@@ -21,7 +21,7 @@ async function fixture() {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx)
-  await ctx.plugin(persistence, { root, compression: 'none' })
+  await ctx.use(persistence, { root, compression: 'none' })
   const harness = await mountAgentLoopTestHarness(ctx)
   ctx.llm.registerAdapter(['mock'], new MockAdapter([textResponse('parent reply')]))
   ctx.provide('workspaceRegistry', { list: () => [], archivedSessionIds: [] } as never)
@@ -36,7 +36,6 @@ async function fixture() {
 it('releases child storage when the creation setup fails', async () => {
   const { ctx, parent, remote } = await fixture()
   const failure = new Error('child setup failed')
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the consumer-traced registry below.
   const createFromData = AgentRegistry.prototype.createFromData
   const storedCreate = vi.spyOn(ctx.sessionPersistence, 'create')
   const created = vi.spyOn(ctx.agents, 'createFromData').mockImplementation(function (this: AgentRegistry, data, options) {
@@ -81,7 +80,6 @@ it('waits for parent durability and retains the selected cut while the parent co
   const selected = parent.session.snapshotEvents()
   const entered = Promise.withResolvers<undefined>()
   const release = Promise.withResolvers<undefined>()
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the handle receiver below.
   const flush = SqliteSessionHandle.prototype.flush
   const flushing = vi.spyOn(SqliteSessionHandle.prototype, 'flush').mockImplementation(async function (this: SqliteSessionHandle, options) {
     if (this.id === parent.id) {
@@ -150,7 +148,7 @@ it('does not publish a child after a parent flush failure and allows a later for
 async function crashedParent(ctx: Context, id: string, turns: number): Promise<{ id: SessionIdType; stored: number }> {
   const memoryCtx = new Context()
   onTestFinished(() => memoryCtx.fiber.dispose())
-  await memoryCtx.plugin(MemorySessionDataService)
+  await memoryCtx.use(MemorySessionDataService)
   const parent = await createUnpublishedSession(memoryCtx, { id: SessionId(id) })
   for (let turn = 1; turn <= turns; turn++) {
     parent.append('turn/start', { turn })

@@ -73,7 +73,6 @@ function lengthPrefix(size: number): Buffer {
 
 function failedInput(cause: string): AsyncIterable<never> {
   return {
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- a transport iterator may reject with text.
     [Symbol.asyncIterator]() { return { next: () => Promise.reject(cause) } },
   }
 }
@@ -287,7 +286,7 @@ describe('host file copy', () => {
   it('refuses a daemon of another protocol major before opening the destination', async () => {
     const { registry, handle, register, request } = await fixture()
     const used = vi.fn<RpcCopyHandler>()
-    register({ open: async () => scriptedChannel(used, authReply({}, { protocol: { major: 2, minor: 0 } })) })
+    register({ open: async () => scriptedChannel(used, authReply({}, { protocol: { major: 1, minor: 0 } })) })
     await expect(registry.copy(handle, request, { signal: new AbortController().signal }))
       .rejects.toMatchObject({ code: 'EXEC_HOST_PROTOCOL_UNSUPPORTED' })
     expect(used).not.toHaveBeenCalled()

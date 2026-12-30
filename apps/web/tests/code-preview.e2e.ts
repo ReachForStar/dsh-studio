@@ -214,11 +214,7 @@ it.skipIf(webSnapshotMode() === 'record')('searches, pages, selects, and restore
       }) - scrollTop)).toBeLessThanOrEqual(1)
       await expectCopiedPrefix(LINES.length)
       await page.screenshot({ path: join(SHOT_DIR, `restored-scroll-${process.pid}.png`), fullPage: true })
-      const viewer = preview.locator('[data-document-viewer-menu]')
-      expect(await viewer.innerText()).toBe('Code')
-      await viewer.click()
-      expect(await page.getByRole('menuitem').allInnerTexts()).toEqual(['Code', 'Plain text'])
-      await page.keyboard.press('Escape')
+      expect(await preview.locator('[data-document-viewer-menu]').count()).toBe(0)
 
       await filesTab.click()
       await column.getByRole('button', { name: 'start.zsh', exact: true }).click()
@@ -357,7 +353,6 @@ it.skipIf(webSnapshotMode() === 'record')('copies editor text beyond the rendere
       expect(partial.length).toBeGreaterThan(domSelection.length)
       expect(await clipboardEvents()).toEqual({ copy: 0, paste: 0 })
       await setClipboard('not copied yet')
-      // oxlint-disable-next-line typescript/no-deprecated -- Only execCommand gives script the copy event of the context and Edit menus.
       expect(await page.evaluate(() => document.execCommand('copy'))).toBe(true)
       await expect.poll(clipboard).toBe(partial)
       expect(await clipboardEvents()).toEqual({ copy: 1, paste: 0 })

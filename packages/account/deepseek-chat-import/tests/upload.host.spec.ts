@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { strToU8 } from 'fflate'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { AccountExportSource } from '../src/account-export.ts'
+import type { AccountExportSource } from '../src/export-requests.ts'
 import { ExportSourceError } from '../src/archive.ts'
 import type { DeepseekChatImportWorkspace } from '../src/importer.ts'
 import { ACCOUNT_PATH, UPLOAD_PATH } from '../src/protocol.ts'
@@ -186,7 +186,6 @@ describe('createUploadRoute', () => {
         return new Promise((_resolve, reject) => {
           signal.addEventListener('abort', () => {
             stopped.resolve(undefined)
-            // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the import rejects with the caller's cancellation reason
             reject(seen.length === 2 ? new ExportSourceError('busy', 'late reason') : signal.reason)
           }, { once: true })
         })

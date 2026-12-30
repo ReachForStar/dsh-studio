@@ -277,7 +277,7 @@ describe('persistence source', () => {
     // A different Session root on the same index: Sessions it does not list are forgotten.
     const moved = new Context()
     s.contexts.push(moved)
-    await moved.plugin(JsonlPersistence, { root: join(s.root, 'other'), compression: 'none' })
+    await moved.use(JsonlPersistence, { root: join(s.root, 'other'), compression: 'none' })
     const writer = await moved.sessionPersistence.create(header('z'))
     await writer.append(turns(0, 'zulu alpha'))
     await writer.close()
@@ -576,7 +576,6 @@ describe('persistence source', () => {
     await s.store('newer', turns(0, 'beacon newer'), { createdAt: 2000 })
     const reads = vi.spyOn(s.ctx.sessionPersistence, 'open')
     // The first ten slices run; later slices wait until the gate opens.
-    // oxlint-disable-next-line typescript/unbound-method -- Forwarded with the source as receiver.
     const update = PersistenceSource.prototype.update
     const gate = Promise.withResolvers<undefined>()
     onTestFinished(() => { gate.resolve(undefined) })

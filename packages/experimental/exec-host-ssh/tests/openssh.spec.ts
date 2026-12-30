@@ -38,7 +38,7 @@ describe('OpenSSH connection timeout', () => {
 describe('OpenSSH helper commands', () => {
   it('passes text and binary standard input through unchanged', async () => {
     const ctx = new Context()
-    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.use(LocalSubprocessRuntime)
     try {
       const run = commandRunner(ctx.subprocess, tmpdir(), 1000, 4096)
       const digest = [process.execPath, '-e', 'process.stdout.write(require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(0)).digest("hex"))'] as const
@@ -67,7 +67,6 @@ describe('ssh process end', () => {
   it('reports a process the provider could not run', async () => {
     await expect(describeEnd('box', Promise.reject(new Error('spawn ENOENT')), () => '')).resolves.toEqual(new Error('ssh to box failed: spawn ENOENT'))
     // A provider may reject with a non-Error value; the message still names it.
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the case under test is a non-Error rejection.
     const rejected: Promise<never> = Promise.reject('gone')
     await expect(describeEnd('box', rejected, () => 'x')).resolves.toEqual(new Error('ssh to box failed: gone: x'))
   })

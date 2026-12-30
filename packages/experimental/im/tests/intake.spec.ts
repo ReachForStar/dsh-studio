@@ -46,7 +46,7 @@ async function boot(
   const botId = options.bot ?? 'fake:bot'
   const { ctx, bot } = await mountFakeAdapter({ modes: { text: createTextMode() }, selfId: 'bot-user', id: botId })
   contexts.push(ctx)
-  await ctx.plugin(Storage)
+  await ctx.use(Storage)
   ctx.storage.backend.register('memory', new MemoryStorageBackend(pool))
   const facility = new DomainFacility(ctx, { backend: 'memory', routes: {} })
   ctx.storage.mount('domain', facility)
@@ -214,7 +214,6 @@ describe('ImIntake admission', () => {
     bot.getMessage = async () => {
       calls += 1
       if (calls === 1) throw new Error('the platform is gone')
-      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- non-Error rejection exercises String(error).
       return Promise.reject('raw reread failure')
     }
     const card = h('message', h('raw', { platform: 'lark', type: 'interactive', data: {} }, h.text('[image]')))
@@ -243,7 +242,6 @@ describe('ImIntake admission', () => {
     bot.getMessage = async (_chat, id) => {
       if (id === 'q-remote') return inbound({ id, content: h('message', h.text('remote original')) })
       if (id === 'q-error') throw new Error('quote vanished')
-      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- non-Error rejection exercises String(error).
       return Promise.reject('raw quote failure')
     }
     await deliver(bot, 'evt-remote', inbound({ id: 'm-remote', quote: { id: 'q-remote' } }))

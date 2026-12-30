@@ -5,7 +5,7 @@
  * @module @deepseek-ai/dsh-agent
  */
 
-import { Context, FiberState, getTraceable, Service, symbols } from '@deepseek-ai/cordis'
+import { Context, getTraceable, Service, symbols } from '@deepseek-ai/cordis'
 import type { Fiber } from '@deepseek-ai/cordis'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomUUID } from 'node:crypto'
@@ -241,7 +241,7 @@ export class AgentRegistry extends Service {
       })
     })
     ctx.on('internal/status', (fiber) => {
-      if (fiber.state === FiberState.UNLOADING && this.hasLifecycleAncestor(fiber)) {
+      if (!fiber.isLive && this.hasLifecycleAncestor(fiber)) {
         this.closeInitiators()
       }
     })
@@ -354,7 +354,6 @@ export class AgentRegistry extends Service {
     // The exact cordis effect disposer: a caller's composite effect can yield it
     // for in-order teardown; the loop's constructor effect returns it directly,
     // identity-nesting the registration under that effect.
-    // oxlint-disable-next-line typescript/no-misused-promises -- synchronous cleanup; direct return preserves disposer identity
     return dispose
   }
 
@@ -372,7 +371,6 @@ export class AgentRegistry extends Service {
   private start({ target }: FactorySlot, request: AgentStartRequest): Promise<AgentHandle> {
     const ownerCtx = this.ctx
     const receiver = getTraceable(ownerCtx, target)
-    // oxlint-disable-next-line typescript/unbound-method -- Reflect.apply supplies the caller-traced receiver
     return Reflect.apply(target.start, receiver, [ownerCtx, request])
   }
 

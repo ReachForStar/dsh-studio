@@ -15,12 +15,11 @@ it('public list emits an identity once when first materialization completes afte
   const root = await mkdtemp(join(tmpdir(), 'dsh-session-list-once-'))
   const ctx = new Context()
   onTestFinished(async () => { try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) } })
-  await ctx.plugin(persistence, { root, compression: 'none' })
+  await ctx.use(persistence, { root, compression: 'none' })
   const id = SessionId('public-list-once')
   const writer = await ctx.sessionPersistence.create({ version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false })
   let writing: Promise<void> | undefined
   const materialize = () => writing ??= writer.append([{ type: 'turn/start', seq: SessionSeq(0), time: 0, data: { turn: 1 } }])
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted store as receiver below.
   const scan = SqliteStore.prototype.scan
   const spy = vi.spyOn(SqliteStore.prototype, 'scan').mockImplementationOnce(async function (this: SqliteStore, ...args) {
     Object.defineProperty(this, 'exists', { configurable: true, value: async () => { await materialize(); return true } })
@@ -40,7 +39,7 @@ it.each(['corrupt', 'unsupported'] as const)('omits %s headers whose first commi
   const root = await mkdtemp(join(tmpdir(), 'dsh-session-list-omitted-'))
   const ctx = new Context()
   onTestFinished(async () => { try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) } })
-  await ctx.plugin(persistence, { root, compression: 'none' })
+  await ctx.use(persistence, { root, compression: 'none' })
   const id = SessionId('omitted')
   const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id, createdAt: 0, isSeeded: false }
   const writer = await ctx.sessionPersistence.create(header)
@@ -53,7 +52,6 @@ it.each(['corrupt', 'unsupported'] as const)('omits %s headers whose first commi
         .run(kind === 'corrupt' ? 'invalid' : JSON.stringify({ ...header, version: SESSION_FORMAT_VERSION + 1 }), id)
     } finally { db.close() }
   })()
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted store as receiver below.
   const scan = SqliteStore.prototype.scan
   const spy = vi.spyOn(SqliteStore.prototype, 'scan').mockImplementationOnce(async function (this: SqliteStore, ...args) {
     Object.defineProperty(this, 'exists', { configurable: true, value: async () => {
@@ -76,7 +74,7 @@ it('lists 201 durable SQLite sessions with one metadata query and no event paylo
   const root = await mkdtemp(join(tmpdir(), 'dsh-session-list-query-'))
   const ctx = new Context()
   onTestFinished(async () => { try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) } })
-  await ctx.plugin(persistence, { root, compression: 'none' })
+  await ctx.use(persistence, { root, compression: 'none' })
   const ids = Array.from({ length: 201 }, (_, index) => SessionId(`session-${String(index).padStart(3, '0')}`))
   const writer = await ctx.sessionPersistence.create({ version: SESSION_FORMAT_VERSION, id: SessionId('session-000'), createdAt: 0, isSeeded: false })
   try { await writer.append([{ type: 'turn/start', seq: SessionSeq(0), time: 0, data: { turn: 1 } }]) }
@@ -97,7 +95,6 @@ it('lists 201 durable SQLite sessions with one metadata query and no event paylo
     db.exec('COMMIT')
   } finally { db.close() }
   const queries: string[] = []
-  // oxlint-disable-next-line typescript/unbound-method -- Invoked with the intercepted database below.
   const prepare = DatabaseSync.prototype.prepare
   const spy = vi.spyOn(DatabaseSync.prototype, 'prepare').mockImplementation(function (this: DatabaseSync, sql) {
     queries.push(sql)

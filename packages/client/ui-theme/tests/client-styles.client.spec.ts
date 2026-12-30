@@ -26,7 +26,7 @@ afterEach(async () => {
 async function mountStyles() {
   const ctx = new Context()
   contexts.add(ctx)
-  const fiber = ctx.plugin({ apply(scope) { installThemeStyles(scope) } })
+  const fiber = ctx.use({ apply(scope) { installThemeStyles(scope) } })
   await fiber.await()
   return fiber
 }
@@ -84,7 +84,6 @@ describe('ui-theme client styles', () => {
         const events = new EventTarget()
         const query: MediaQueryList = {
           media, matches: true, onchange: null,
-          // oxlint-disable-next-line typescript/no-deprecated -- The platform interface requires both legacy members.
           addListener: vi.fn(), removeListener: vi.fn(),
           addEventListener: events.addEventListener.bind(events),
           removeEventListener: events.removeEventListener.bind(events),

@@ -29,11 +29,11 @@ export async function persistenceFixture() {
   async function mount(storage: 'sqlite' | 'jsonl', compression: JsonlCompression = 'none', frameEvents?: number) {
     const context = new Context()
     contexts.push(context)
-    await context.plugin(SessionStore)
+    await context.use(SessionStore)
     const frameOptions = frameEvents === undefined ? {} : { frameEvents }
     const provider = storage === 'sqlite'
-      ? await context.plugin(SqlitePersistence, { root, compression, ...frameOptions })
-      : await context.plugin(JsonlPersistence, { root, compression })
+      ? await context.use(SqlitePersistence, { root, compression, ...frameOptions, ...recovery === undefined ? {} : { recovery } })
+      : await context.use(JsonlPersistence, { root, compression })
     return { context, persistence: context.sessionPersistence, provider }
   }
   return { root, mount }

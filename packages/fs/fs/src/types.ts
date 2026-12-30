@@ -142,8 +142,7 @@ export interface FsRemoveOutcome {
 /**
  * Guarded write intent. `createIfAbsent` rejects an existing target with
  * `FS_NOT_OBSERVED`; `replaceIfVersion` rejects absence or mismatch with
- * `FS_STALE_VERSION`. Omitting the intent from `writeText` means unconditional
- * create-or-overwrite, not a third union arm.
+ * `FS_STALE_VERSION`. Omitting the intent allows unconditional creation or replacement.
  */
 export type FsWriteIntent =
   | { kind: 'createIfAbsent' }
@@ -242,6 +241,7 @@ export type FsMoveOutcome =
  * `FS_UNSUPPORTED_BINARY_WRITE` for its text-only write path.
  */
 export const FS_ERROR_CODES = [
+  'FS_INVALID_ARGUMENT',
   'FS_NOT_FOUND',
   'FS_NOT_DIRECTORY',
   'FS_NOT_TEXT',

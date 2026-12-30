@@ -112,11 +112,9 @@ export function DocumentSurface(props: Props) {
         const nextKey = JSON.stringify(viewport), version = headerVersion, changed = nextKey !== key
         if (!changed && (headers === undefined || version === syncedHeaders)) return
         if (changed) { await latest.current.send.viewport(viewport); key = nextKey }
-        // oxlint-disable-next-line typescript/no-unnecessary-condition -- stop() can run while the viewport acknowledgement is pending.
         if (disposed) return
         if (headers !== undefined) {
           const reply = await latest.current.send.values({ command: 'ViewRowColumnHeaders', area: viewport })
-          // oxlint-disable-next-line typescript/no-unnecessary-condition -- stop() can run while header values are pending.
           if (!disposed && version === headerVersion) {
             headers.update(JSON.parse(reply.value), ratio.pixelSize / (ratio.twipSize * view.scale))
             syncedHeaders = version
@@ -220,12 +218,8 @@ export function DocumentSurface(props: Props) {
           const pagination = previewPages(props.document.info)
           if (pagination.length !== 0) pageCache.current = new ProgressivePages(
             props.previewLayer.current, pagination, props.document.rendering.maxPagePreviewBytes,
-            async (page, pixelWidth, pixelHeight) => {
-              const reply = await props.send.pagePreview({ ...page, pixelWidth, pixelHeight })
-              if (typeof reply.width !== 'number' || typeof reply.height !== 'number' || !(reply.rgba instanceof Uint8Array))
-                throw new Error('Invalid Office page response.')
-              return { width: reply.width, height: reply.height, rgba: reply.rgba }
-            }, (index) => { latest.current.pageReady(index) }, (error) => { latest.current.failure(error) })
+            (page, pixelWidth, pixelHeight) => props.send.pagePreview({ ...page, pixelWidth, pixelHeight }),
+            (index) => { latest.current.pageReady(index) }, (error) => { latest.current.failure(error) })
         }
         pages = pageCache.current
         removeEvents = session.rx.onEvent((event) => {

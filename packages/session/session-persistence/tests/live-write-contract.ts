@@ -230,7 +230,7 @@ export function runLiveWritePathContract(
     it('session/disposed drains buffered events and closes the handle', async () => {
       const { ctx } = await make()
       let session: Session | undefined
-      const owner = await ctx.plugin(Object.assign(async (inner: Context) => {
+      const owner = await ctx.use(Object.assign(async (inner: Context) => {
         session = await createLiveSession(inner, { id: brandString<SessionId>('disposed-drains') })
       }, { inject: ['sessions'] }))
       if (session === undefined) throw new Error('session was not created')
@@ -248,7 +248,7 @@ export function runLiveWritePathContract(
     it('a failing final drain on disposal is warned, not thrown', async () => {
       const { ctx } = await make()
       let session: Session | undefined
-      const owner = await ctx.plugin(Object.assign(async (inner: Context) => {
+      const owner = await ctx.use(Object.assign(async (inner: Context) => {
         session = await createLiveSession(inner, { id: brandString<SessionId>('disposed-drain-fails') })
       }, { inject: ['sessions'] }))
       if (session === undefined) throw new Error('session was not created')
@@ -299,7 +299,6 @@ export function runLiveWritePathContract(
       const session = await createLiveSession(ctx, { id: brandString<SessionId>('close-drain-string') })
       const handle = await ctx.sessionPersistence.create(session.header)
       vi.spyOn(ctx.sessionPersistence as unknown as { persistBatch: () => Promise<void> }, 'persistBatch')
-        // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the non-Error arm is the case under test.
         .mockImplementation(() => Promise.reject('backend string refusal'))
       session.append('turn/start', { turn: 1 })
       await expect(handle.close()).rejects.toThrow('backend string refusal')

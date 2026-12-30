@@ -1,4 +1,4 @@
-/** Coding Tools persist while Standard, Creator, and custom presets remain selectable when disabled. */
+/** The Coding Tools preference and legacy mode are independent. */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
@@ -7,7 +7,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold, watchConsole } from './scaffold.ts'
 import { connectFreshWorkspace, openSettings, newEnglishPage } from './support.ts'
 
-it('persists Coding Tools and limits the built-in PTC and Minimal choices in sessions and Settings', async () => {
+it('enables Chat mode with Coding Tools off and persists Legacy separately', async () => {
   const scaffold = await launchWebScaffold({
     agentPresets: { default: 'standard', definitions: [{ id: 'custom', name: 'Custom mode', plugins: [] }] },
   })
@@ -30,10 +30,9 @@ it('persists Coding Tools and limits the built-in PTC and Minimal choices in ses
   await openSettings(page, 'en')
   await expect.poll(() => toggle.getAttribute('aria-checked')).toBe('false')
 
-  await page.getByRole('button', { name: 'Agent presets', exact: true }).click()
-  await expect.poll(() => page.getByRole('heading', { name: 'Agent presets', exact: true }).count()).toBe(1)
   const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
-  expect(await settings.getByRole('switch').count()).toBe(0)
+  const modes = settings.getByRole('button', { name: 'Session modes', exact: true })
+  await modes.click()
   const visiblePresets = () => settings.locator('[data-agent-preset-id]').evaluateAll(cards => cards.map(card => card.getAttribute('data-agent-preset-id')))
   await expect.poll(visiblePresets).toEqual(['standard', 'chat', 'cordis', 'xingchen-qiming', 'pi', 'custom'])
   await settings.getByRole('button', { name: 'Set as new task default: Custom mode', exact: true }).click()
@@ -50,8 +49,7 @@ it('persists Coding Tools and limits the built-in PTC and Minimal choices in ses
   await expect.poll(() => settings.getByRole('button', { name: 'Let the agent help me create a preset', exact: true }).isEnabled()).toBe(true)
   await settings.getByRole('button', { name: 'Close', exact: true }).last().click()
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
-  await expect.poll(livePresets).toEqual(['standard'])
-
+  await expect.poll(livePresets).toEqual(['ptc'])
   const menu = page.getByRole('menu')
   await page.getByRole('button', { name: 'Standard mode', exact: true }).click()
   await expect.poll(() => menu.getByRole('menuitem').count()).toBe(6)
@@ -106,4 +104,5 @@ it('persists Coding Tools and limits the built-in PTC and Minimal choices in ses
   await expect.poll(livePresets, { timeout: 15_000 }).toContain('cordis')
   expect((await scaffold.ctx.agentPresets.remoteExportList()).presets.find(preset => preset.isDefault)?.id).toBe('standard')
   expect(tripwire.pageErrors).toEqual([])
+  expect(tripwire.warnings).toEqual([])
 })

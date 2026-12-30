@@ -230,7 +230,6 @@ describe('ImOutputRegistry lifecycle', () => {
       id: 'string-fail',
       begin: () => ({
         update: () => {},
-        // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- non-Error rejection exercises String(error).
         end: () => Promise.reject('raw end failure'),
       }),
     }
@@ -805,7 +804,7 @@ describe('ImOutputRegistry referrers', () => {
   it('answers the turn trigger with the referrer the adapter put on it', async () => {
     // A real funnel under the registry: the trigger quote must reach the adapter as `Target.referrer` (QQ passive).
     const { ctx, bot } = await mountFakeAdapter({ modes: { text: createTextMode() }, selfId: 'bot-user' })
-    await ctx.plugin(Storage)
+    await ctx.use(Storage)
     ctx.storage.backend.register('memory', new MemoryStorageBackend(new MemoryMediaPool()))
     const facility = new DomainFacility(ctx, { backend: 'memory', routes: {} })
     ctx.storage.mount('domain', facility)

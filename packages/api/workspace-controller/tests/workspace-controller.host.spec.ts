@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-unsafe-assignment -- Vitest asymmetric matchers are typed as any. */
 
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -63,14 +62,14 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve }
 }
 
-async function harness(options: { systemDocuments?: boolean } = {}) {
+async function harness(options: { systemDocuments?: boolean; installationDirectory?: string } = {}) {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'dsh-workspace-controller-')))
   tempDirs.push(root)
   const ctx = new Context()
   roots.push(ctx)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(Storage)
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(Storage)
   ctx.storage.backend.register('memory', new MemoryStorageBackend())
   const storageDomain = new DomainFacility(ctx, { backend: 'memory', routes: {} })
   ctx.storage.mount('domain', storageDomain)
@@ -94,7 +93,7 @@ async function harness(options: { systemDocuments?: boolean } = {}) {
     },
   }
   ctx.provide('sessionPersistence', persistence as never)
-  await ctx.plugin(WorkspaceRegistry)
+  await ctx.use(WorkspaceRegistry)
   const dispose = (): void => {}
   ctx.provide('typert', {
     lookups: { configure: () => dispose },
@@ -102,7 +101,10 @@ async function harness(options: { systemDocuments?: boolean } = {}) {
     resources: { register: vi.fn(() => dispose) },
   } as never)
   new RemoteAccessService(ctx)
-  const controller = new WorkspaceController(ctx, options.systemDocuments === true ? {} : { documentsDirectory: root })
+  const controller = new WorkspaceController(ctx, {
+    ...(options.systemDocuments === true ? {} : { documentsDirectory: root }),
+    ...(options.installationDirectory === undefined ? {} : { installationDirectory: options.installationDirectory }),
+  })
   return { controller, ctx, root, storageDomain, remove, seed }
 }
 
@@ -196,6 +198,83 @@ describe('WorkspaceController commands', () => {
       .resolves.toMatchObject({ workspace: { workspaceId: second.workspace.workspaceId, title: 'occupied' } })
     await expect(controller.delete({ workspaceId: 'missing' as WorkspaceId }))
       .rejects.toMatchObject({ code: 'workspace/not-found' })
+  })
+
+  it('withholds a Workspace inside the installation directory until the request accepts it', async () => {
+    const { controller, ctx, root } = await harness({ installationDirectory: 'D:\\DeepSeek Harness' })
+    // Only an installed Windows application has these paths, so the registry is answered for them here.
+    const registered = await ctx.workspaceRegistry.create(stageDir(root, 'registered'))
+    const resolveByPath = vi.spyOn(ctx.workspaceRegistry, 'resolveByPath').mockResolvedValue(undefined)
+    const create = vi.spyOn(ctx.workspaceRegistry, 'create').mockResolvedValue(registered)
+    const inside = 'D:\\DeepSeek Harness\\project'
+
+    await expect(controller.create({ path: inside })).rejects.toMatchObject({
+      code: 'workspace/installation-directory',
+      details: { path: inside },
+    })
+    await expect(controller.create({ path: 'd:\\deepseek harness' })).rejects.toMatchObject({
+      code: 'workspace/installation-directory',
+    })
+    expect(create).not.toHaveBeenCalled()
+    // A directory the registry cannot resolve stays an invalid path, wherever it would be.
+    resolveByPath.mockRejectedValueOnce(new Error('no such directory'))
+    await expect(controller.create({ path: 'D:\\DeepSeek Harness\\missing' })).rejects.toMatchObject({
+      code: 'workspace/invalid-path',
+    })
+    // A sibling whose name starts with the directory's name is outside it.
+    const sibling = 'D:\\DeepSeek Harness Projects\\demo'
+    await expect(controller.create({ path: sibling })).resolves.toMatchObject({ created: true })
+    expect(create).toHaveBeenLastCalledWith(sibling)
+
+    await expect(controller.create({ path: inside, acceptInstallationDirectory: true }))
+      .resolves.toMatchObject({ created: true })
+    expect(create).toHaveBeenLastCalledWith(inside)
+    // A registered Workspace resolves without another acceptance.
+    resolveByPath.mockResolvedValue(registered)
+    await expect(controller.create({ path: inside })).resolves.toMatchObject({
+      created: false,
+      workspace: { workspaceId: registered.id },
+    })
+    expect(create).toHaveBeenCalledTimes(2)
+  })
+
+  it('withholds a folder list that adds a directory inside the installation directory, and names such directories in a check', async () => {
+    const { controller, ctx, root } = await harness({ installationDirectory: 'D:\\DeepSeek Harness' })
+    const environments = ctx.workspaceRegistry.environments
+    const { defaultEnvironmentId: environmentId } = await ctx.workspaceRegistry.create(stageDir(root, 'shop'))
+    const held = environments.require(environmentId)
+    const main = held.resources[0].path
+    const inside = 'D:\\DeepSeek Harness\\data'
+    const setResources = vi.spyOn(environments, 'setResources')
+
+    await expect(controller.updateEnvironment({ environmentId, resources: dirs(main, inside) })).rejects.toMatchObject({
+      code: 'workspace/installation-directory',
+      details: { path: inside },
+    })
+    expect(setResources).not.toHaveBeenCalled()
+    // An unknown environment is reported as such, whatever its list names.
+    await expect(controller.updateEnvironment({ environmentId: 'missing' as EnvironmentId, resources: dirs(inside) }))
+      .rejects.toMatchObject({ code: 'workspace/environment-not-found' })
+
+    // Only an installed Windows application has these paths, so the store is answered for them here.
+    const withInside = { ...held, resources: [{ kind: 'dir', path: main }, { kind: 'dir', path: inside }] } satisfies typeof held
+    setResources.mockResolvedValue(withInside)
+    await expect(controller.updateEnvironment({ environmentId, resources: dirs(main, inside), acceptInstallationDirectory: true }))
+      .resolves.toMatchObject({ environment: { resources: dirs(main, inside) } })
+    expect(setResources).toHaveBeenLastCalledWith(environmentId, dirs(main, inside))
+    // A directory the environment already holds needs no acceptance, in any order of the list.
+    vi.spyOn(environments, 'get').mockReturnValue(withInside)
+    await expect(controller.updateEnvironment({ environmentId, resources: dirs(inside, main) })).resolves.toMatchObject({
+      environment: { environmentId },
+    })
+    expect(setResources).toHaveBeenLastCalledWith(environmentId, dirs(inside, main))
+
+    vi.spyOn(environments, 'unavailable').mockResolvedValue(dirs(inside))
+    const asked = dirs(main, inside, 'd:\\deepseek harness', 'D:\\DeepSeek Harness Tools', 'relative')
+    await expect(controller.checkResources({ resources: asked })).resolves.toEqual({
+      unavailable: dirs(inside),
+      insideInstallationDirectory: dirs(inside, 'd:\\deepseek harness'),
+    })
   })
 
   it('preserves Remote failures and propagates unexpected registry failures', async () => {
@@ -705,7 +784,6 @@ describe('WorkspaceController follow', () => {
 
   it('follows only the Workspaces and Sessions a non-owner may follow', async () => {
     const { controller, ctx, root } = await harness()
-    // oxlint-disable-next-line typescript/unbound-method -- the assertion inspects the spy and never calls it.
     expect(ctx.typert.resources.register).toHaveBeenCalledWith('workspace', { field: 'workspaceId' })
     const shown = await controller.create({ path: stageDir(root, 'shown') })
     const hiddenWorkspace = await controller.create({ path: stageDir(root, 'hidden') })

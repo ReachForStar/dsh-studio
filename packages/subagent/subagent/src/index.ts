@@ -193,7 +193,7 @@ export class SubagentRuntime extends TypertRemoteService {
     const catalogProjection = await ctx.sessionProjections.register(subagentCatalogProjectionDefinition)
     await ctx.sessionProjections.register(subagentTimingProjectionDefinition)
     const identityProjection = await ctx.sessionProjections.register(subagentIdentityProjectionDefinition)
-    if (ctx.fiber.uid === null) return
+    if (ctx.fiber.isDisposed) return
     ctx.inject(['agents'], (childCtx: Context) => {
       const manager = new SubagentManager(childCtx, {
         identityOf: session => identityProjection.stateOf(session).identity,
@@ -575,7 +575,6 @@ export class SubagentRuntime extends TypertRemoteService {
     if (provider.start === undefined && provider.continuable !== true) {
       throw new SubagentError(`subagent provider "${name}" must declare continuable or implement start`, 'UNSUPPORTED_CAPABILITY')
     }
-    // oxlint-disable-next-line typescript/no-misused-promises -- synchronous disposer
     return this.ctx.effect(function* (this: SubagentRuntime) {
       if (this.providers.has(name)) {
         throw new SubagentError(`a subagent provider named "${name}" is already registered`, 'DUPLICATE_PROVIDER')

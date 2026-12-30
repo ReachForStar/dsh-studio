@@ -3,12 +3,7 @@
  * without erasing persisted state.
  * @see [Slot bindings](../../README.md#slot-bindings)
  */
-/* oxlint-disable typescript/no-redundant-type-constituents --
- * `keyof SlotMap & string` is the declare-merge key pattern: SlotMap only
- * holds this package's 'root' row in this compilation unit, but consumers
- * merge keys in; the rule fires on the narrow-map view, not on real
- * redundancy. */
-import { Service } from '@deepseek-ai/cordis'
+import { FiberError, Service } from '@deepseek-ai/cordis'
 import type { Context } from '@deepseek-ai/cordis'
 import { SlotCore, StaleAuthorizationError, standardHookPropName } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
@@ -261,9 +256,13 @@ export class SlotRegistry extends Service {
         try {
           reconcile()
         } catch (error) {
-          if ((error as { code?: unknown } | null)?.code === 'INACTIVE_EFFECT') {
-            stop()
-            return
+          if (FiberError.is(error)) {
+            switch (error.code) {
+              case 'NOT_LIVE':
+              case 'DISPOSED':
+                stop()
+                return
+            }
           }
           stop()
           const failure = error instanceof Error ? error : new Error(String(error))
@@ -757,14 +756,12 @@ function copyUnique<T>(
     // The core's overloads proved the shares; the implementation works on
     // the erased view (same pattern as the core's own implementation arm).
     const options = rawOptions as ErasedRegisterOptions
-    // oxlint-disable-next-line typescript/no-misused-promises -- synchronous cleanup; direct return preserves disposer identity
     return this.ctx.effect(() => this['_register'](options, component), 'slots.register()')
   }
 
 ;(SlotRegistry.prototype as { registerFactory: (options: object, component: unknown) => () => void }).registerFactory
   = function registerFactory(this: SlotRegistry, rawOptions: object, component: unknown): () => void {
     const options = rawOptions as ErasedFactoryOptions
-    // oxlint-disable-next-line typescript/no-misused-promises -- synchronous cleanup; direct return preserves disposer identity
     return this.ctx.effect(() => this['_registerFactory'](options, component), 'slots.registerFactory()')
   }
 

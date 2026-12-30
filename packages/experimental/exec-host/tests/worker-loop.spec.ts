@@ -285,7 +285,6 @@ describe('execution host worker loop', () => {
       })
       const invalid = (() => {
         try {
-          // oxlint-disable-next-line typescript/no-implied-eval -- a callback that is not a function must be refused.
           setTimeout(null as never, 1)
           return 'accepted'
         } catch (error) {
@@ -715,7 +714,7 @@ describe('env.files inside a run', () => {
       const fileTarget = await env.files.resolve('hello.txt', { cwd: args.dir })
       const absentStat = await env.files.stat(fileTarget)
       const absentLstat = await env.files.lstat('hello.txt', { cwd: args.dir })
-      const created = await env.files.writeText(fileTarget, 'alpha\r\nbeta\r\n', { kind: 'createIfAbsent' })
+      const created = await env.files.writeText(fileTarget, 'alpha\r\nbeta\r\n', { createMode: 0o644, expected: { kind: 'createIfAbsent' } })
       const statAfterWrite = await env.files.stat(fileTarget)
       const lstatAfterWrite = await env.files.lstat('hello.txt', { cwd: args.dir })
       const processPath = env.files.processPath(fileTarget)
@@ -739,7 +738,7 @@ describe('env.files inside a run', () => {
       const listed = await env.files.listDir(dirTarget)
 
       const binTarget = await env.files.resolve('data.bin', { cwd: args.dir })
-      const writtenBytes = await env.files.writeBytes(binTarget, new Uint8Array([0, 1, 2, 255]))
+      const writtenBytes = await env.files.writeBytes(binTarget, new Uint8Array([0, 1, 2, 255]), { createMode: 0o600 })
       const readBackBytes = await env.files.readBytes(binTarget, undefined, 16)
       const notTextCode = await env.files.readText(binTarget).then(() => null, (error: unknown) => (error as { code?: unknown }).code)
       const tooLargeCode = await env.files.readBytes(binTarget, undefined, 2)
@@ -841,7 +840,7 @@ describe('env.files inside a run', () => {
       const aborted = AbortSignal.abort(new Error('stopped'))
       return {
         readOutside: await env.files.readText(outsideTarget),
-        writeOutside: await catchInfo(env.files.writeText(outsideNewTarget, 'nope')),
+        writeOutside: await catchInfo(env.files.writeText(outsideNewTarget, 'nope', { createMode: 0o644 })),
         deleteOutside: await catchInfo(env.files.deleteFile(outsideTarget)),
         moveOutsideSource: await catchInfo(env.files.moveFile(outsideTarget, insideTarget, {})),
         moveSameTarget: await catchInfo(env.files.moveFile(insideTarget, insideTarget, {})),

@@ -4,4 +4,6 @@
 - button "Edit"
 - button "Show file location"
 - button "Show file tree"
-- text: alpha
+- button "Find in file"
+- button "Copy"
+- textbox "Code"

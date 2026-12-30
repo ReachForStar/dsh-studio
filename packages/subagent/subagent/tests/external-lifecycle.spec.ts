@@ -17,10 +17,10 @@ const complete: SubagentResult = { output: [], stopReason: 'completed' }
 
 async function setup(start: (request: SubagentStartRequest) => Promise<SubagentRun>, delivery: 'caller' | 'parent' = 'caller') {
   const ctx = new Context()
-  await ctx.plugin(PersistedSessionDataService)
-  await ctx.plugin(SessionProjectionRegistry)
+  await ctx.use(PersistedSessionDataService)
+  await ctx.use(SessionProjectionRegistry)
   await mountWorkingDirectoryFixture(ctx)
-  await ctx.plugin(SubagentRuntime)
+  await ctx.use(SubagentRuntime)
   const parent = await externalTestParent(ctx)
   ctx.subagents.registerProvider({
     name: 'external', inheritsParentContext: false,
@@ -134,7 +134,6 @@ describe('external activation ownership', () => {
   })
 
   it('retains the catalog failure and reports cleanup failure during admission rollback', async () => {
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- external backends can reject without an Error.
     const dispose = vi.fn(() => Promise.reject(null))
     const fixture = await setup(() => Promise.resolve(run('rollback-child', Promise.resolve(complete), dispose)), 'parent')
     const failure = new Error('catalog unavailable')

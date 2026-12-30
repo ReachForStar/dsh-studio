@@ -377,7 +377,7 @@ describe('session-persistence/flush coalescing', () => {
       ctx.on('session-persistence/flush', (ids) => { batches.push(ids) })
       ctx.on('session-persistence/flush', () => { throw new Error('sync observer failure') })
       let probe!: ProbePersistence
-      const fiber = await ctx.plugin({
+      const fiber = await ctx.use({
         name: 'probe-persistence',
         apply(inner: Context) { probe = new ProbePersistence(inner) },
       })
@@ -412,11 +412,10 @@ describe('session-persistence/flush coalescing', () => {
     const ctx = new Context()
     const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => {})
     const batches: (readonly SessionId[])[] = []
-    // oxlint-disable-next-line typescript/no-misused-promises -- deliberate rejection exercises notification containment
     ctx.on('session-persistence/flush', () => Promise.reject(new Error('async observer failure')))
     ctx.on('session-persistence/flush', (ids) => { batches.push(ids) })
     let probe!: ProbePersistence
-    const fiber = await ctx.plugin({ name: 'probe-persistence', apply(inner: Context) { probe = new ProbePersistence(inner) } })
+    const fiber = await ctx.use({ name: 'probe-persistence', apply(inner: Context) { probe = new ProbePersistence(inner) } })
     probe.notify('a')
     probe.drainFlushed()
     expect(batches).toEqual([['a']])
@@ -433,7 +432,7 @@ describe('session-persistence/flush coalescing', () => {
     try {
       const ctx = new Context()
       let probe!: ProbePersistence
-      const fiber = await ctx.plugin({ name: 'probe-persistence', apply(inner: Context) { probe = new ProbePersistence(inner, false) } })
+      const fiber = await ctx.use({ name: 'probe-persistence', apply(inner: Context) { probe = new ProbePersistence(inner, false) } })
       // A backend without a location shares no derived cache identity.
       expect(probe.persistenceId).toBeUndefined()
       probe.notify('a')

@@ -96,7 +96,7 @@ async function boot(
   const pool = options.pool ?? new MemoryMediaPool()
   const { ctx, bot } = await mountFakeAdapter({ modes: { text: createTextMode() }, selfId: 'bot-user' })
   contexts.push(ctx)
-  await ctx.plugin(Storage)
+  await ctx.use(Storage)
   ctx.storage.backend.register('memory', new MemoryStorageBackend(pool))
   const facility = new DomainFacility(ctx, { backend: 'memory', routes: {} })
   ctx.storage.mount('domain', facility)
@@ -549,7 +549,6 @@ describe('ImSender.send', () => {
 
   it('reports a rejection that is not an Error as its text', async () => {
     const { sender, stub } = await boot()
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the non-Error rejection is the scenario.
     stub.answer = () => Promise.reject('platform vanished')
     const result = await sender.send(STUB_CHAT, h.text('hello'))
     expect(result.status).toBe('uncertain')
@@ -593,7 +592,6 @@ describe('ImSender.send', () => {
   it('marks a timed-out publication as uncertain', async () => {
     const { sender, stub } = await boot({ config: { send: { maxMediaBytes: 1024, operationTimeoutMs: 10 } } })
     stub.answer = ({ options }) => new Promise((_resolve, reject) => {
-      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the exact abort reason is the rejection.
       options.signal?.addEventListener('abort', () => { reject(options.signal?.reason) }, { once: true })
     })
     const result = await sender.send(STUB_CHAT, h.text('hello'), { signal: new AbortController().signal })
@@ -1378,7 +1376,7 @@ describe('ImSender.stream im/publish pipeline', () => {
     const pool = new MemoryMediaPool()
     const { ctx, bot } = await mountFakeAdapter({ modes: { text: mode }, selfId: 'bot-user' })
     contexts.push(ctx)
-    await ctx.plugin(Storage)
+    await ctx.use(Storage)
     ctx.storage.backend.register('memory', new MemoryStorageBackend(pool))
     const facility = new DomainFacility(ctx, { backend: 'memory', routes: {} })
     ctx.storage.mount('domain', facility)

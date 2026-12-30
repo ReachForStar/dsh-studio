@@ -3,7 +3,7 @@
   - navigation:
     - button "General"
     - button "Models"
-    - button "Agent presets"
+    - button "Session modes"
     - button "Remote connection"
     - button "SSH Connections"
     - button "A2A Service"
@@ -50,7 +50,7 @@
     - button "On completion"
     - text: Replies After Collapse Choose which assistant replies stay visible when work details collapse
     - button "All replies"
-    - text: Show coding view Shows trajectory, code diffs, and all Agent presets
+    - text: Show coding view Shows trajectory and code diffs
     - switch "Show coding view"
     - text: Performance & usage Choose how much performance and usage information to show
     - button "Detailed"

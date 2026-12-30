@@ -146,10 +146,10 @@ class TracePersistence extends SessionPersistence {
 
 async function queryContext(): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(PersistedSessionDataService)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(TestSessionQueryEngine)
+  await ctx.use(SessionStore)
+  await ctx.use(PersistedSessionDataService)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(TestSessionQueryEngine)
   return ctx
 }
 
@@ -289,7 +289,7 @@ describe('session lineage tracing', () => {
     const durable = header('durable')
     TracePersistence.reset([{ meta: durable, events: [appendEvent(0)] }])
     const ctx = await queryContext()
-    await ctx.plugin(TracePersistence)
+    await ctx.use(TracePersistence)
 
     await expect(ctx.sessionQuery.traceSession(durable.id)).resolves.toMatchObject({
       target: { live: false, persisted: true },
@@ -393,7 +393,7 @@ describe('session event tracing', () => {
     const durable = header('shared', 1, { cwd: '/same' })
     TracePersistence.reset([{ meta: durable, events: [appendEvent(0)] }])
     const ctx = await queryContext()
-    await ctx.plugin(TracePersistence)
+    await ctx.use(TracePersistence)
 
     await expect(ctx.sessionQuery.traceEvent({ sessionId: durable.id, seq: SessionSeq(0) }))
       .resolves.toMatchObject({ target: { type: 'user/message', surface: 'current' } })
@@ -416,7 +416,7 @@ describe('session event tracing', () => {
 
     TracePersistence.reset([{ meta: durable, events: [appendEvent(0)] }])
     const failedCtx = await queryContext()
-    await failedCtx.plugin(TracePersistence)
+    await failedCtx.use(TracePersistence)
     TracePersistence.listFailure = new Error('list unavailable')
     await expect(failedCtx.sessionQuery.traceEvent({ sessionId: durable.id, seq: SessionSeq(0) }))
       .rejects.toThrow(expectCode('SESSION_QUERY_PERSISTENCE_FAILED'))
@@ -454,7 +454,7 @@ describe('session event tracing', () => {
     }]
     TracePersistence.reset([{ meta: bad, events: malformed }])
     const ctx = await queryContext()
-    await ctx.plugin(TracePersistence)
+    await ctx.use(TracePersistence)
 
     await expect(ctx.sessionQuery.traceEvent({ sessionId: bad.id, seq: SessionSeq(9) }))
       .rejects.toThrow(expectCode('SESSION_QUERY_EVENT_NOT_FOUND'))
@@ -507,7 +507,7 @@ describe('session event tracing', () => {
     const events = structuredClone(rawEvents) as unknown as SessionEvent[]
     TracePersistence.reset([{ meta: durable, events }])
     const ctx = await queryContext()
-    await ctx.plugin(TracePersistence)
+    await ctx.use(TracePersistence)
 
     await expect(ctx.sessionQuery.traceEvent({ sessionId: durable.id, seq: SessionSeq(0) }))
       .rejects.toThrow(expectCode('SESSION_QUERY_INVALID_SURFACE'))
@@ -524,7 +524,7 @@ describe('session event tracing', () => {
     }] as unknown as SessionEvent[]
     TracePersistence.reset([{ meta: durable, events }])
     const ctx = await queryContext()
-    await ctx.plugin(TracePersistence)
+    await ctx.use(TracePersistence)
 
     await expect(ctx.sessionQuery.traceEvent({ sessionId: durable.id, seq: SessionSeq(0) }))
       .rejects.toThrow(expectCode('SESSION_QUERY_INVALID_SURFACE'))
@@ -534,7 +534,7 @@ describe('session event tracing', () => {
     const durable = header('list-regression')
     TracePersistence.reset([{ meta: durable, events: [appendEvent(0), appendEvent(1, [0, 0])] }])
     const ctx = await queryContext()
-    await ctx.plugin(TracePersistence)
+    await ctx.use(TracePersistence)
 
     await expect(ctx.sessionQuery.listEvents(durable.id))
       .rejects.toThrow(expectCode('SESSION_QUERY_INVALID_SURFACE'))

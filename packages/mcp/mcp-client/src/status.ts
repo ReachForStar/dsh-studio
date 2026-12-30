@@ -66,7 +66,6 @@ export class McpStatusCell implements McpConnectionStatusHandle, McpToolRegistra
   register(ctx: Context, definition: ToolDefinition): () => void {
     const registrations = this.registrations
     // The record shares the registration's effect, so disposing the context's Fiber also ends it.
-    // oxlint-disable-next-line typescript/no-misused-promises -- synchronous cleanup; preserve the Cordis disposer identity
     return ctx.effect(function* () {
       yield ctx.tools.register(definition)
       const registration = {}
@@ -172,7 +171,7 @@ export function registerStatusCell(fiber: Fiber, warn: (message: string, error: 
 }
 
 /**
- * Look up status through an actual Fiber or the handle returned by `ctx.plugin()`.
+ * Look up status through an actual Fiber or the handle returned by `ctx.use()`.
  * @param fiber - plugin Fiber or its thenable handle.
  * @returns the retained cell, or `undefined` before the MCP instance registers one.
  */

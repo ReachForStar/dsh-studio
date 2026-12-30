@@ -32,7 +32,7 @@ const RETENTION = 3_600_000
 async function boot(pool = new MemoryMediaPool(), overrides: Partial<ImConfig> = {}) {
   const ctx = new Context()
   contexts.push(ctx)
-  await ctx.plugin(Storage)
+  await ctx.use(Storage)
   ctx.storage.backend.register('memory', new MemoryStorageBackend(pool))
   const facility = new DomainFacility(ctx, { backend: 'memory', routes: {} })
   ctx.storage.mount('domain', facility)
@@ -188,7 +188,6 @@ describe('ImStore write rules', () => {
     expect(store.pending()).toEqual([])
     expect(store.state(pending.key)?.dispatch).toBe('done')
     expect(store.state(pending.key)?.outcome).toEqual(outcome)
-    // oxlint-disable-next-line typescript/no-unsafe-assignment -- expect.any() is typed `any`.
     expect(store.recent(5)).toEqual([{ key: pending.key, outcome, at: expect.any(Number) }])
     expect(store.recent(0)).toEqual([])
 

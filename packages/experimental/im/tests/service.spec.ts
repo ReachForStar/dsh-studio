@@ -59,12 +59,12 @@ async function mount(options: {
   // `withoutStart` leaves the harness's own sessions host inert: this context hosts exactly one IM service.
   const base = await boot({ withoutStart: true, config: configPatch })
   const ctx = base.ctx
-  await ctx.plugin(Satori)
-  await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+  await ctx.use(Satori)
+  await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
   // The media bridge only reaches attachments for images it stores; the facade never saves one here.
   ctx.provide('attachments', { saveImages: async () => [] } as never)
   await options.beforeMount?.(ctx)
-  await ctx.plugin(ImService, Config(configPatch))
+  await ctx.use(ImService, Config(configPatch))
   ctx.im.sources.provide(SOURCE)
   const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
   const harness: Harness = { base, service: ctx.im, bot }
@@ -186,7 +186,6 @@ describe('ImService facade', () => {
     expect((await service.readMessage(CHAT, 'm1')).content).toEqual(h('message', h('forward', { id: 'm1' })))
     bot.getMessage = async () => { throw new Error('platform timeout') }
     expect((await service.readMessage(CHAT, 'm1')).seq).toBe(1)
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- non-Error rejection exercises String(error).
     bot.getMessage = () => Promise.reject('raw expand failure')
     expect((await service.readMessage(CHAT, 'm1')).seq).toBe(1)
 
@@ -202,10 +201,10 @@ describe('ImService facade', () => {
   it('enforces admission and adapter capability on readMessage and members', async () => {
     const base = await boot({ withoutStart: true })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
-    await ctx.plugin(ImService, Config({ retryIntervalMs: 60_000 }))
+    await ctx.use(ImService, Config({ retryIntervalMs: 60_000 }))
     ctx.im.sources.provide({ id: 'team', bot: 'fake:bot', writable: true, users: ['allowed'] })
     const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
     const service = ctx.im
@@ -282,7 +281,6 @@ describe('ImService facade', () => {
     await expect(service.readMessage(CHAT, 'm-plain')).rejects.toMatchObject({
       code: 'unavailable', message: 'plain adapter boom', cause: plainError,
     })
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- covers an adapter that rejects with a non-Error reason
     bot.members = () => Promise.reject('raw string failure')
     await expect(service.members(CHAT)).rejects.toMatchObject({
       code: 'unavailable', message: 'raw string failure', cause: 'raw string failure',
@@ -593,8 +591,8 @@ describe('ImService facade', () => {
   it('gates satori/receive while storage domains are opening and rejects frames when startup fails', async () => {
     const base = await boot({ withoutStart: true, config: {} })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
     const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
 
@@ -613,7 +611,7 @@ describe('ImService facade', () => {
     // read in place of the provided ones for this mount.
     const rules = [SourceConfig(SOURCE)]
     const listed = vi.spyOn(ImSourceRegistry.prototype, 'list').mockImplementation(() => rules)
-    const mounting = ctx.plugin(ImService, Config({}))
+    const mounting = ctx.use(ImService, Config({}))
     await entered
 
     let acked = false
@@ -632,8 +630,8 @@ describe('ImService facade', () => {
     // When domain startup fails, any frame waiting on the receive gate rejects rather than acknowledging unstored input.
     const failedBase = await boot({ withoutStart: true, config: {} })
     const failedCtx = failedBase.ctx
-    await failedCtx.plugin(Satori)
-    await failedCtx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await failedCtx.use(Satori)
+    await failedCtx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     failedCtx.provide('attachments', { saveImages: async () => [] } as never)
     const failedBot = failedCtx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
     let enteredFail!: () => void
@@ -645,7 +643,7 @@ describe('ImService facade', () => {
       return failGate
     })
 
-    const failingMount = failedCtx.plugin(ImService, Config({}))
+    const failingMount = failedCtx.use(ImService, Config({}))
     await failEntered
     const failingReceive = deliver(failedBot, inbound('m-failed-open'))
     rejectOpen(new Error('disk offline'))
@@ -717,15 +715,15 @@ describe('ImService facade', () => {
   it('releases the message domain when a later store cannot open', async () => {
     const base = await boot({ withoutStart: true, config: {} })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
     // Occupy `im_sessions`: the host opens `im_messages` first and fails on this one.
     const taken = await ctx.storageDomain.open(imSessionsDomain)
     const released = vi.spyOn(ImStore.prototype, 'dispose')
 
     try {
-      await ctx.plugin(ImService, Config({}))
+      await ctx.use(ImService, Config({}))
     } catch (_refusedLoad) {
       // A refused load is the scenario; what it leaves behind is what this test pins.
     }
@@ -740,10 +738,10 @@ describe('ImService facade', () => {
   it('drains in-flight session admissions before disposing hosted agents on shutdown and warns on secondary release errors', async () => {
     const base = await boot({ withoutStart: true, config: {} })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
-    const imFiber = await ctx.plugin(ImService, Config({}))
+    const imFiber = await ctx.use(ImService, Config({}))
     ctx.im.sources.provide(SOURCE)
     const service = ctx.im
     const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
@@ -791,8 +789,8 @@ describe('ImService facade', () => {
   it('closes opened domains and rejects buffered satori/receive frames when unloaded while startup is still awaiting storage', async () => {
     const base = await boot({ withoutStart: true, config: {} })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
     const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
 
@@ -812,7 +810,7 @@ describe('ImService facade', () => {
       return opened
     })
 
-    const sub = ctx.plugin(ImService, Config({}))
+    const sub = ctx.use(ImService, Config({}))
     await receiptsOpenEntered
     const earlyReceive = deliver(bot, inbound('m-during-cancel'))
     const earlyRejected = expect(earlyReceive).rejects.toMatchObject({
@@ -824,7 +822,7 @@ describe('ImService facade', () => {
     await Promise.all([disposing, earlyRejected])
 
     // Every domain opened before cancellation (`im_messages`, `im_sessions`, `im_receipts`) was closed cleanly.
-    const remounted = await ctx.plugin(ImService, Config({}))
+    const remounted = await ctx.use(ImService, Config({}))
     expect(ctx.im).toBeDefined()
     await remounted.dispose()
     await ctx.fiber.dispose()
@@ -927,10 +925,10 @@ describe('ImService.threadChat', () => {
   it('rejects threadChat when the parent chat is no longer admitted by any active source', async () => {
     const base = await boot({ withoutStart: true })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
-    await ctx.plugin(ImService, Config({ retryIntervalMs: 60_000 }))
+    await ctx.use(ImService, Config({ retryIntervalMs: 60_000 }))
     const withdraw = ctx.im.sources.provide(SOURCE)
     const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
     booted.push({ base, service: ctx.im, bot })
@@ -1038,10 +1036,10 @@ describe('ImService.resolveChat', () => {
   it('post-checks active source admission and source.writable even when a plugin returned a chat', async () => {
     const base = await boot({ withoutStart: true })
     const ctx = base.ctx
-    await ctx.plugin(Satori)
-    await ctx.plugin(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
+    await ctx.use(Satori)
+    await ctx.use(FakeAdapter, { modes: { text: createTextMode() }, selfId: 'bot-user' })
     ctx.provide('attachments', { saveImages: async () => [] } as never)
-    await ctx.plugin(ImService, Config({ retryIntervalMs: 60_000 }))
+    await ctx.use(ImService, Config({ retryIntervalMs: 60_000 }))
     const withdraw = ctx.im.sources.provide({ id: 'ro-team', bot: 'fake:bot', writable: false })
     const bot = ctx.bots.find(candidate => candidate instanceof FakeAdapter) as FakeAdapter
     booted.push({ base, service: ctx.im, bot })

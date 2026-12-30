@@ -74,7 +74,7 @@ function fixture() {
     ctx.provide('remote', { ...gateway, terminal: remote } as never)
     ctx.provide('remote:terminal', remote)
     ctx.provide('connection', { generation: createSnapshotStore(connected ? {} : undefined) } as never)
-    const fiber = ctx.plugin(TerminalClient)
+    const fiber = ctx.use(TerminalClient)
     cleanups.push(async () => { await ctx.fiber.dispose() })
     await fiber
     return { service: ctx.webTerminals, ctx, dispose: () => fiber.dispose() }
@@ -815,7 +815,6 @@ it('keeps other holds usable when releasing one transport fails', async () => {
   service.retainTabs([{ sessionId, tabId: 'a', contentId: 'a' }])
   await expect.poll(() => h.remote.retain).toHaveBeenCalledOnce()
   const { TerminalWindowHold } = await import('../src/client/retention.ts')
-  // oxlint-disable-next-line typescript/unbound-method -- Preserve the real disposer while injecting one failure after it settles.
   const original = TerminalWindowHold.prototype.dispose
   const failure = vi.spyOn(TerminalWindowHold.prototype, 'dispose')
   failure.mockImplementationOnce(async function (this: InstanceType<typeof TerminalWindowHold>) {

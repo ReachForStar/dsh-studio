@@ -57,7 +57,6 @@ class StubCompactionEngine extends CompactionEngine {
     if (this.operation !== undefined) return this.operation()
     return this.failure === undefined
       ? Promise.resolve(this.result === null ? null : this.appendResult(agent, this.result, sourceCommandId))
-      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- exercise arbitrary backend rejection values.
       : Promise.reject(this.failure)
   }
 
@@ -89,15 +88,15 @@ interface Harness {
   readonly ctx: Context
   readonly compact: StubCompactionEngine
   readonly agent: Agent
-  readonly plugin: Awaited<ReturnType<Context['plugin']>>
+  readonly plugin: Awaited<ReturnType<Context['use']>>
 }
 
 async function harness(): Promise<Harness> {
   const ctx = new Context()
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(CommandRuntime)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(CommandRuntime)
   const compact = new StubCompactionEngine(ctx)
-  const plugin = await ctx.plugin(commandCompact)
+  const plugin = await ctx.use(commandCompact)
   const session = await createUnpublishedSession(ctx, { id: brandString<SessionId>('command-compact') })
   const agent = {
     session,

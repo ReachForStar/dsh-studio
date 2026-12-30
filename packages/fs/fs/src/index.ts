@@ -29,7 +29,10 @@ import type {
   FsWriteIntent,
   FsWriteOutcome,
 } from './types.ts'
+import type { FsWriteOptions } from './write-options.ts'
 
+export type { FsCreateMode } from './create-mode.ts'
+export { isFsCreateMode, type FsWriteOptions } from './write-options.ts'
 export { fsErrorFromErrno } from './errno.ts'
 export {
   FS_ERROR_CODES,
@@ -78,7 +81,8 @@ declare module '@deepseek-ai/cordis' {
 
   interface Events {
     /**
-     * Single-slot decision for the next {@link FileSystem.writeText}. Calling
+     * Select only the optional write guard for {@link FileSystem.writeText}.
+     * The caller chooses the creation mode independently. Calling
      * `next()` yields the bare provider's unconditional write; the first listener
      * that returns an intent owns the decision rather than composing with peers.
      * @param target - the resolved target about to be written.
@@ -298,11 +302,12 @@ export abstract class FileSystem extends Service {
   abstract listDir(target: FsTarget, signal?: AbortSignal): Promise<FsDirEntry[]>
 
   /**
-   * Atomically create or replace UTF-8 text. `expected` guards intent and
-   * staleness; omission allows unconditional overwrite.
+   * Atomically create or replace UTF-8 text.
    * @param target - the resolved target to write.
    * @param content - the full new file content.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param options - `createMode` is an integer from 0o000 through 0o777. It applies only to new files,
+   *   subject to the POSIX host's umask. Replacements preserve the target's read, write, and execute bits.
+   *   Omit `options.expected` to allow unconditional creation or replacement.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root this write
    *   runs under; a sandboxing backend fences the write by it, the bare backend
@@ -312,7 +317,7 @@ export abstract class FileSystem extends Service {
   abstract writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteOutcome>
@@ -328,8 +333,10 @@ export abstract class FileSystem extends Service {
    * (an edited office document, an image editor) then fails where the user can
    * see why.
    * @param target - the resolved target to write.
-   * @param data - the complete new file content.
-   * @param expected - the write intent guarding the write; omit for unconditional.
+   * @param data - the exact bytes to store.
+   * @param options - `createMode` is an integer from 0o000 through 0o777. It applies only to new files,
+   *   subject to the POSIX host's umask. Replacements preserve the target's read, write, and execute bits.
+   *   Omit `options.expected` to allow unconditional creation or replacement.
    * @param signal - aborts before atomic publication takes effect.
    * @param sandboxPolicy - the per-call mode and workspace root this write
    *   runs under; a sandboxing backend fences the write by it, the bare backend
@@ -339,13 +346,13 @@ export abstract class FileSystem extends Service {
   writeBytes(
     target: FsTarget,
     data: Uint8Array,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
     sandboxPolicy?: SandboxExecutionPolicy,
   ): Promise<FsWriteBytesOutcome> {
     void target
     void data
-    void expected
+    void options
     void signal
     void sandboxPolicy
     return Promise.reject(new FsError(

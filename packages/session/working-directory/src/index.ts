@@ -207,7 +207,7 @@ export class WorkingDirectoryService extends Service {
       const target = await this.ctx.fs.resolve(current, { signal: control })
       const info = await this.ctx.fs.stat(target, control)
       control.throwIfAborted()
-      agent.ctx.fiber.assertActive()
+      agent.ctx.fiber.assertLive()
       if (info?.type === 'directory') {
         if (this.workingDirectoryProjectionHandle.stateOf(agent.session) === null) {
           agent.session.append('workspace-root/change', { cwd: current })
@@ -278,7 +278,6 @@ export class WorkingDirectoryService extends Service {
    *   inactive-context error of an Agent that was disposed.
    */
   async setHost(agent: Agent, host: WorkingDirectoryHost | null, signal?: AbortSignal): Promise<void> {
-    // oxlint-disable-next-line typescript/require-await -- async keeps a refused commit a rejection of `next()`, not a synchronous throw
     await this.serialize(agent, signal, control => this.ctx.waterfall('working-directory/access', { agent, path: null, signal: control, host }, async () => {
       const directory = this.get(agent.session)
       this.commit(agent, directory, false, control, host, false)
@@ -311,7 +310,7 @@ export class WorkingDirectoryService extends Service {
     move = true,
   ): void {
     signal.throwIfAborted()
-    agent.ctx.fiber.assertActive()
+    agent.ctx.fiber.assertLive()
     const previous = this.get(agent.session)
     if (!move && (host === undefined || sameHost(this.host(agent.session), host))) return
     // A commit that moves no directory keeps the recorded spelling; a move records the canonical directory.
@@ -368,7 +367,7 @@ export class WorkingDirectoryService extends Service {
       : AbortSignal.any([this.lifecycle.signal, signal])
     const operation = (this.pending.get(session) ?? Promise.resolve()).then(() => {
       control.throwIfAborted()
-      agent.ctx.fiber.assertActive()
+      agent.ctx.fiber.assertLive()
       return action(control)
     })
     const settled = operation.finally(() => this.operations.delete(settled))

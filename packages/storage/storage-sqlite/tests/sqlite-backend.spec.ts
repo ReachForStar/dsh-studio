@@ -94,7 +94,6 @@ describe('sqlite backend specifics', () => {
     const db = new DatabaseSync(path)
     db.exec('CREATE TRIGGER block_b BEFORE DELETE ON "u_specimen_records"'
       + " WHEN old.key = 'b' BEGIN SELECT RAISE(ABORT, 'blocked'); END")
-    // oxlint-disable-next-line typescript/unbound-method -- Delegated through Reflect.apply with the spy's receiver.
     const original = DatabaseSync.prototype.exec
     const execSpy = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql: string) {
       if (sql === 'ROLLBACK') throw new Error('rollback denied')
@@ -121,7 +120,6 @@ describe('sqlite backend specifics', () => {
     const backend = backendAt(path)
     const unit = await backend.kv.open(DESCRIPTOR)
     await unit.putRecord('records', 'a', { n: 1 })
-    // oxlint-disable-next-line typescript/unbound-method -- Delegated through Reflect.apply with the spy's receiver.
     const original = DatabaseSync.prototype.exec
     const beginError = new Error('begin denied')
     const execSpy = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql: string) {
@@ -257,7 +255,6 @@ describe('sqlite backend specifics', () => {
       observer.exec("CREATE TRIGGER reject_unit_version BEFORE UPDATE ON units BEGIN SELECT RAISE(ABORT, 'version write failed'); END")
       const unit = await backend.kv.open({ ...DESCRIPTOR, version: 2, compatibleVersions: [1] })
       const sibling = await backend.kv.open(siblingDescriptor)
-      // oxlint-disable-next-line typescript/unbound-method -- replay the original method with the intercepted connection as this
       const originalExec = DatabaseSync.prototype.exec
       const rollbackError = new Error('rollback failed')
       const rollback = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
@@ -464,8 +461,8 @@ describe('sqlite backend specifics', () => {
 
   it('registers on the storage hub as backend sqlite and closes on dispose', async () => {
     const ctx = new Context()
-    await ctx.plugin(Storage)
-    const fiber = await ctx.plugin(StorageSqlite, { path: ':memory:' })
+    await ctx.use(Storage)
+    const fiber = await ctx.use(StorageSqlite, { path: ':memory:' })
     const backend = ctx.storage.backend.get('sqlite')
     expect(ctx.get(storageBackendServiceKey('sqlite'))).toBe(backend)
     const unit = await backend.kv!.open(DESCRIPTOR)

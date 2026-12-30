@@ -52,18 +52,18 @@ async function mount(options: { provision?: Provision } = {}) {
   const base = await boot({ withoutStart: true, config: {} })
   const ctx = base.ctx
   contexts.push(ctx)
-  await ctx.plugin(Satori)
-  await ctx.plugin(MemoryCredentials)
+  await ctx.use(Satori)
+  await ctx.use(MemoryCredentials)
   ctx.provide('attachments', { saveImages: async () => [] } as never)
-  await ctx.plugin(ImService, ImConfig({ retryIntervalMs: 60_000 }))
-  await ctx.plugin(ImConnector)
+  await ctx.use(ImService, ImConfig({ retryIntervalMs: 60_000 }))
+  await ctx.use(ImConnector)
   const platform = fakePlatform(options.provision)
-  const registration = ctx.plugin({
+  const registration = ctx.use({
     name: 'fake-platform', inject: ['imConnector'],
     apply: (child: Context) => { child.effect(() => child.imConnector.registerPlatform(platform)) },
   })
   await registration
-  const remote = ctx.plugin(ImConnectorController)
+  const remote = ctx.use(ImConnectorController)
   await remote
   return { ctx, controller: ctx.imConnectorController, registration, remote }
 }
@@ -216,7 +216,6 @@ it('ends a provisioning stream with the platform reason, a refused prompt or a c
   const { controller } = await mount({
     provision: async (session) => {
       if (mode === 'prompt') await session.prompt({ kind: 'text', message: 'Name?' } as never)
-      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- a platform may reject with a non-Error value
       if (mode === 'string') return await Promise.reject('odd')
       throw Object.assign(new Error(mode === 'expired' ? 'Code expired' : 'Plain'), mode === 'expired' ? { code: 'expired' } : {})
     },

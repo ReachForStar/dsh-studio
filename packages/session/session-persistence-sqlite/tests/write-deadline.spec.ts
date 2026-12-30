@@ -99,16 +99,15 @@ it('retains the published settlement event under an immediate-close interleaving
   const root = await mkdtemp(join(tmpdir(), 'dsh-session-close-settlement-'))
   const ctx = new Context()
   onTestFinished(async () => { try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) } })
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(persistence, { root, compression: 'none' })
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(persistence, { root, compression: 'none' })
   const session = await createLiveSession(ctx, { id: SessionId('settlement-parity') })
   const writer = await ctx.sessionPersistence.create(session.header)
   if (!(writer instanceof SqliteSessionHandle)) throw new Error('Missing provider handle')
   const entered = Promise.withResolvers<undefined>(), release = Promise.withResolvers<undefined>()
   let restore: () => void
   {
-    // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted store as receiver below.
     const original = SqliteStore.prototype.append
     const spy = vi.spyOn(SqliteStore.prototype, 'append').mockImplementationOnce(async function (this: SqliteStore, ...args) {
       entered.resolve(undefined)

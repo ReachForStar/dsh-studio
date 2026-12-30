@@ -170,7 +170,6 @@ export function acceptedThrough(session: Session): SessionSeqCursor {
   const length = session.seq
   const start = previous?.scannedEvents ?? SessionLogOffset(0)
   for (let index = start; index < length; index++) {
-    // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
     const event = session.eventAt(SessionSeq(index))
     if (event === undefined) {
       throw new Error(`session-log-deepseek: missing event ${String(index)} below captured length ${String(length)}`)
@@ -253,7 +252,6 @@ export class SessionLogDeepSeekService extends Service {
         }
 
         const afterSeq = acceptedThrough(session)
-        // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
         const pending = session.snapshotEvents(SessionLogOffset(afterSeq + 1))
         const envelope = {
           version: 1,
@@ -341,5 +339,5 @@ export class SessionLogDeepSeekService extends Service {
  * @returns fulfillment after the upload service is mounted.
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
-  await ctx.plugin(SessionLogDeepSeekService, config)
+  await ctx.use(SessionLogDeepSeekService, config)
 }

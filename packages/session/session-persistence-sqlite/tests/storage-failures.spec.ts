@@ -64,7 +64,7 @@ it('preserves seeded history and SQLite storage across provider replacement', as
   await expect(createChild()).rejects.toBeInstanceOf(SessionAlreadyExistsError)
   const other = new Context()
   onTestFinished(() => other.fiber.dispose())
-  await other.plugin(plugin, { root, compression: 'none' })
+  await other.use(plugin, { root, compression: 'none' })
   const reader = await other.sessionPersistence.open(child, 'read')
   expect((await reader.read()).events.map(item => item.seq)).toEqual([0, 1])
   await reader.close()
@@ -236,7 +236,6 @@ it.each([false, true])('retains a committed fork when routing publication fails 
   const { logs } = await raw(async () => { if (rejectPublication) throw publicationError })
   const source = await logs.create(header())
   await source.append([event(0), event(1)]); await source.close()
-  // oxlint-disable-next-line typescript/unbound-method -- The intercepted release is called on the acquired lease.
   const release = SessionWriteLease.prototype.release
   const releasing = vi.spyOn(SessionWriteLease.prototype, 'release')
   onTestFinished(() => { releasing.mockRestore() })
@@ -481,7 +480,6 @@ it('refuses live events on a closed handle and keeps close idempotent', async ()
 it('isolates an unknown transaction outcome and releases the writer when the database closes', async () => {
   const { logs } = await raw()
   const writer = await logs.create(header()); await writer.flush()
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted database as receiver below.
   const exec = DatabaseSync.prototype.exec
   const spy = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
     if (sql === 'COMMIT' || sql === 'ROLLBACK') throw new Error('transaction outcome unavailable')
@@ -499,7 +497,6 @@ it('isolates an unknown transaction outcome and releases the writer when the dat
 it('marks unknown when COMMIT fails even if ROLLBACK succeeds', async () => {
   const { logs } = await raw()
   const writer = await logs.create(header()); await writer.flush()
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted database as receiver below.
   const exec = DatabaseSync.prototype.exec
   const spy = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
     if (sql === 'COMMIT') throw new Error('commit outcome unavailable')
@@ -519,7 +516,6 @@ it('aggregates drain and release failures on close', async () => {
   try {
     db.exec("CREATE TRIGGER fail_close BEFORE INSERT ON frames BEGIN SELECT RAISE(ABORT, 'drain failed'); END")
     await writer.receive(event(0))
-    // oxlint-disable-next-line typescript/unbound-method -- Called with the lease instance as receiver.
     const original = SessionWriteLease.prototype.release
     SessionWriteLease.prototype.release = async function (this: SessionWriteLease) {
       await original.call(this)
@@ -541,7 +537,6 @@ it('marks unknown when an operation, its savepoint rollback, and its transaction
   const db = new DatabaseSync(path)
   try {
     db.exec("CREATE TRIGGER fail_operation BEFORE INSERT ON frames BEGIN SELECT RAISE(ABORT, 'operation failed'); END")
-    // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted database as receiver below.
     const exec = DatabaseSync.prototype.exec
     const spy = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
       if (sql === 'ROLLBACK TO batch; RELEASE batch') throw new Error('savepoint rollback unavailable')
@@ -612,8 +607,8 @@ it('reports listener failures and joins successful consumer teardown through the
   const { SessionStore } = await import('@deepseek-ai/dsh-session-store')
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
   logs.install(ctx, async () => {}, () => {})
   const session = await createLiveSession(ctx, { id: header().id })
   const writer = await logs.create(session.header)
@@ -706,7 +701,6 @@ it('aggregates write-open validation and ownership cleanup failures', async () =
   const { logs } = await raw()
   const writer = await logs.create(header()); await writer.flush(); await writer.close()
   const { SessionWriteLease } = await import('../src/lease.ts')
-  // oxlint-disable-next-line typescript/unbound-method -- Forwarded with the lease receiver below.
   const release = SessionWriteLease.prototype.release
   const fault = vi.spyOn(SessionWriteLease.prototype, 'release').mockImplementation(async function (this: SessionWriteLease) {
     await release.call(this)
@@ -839,7 +833,7 @@ it('forks an earlier ancestor prefix and refuses invalid ancestry during cut sel
 
 it('ignores events from a Session without a persistence writer', async () => {
   const { ctx, storage } = await fixture()
-  await ctx.plugin(MemorySessionDataService)
+  await ctx.use(MemorySessionDataService)
   const session = await createLiveSession(ctx, { id: header().id })
   session.append('turn/start', { turn: 1 })
   await storage.flush()
@@ -850,7 +844,6 @@ it('reports a database close failure after draining and releasing the writer', a
   const { logs } = await raw(async () => {}, true)
   const writer = await logs.create(header()); await writer.flush(); await writer.close()
   const failure = Object.assign(new Error('database close failed'), { code: 'EIO' })
-  // oxlint-disable-next-line typescript/unbound-method -- Forwarded with the intercepted database receiver.
   const close = DatabaseSync.prototype.close
   const fault = vi.spyOn(DatabaseSync.prototype, 'close').mockImplementationOnce(function (this: DatabaseSync) {
     close.call(this)

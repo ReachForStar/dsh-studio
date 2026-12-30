@@ -126,7 +126,7 @@ describe('MCP OAuth', () => {
 
   it('accepts the cross-site return from the authorization server while Connection refuses other cross-site requests', async () => {
     const world = await oauthWorld()
-    await world.ctx.plugin(Connection)
+    await world.ctx.use(Connection)
     const stop = world.ctx.webServer.register({ kind: 'exact', path: '/public', auth: 'anonymous', handler: (_req, res) => { res.end('public') } })
     onTestFinished(stop)
     const headers = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }
@@ -547,7 +547,6 @@ describe('MCP OAuth', () => {
     const entered = world.barrier()
     const release = world.barrier()
     let held = false
-    // oxlint-disable-next-line typescript/unbound-method -- Invoked with the intercepted binding as receiver.
     const resolve: (this: McpTemplateBinding, signal: AbortSignal) => Promise<Config> = McpTemplateBinding.prototype.resolve
     const spy = vi.spyOn(McpTemplateBinding.prototype, 'resolve').mockImplementation(async function (this: McpTemplateBinding, signal) {
       if (!held) {

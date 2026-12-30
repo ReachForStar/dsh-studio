@@ -20,9 +20,9 @@ it.each(['commit', 'rollback'] as const)('isolates every SQLite handle after an 
   const root = await mkdtemp(join(tmpdir(), 'dsh-segment-unknown-'))
   const ctx = new Context()
   onTestFinished(async () => { try { await ctx.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) } })
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(persistence, { root, compression: 'none' })
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(persistence, { root, compression: 'none' })
   const session = await createLiveSession(ctx, { id: SessionId('unknown') })
   const source = await ctx.sessionPersistence.create(session.header)
   await source.flush()
@@ -41,7 +41,6 @@ it.each(['commit', 'rollback'] as const)('isolates every SQLite handle after an 
     try { db.exec("CREATE TRIGGER refuse_append BEFORE INSERT ON frames BEGIN SELECT RAISE(ABORT, 'append refused'); END") }
     finally { db.close() }
   }
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted database as receiver below.
   const exec = DatabaseSync.prototype.exec
   const fault = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
     if (sql === operation.toUpperCase() || (operation === 'rollback' && sql === 'ROLLBACK TO batch; RELEASE batch')) {
@@ -91,7 +90,6 @@ it('rejects a created writer whose first lease completes after another Session m
   const event = { type: 'turn/start' as const, seq: SessionSeq(0), time: 0, data: { turn: 1 } }
   const blocked = waiting.append([event]).then(() => undefined, (error: unknown) => error)
   await entered.promise
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted database as receiver below.
   const exec = DatabaseSync.prototype.exec
   const fault = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
     if (sql === 'COMMIT') throw new Error('commit result unavailable')
@@ -114,7 +112,6 @@ it('refuses a queued second Session before its transaction begins and rejects fl
   const header = (id: string): SessionHeader => ({ version: SESSION_FORMAT_VERSION, id: SessionId(id), createdAt: 0, isSeeded: false })
   const first = await logs.create(header('first')), second = await logs.create(header('second'))
   await first.flush(); await second.flush()
-  // oxlint-disable-next-line typescript/unbound-method -- Called with the intercepted database as receiver below.
   const exec = DatabaseSync.prototype.exec
   let failed = false, laterTransactions = 0
   const fault = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {

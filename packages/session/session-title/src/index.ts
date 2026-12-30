@@ -3,7 +3,7 @@
  * @module @deepseek-ai/dsh-session-title
  */
 
-import { Context, FiberState, Service, type Fiber } from '@deepseek-ai/cordis'
+import { Context, Service, type Fiber } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { z as zod } from 'zod'
 import type { ZodType } from 'zod'
@@ -390,7 +390,6 @@ export class SessionTitleService extends Service {
       this.work.clear()
     }, 'sessionTitle lifecycle')
 
-    // oxlint-disable-next-line typescript/no-misused-promises -- session/event reports rejected observer promises without awaiting them.
     ctx.on('session/event', (session, event) => {
       switch (event.type) {
         case 'user/message':
@@ -555,12 +554,13 @@ export class SessionTitleService extends Service {
   /** Schedule current-provider work; activation-time messages only request the fallback. */
   private async onUserMessage(session: Session, event: Extract<SessionEvent, { type: 'user/message' }>): Promise<void> {
     if (event.data.source.kind !== 'user' || sessionTitleUserMessageOf(event) === undefined) return
-    if (this.ownerFiber.state === FiberState.LOADING) {
+    // Activation-time messages wait for activation and then request only the fallback; unloading ignores messages.
+    if (!this.ownerFiber.isReady) {
+      if (!this.ownerFiber.isLive) return
       await this.ownerFiber.await()
       if (this.serviceActive() && this.ctx.sessions.get(session.id) === session) await this.ensureFallback(session)
       return
     }
-    if (!this.serviceActive()) return
     // A user rename pins the title: no automatic revision may override it.
     if (this.get(session)?.source.kind === 'user') return
     const registration = this.registration
@@ -657,7 +657,6 @@ export class SessionTitleService extends Service {
       this.assertCurrent(session, work)
       // One snapshot supplies both inputs: messages stop at the scheduled
       // watermark, while the current title is not bounded by that watermark.
-      // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
       const events = session.snapshotEvents()
       const messages = collectSessionTitleMessages(events, work.throughSeq)
       const currentTitle = foldSessionTitle(events)
@@ -816,9 +815,7 @@ export class SessionTitleService extends Service {
 
   /** Whether the owning plugin fiber can still start or commit title work. */
   private serviceActive(): boolean {
-    return !this.lifetime.signal.aborted
-      && this.ownerFiber.uid !== null
-      && this.ownerFiber.state === FiberState.ACTIVE
+    return !this.lifetime.signal.aborted && this.ownerFiber.isReady
   }
 
   /** Reject work once the owning plugin fiber has begun unloading. */

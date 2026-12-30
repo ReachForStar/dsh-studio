@@ -103,7 +103,7 @@ interface Stored {
 
 /** One in-memory `sessionData` provider; each harness creates its own ids on it. */
 const dataCtx = new Context()
-await dataCtx.plugin(MemorySessionDataService)
+await dataCtx.use(MemorySessionDataService)
 afterAll(() => dataCtx.fiber.dispose())
 
 function harness(overrides: Partial<DeepseekChatImportDependencies> = {}) {
@@ -474,7 +474,6 @@ describe('importDeepseekChatExport', () => {
   })
 
   it('reports a non-Error storage rejection', async () => {
-    // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- a non-Error rejection still names its value
     const { run } = harness({ sessionData: { create: () => Promise.reject('quota') }, warn: () => {} })
     const result = await run(zip(exportEntries([chat('only', 1_000)])))
     expect(result.skipped).toEqual([{ conversationId: 'only', title: 'title only', reason: 'quota' }])

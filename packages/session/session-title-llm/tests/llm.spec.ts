@@ -66,7 +66,6 @@ class CooperativeAdapter extends LlmAdapter {
     if (signal === undefined) throw new Error('expected title request signal')
     await new Promise<never>((_resolve, reject) => {
       const rejectAbort = (): void => {
-        // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- exercise exact AbortSignal.reason propagation
         reject(signal.reason)
       }
       if (signal.aborted) {
@@ -166,9 +165,9 @@ async function withScript(script: readonly StreamChunk[], reasoningEfforts?: rea
 }> {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(LlmRuntime)
+  await ctx.use(SessionStore)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(LlmRuntime)
   const adapter = new RecordingAdapter(script, undefined, reasoningEfforts)
   ctx.llm.registerAdapter(['current-route'], adapter)
   return { ctx, adapter }
@@ -177,8 +176,8 @@ async function withScript(script: readonly StreamChunk[], reasoningEfforts?: rea
 it('gives title providers a built-in page unless they select their bundle', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
-  await ctx.plugin(LlmRuntime)
-  await ctx.plugin(AuxiliaryModel)
+  await ctx.use(LlmRuntime)
+  await ctx.use(AuxiliaryModel)
   const builtin = await liveConfig(ctx, {
     name: 'custom-title',
     apply(owner: Context) { bindSessionTitleModel(owner) },
@@ -202,9 +201,9 @@ describe('executeSessionTitleLlm', () => {
   it('logs the title request before dispatch and chooses the lowest effort without the auxiliary service', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(MemorySessionDataService)
-    await ctx.plugin(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(MemorySessionDataService)
+    await ctx.use(LlmRuntime)
     const providerRequest = await request(ctx)
     let requestWasLoggedAtDispatch = false
     const adapter = new RecordingAdapter(SCRIPT, () => {
@@ -311,7 +310,7 @@ describe('executeSessionTitleLlm', () => {
   it('uses the lowest title effort even when the shared model requests high reasoning', async () => {
     const { ctx, adapter } = await withScript(SCRIPT, ['off', 'low', 'high'])
     const providerRequest = await request(ctx)
-    await ctx.plugin(AuxiliaryModel, { model: { provider: 'current-route', model: 'current-model' }, reasoningEffort: 'high' })
+    await ctx.use(AuxiliaryModel, { model: { provider: 'current-route', model: 'current-model' }, reasoningEffort: 'high' })
 
     await executeSessionTitleLlm(
       ctx,
@@ -390,9 +389,9 @@ describe('executeSessionTitleLlm', () => {
   it('rejects an unregistered route before recording or dispatching a title request', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(MemorySessionDataService)
-    await ctx.plugin(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(MemorySessionDataService)
+    await ctx.use(LlmRuntime)
     const requests: GenerateOptions[] = []
     ctx.on('llm/stream', (options: GenerateOptions) => {
       requests.push(options)
@@ -430,9 +429,9 @@ describe('executeSessionTitleLlm', () => {
   it('uses the title slot model and effort and bounds the final input before model dispatch', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(MemorySessionDataService)
-    await ctx.plugin(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(MemorySessionDataService)
+    await ctx.use(LlmRuntime)
     const adapter = new RecordingAdapter(SCRIPT, undefined, ['low', 'high'])
     ctx.llm.registerAdapter(['explicit-route'], adapter)
     const oversized = await request(ctx)
@@ -449,7 +448,7 @@ describe('executeSessionTitleLlm', () => {
     expect(oversized.session.snapshotEvents().some(event => event.type === 'session/title-llm-request')).toBe(false)
 
     const withinLimit = resolveSessionTitleLlmConfig({ ...config, maxInputBytes: 1_000 })
-    await ctx.plugin(AuxiliaryModel)
+    await ctx.use(AuxiliaryModel)
     await liveConfig(ctx, { ...ModelSlot, name: 'auxiliary-model-session-title' }, {
       model: { provider: 'explicit-route', model: 'explicit-model' }, reasoningEffort: 'high',
     })
@@ -567,9 +566,9 @@ describe('executeSessionTitleLlm', () => {
     try {
       const ctx = new Context()
       onTestFinished(() => ctx.fiber.dispose())
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(MemorySessionDataService)
-      await ctx.plugin(LlmRuntime)
+      await ctx.use(SessionStore)
+      await ctx.use(MemorySessionDataService)
+      await ctx.use(LlmRuntime)
       ctx.llm.registerAdapter(['current-route'], new CooperativeAdapter())
       const providerRequest = await request(ctx)
       const pending = executeSessionTitleLlm(
@@ -595,9 +594,9 @@ describe('executeSessionTitleLlm', () => {
     try {
       const ctx = new Context()
       onTestFinished(() => ctx.fiber.dispose())
-      await ctx.plugin(SessionStore)
-      await ctx.plugin(MemorySessionDataService)
-      await ctx.plugin(LlmRuntime)
+      await ctx.use(SessionStore)
+      await ctx.use(MemorySessionDataService)
+      await ctx.use(LlmRuntime)
       ctx.llm.registerAdapter(['current-route'], new DelayedSuccessAdapter(20))
       const providerRequest = await request(ctx)
       const pending = executeSessionTitleLlm(
@@ -621,9 +620,9 @@ describe('executeSessionTitleLlm', () => {
   it('propagates caller cancellation through the composed request signal', async () => {
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(MemorySessionDataService)
-    await ctx.plugin(LlmRuntime)
+    await ctx.use(SessionStore)
+    await ctx.use(MemorySessionDataService)
+    await ctx.use(LlmRuntime)
     ctx.llm.registerAdapter(['current-route'], new CooperativeAdapter())
     const controller = new AbortController()
     const providerRequest = await request(ctx, controller.signal)

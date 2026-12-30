@@ -102,7 +102,7 @@ describe('V3 interrupted-turn migration', () => {
     expect(artifact.header).toEqual(nativeHeader)
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(MemorySessionDataService)
+    await ctx.use(MemorySessionDataService)
     const session = replaySessionFixture(ctx, {
       id: nativeHeader.id, events: artifact.events as SessionEvent[], header: { ...nativeHeader, version: SESSION_FORMAT_VERSION }, inheritedEventCount: SessionLogOffset(0), eventState: 'detached',
     })
@@ -120,7 +120,7 @@ describe('V3 interrupted-turn migration', () => {
     expect(artifact.header).toEqual(nativeHeader)
     const ctx = new Context()
     onTestFinished(() => ctx.fiber.dispose())
-    await ctx.plugin(MemorySessionDataService)
+    await ctx.use(MemorySessionDataService)
     const session = replaySessionFixture(ctx, {
       id: nativeHeader.id, events: artifact.events as SessionEvent[], header: { ...nativeHeader, version: SESSION_FORMAT_VERSION }, inheritedEventCount: SessionLogOffset(0), eventState: 'detached',
       projections: [imageOffloadProjection],
